@@ -3,6 +3,7 @@
 #include "Records/Dnd5eRecordHeader.h"
 #include "Values/Dnd5eDistance.h"
 #include "Values/Dnd5eMoney.h"
+#include "Dnd5eTags.h"
 
 #define LOCTEXT_NAMESPACE "Dnd5eBrowserText"
 
@@ -75,120 +76,202 @@ namespace Dnd5eBrowserText
 		if (Remaining > 0) { Out += Text.Left(Remaining); }
 	}
 
-	void AppendInlines(const TArray<FDnd5eInlineContent>& Inlines, FString& Out, int32 Depth)
+	FString EscapeRichText(FString Text)
 	{
-		if (Depth >= MaxPreviewDepth)
+		Text.ReplaceInline(TEXT("&"), TEXT("&amp;"), ESearchCase::CaseSensitive);
+		Text.ReplaceInline(TEXT("<"), TEXT("&lt;"), ESearchCase::CaseSensitive);
+		Text.ReplaceInline(TEXT(">"), TEXT("&gt;"), ESearchCase::CaseSensitive);
+		return Text;
+	}
+
+	namespace
+	{
+		struct FInlineEmphasis
 		{
-			AppendPreview(Out, LOCTEXT("InlineDepth", "[Preview nesting limit reached]").ToString());
-			return;
+			bool bBold = false;
+			bool bItalic = false;
+
+			const TCHAR* GetStyle() const
+			{
+				if (bBold && bItalic) { return TEXT("ContentBoldItalic"); }
+				if (bBold) { return TEXT("ContentBold"); }
+				if (bItalic) { return TEXT("ContentItalic"); }
+				return nullptr;
+			}
+		};
+
+		struct FPreviewWriter
+		{
+			FString& Plain;
+			FString* Markup = nullptr;
+
+			bool IsFull() const { return Plain.Len() >= MaxPreviewChars; }
+
+			void Append(FInlineEmphasis Emphasis, const FString& Text)
+			{
+				const int32 Remaining = MaxPreviewChars - Plain.Len();
+				if (Remaining <= 0 || Text.IsEmpty()) { return; }
+
+				const FString Part = Text.Left(Remaining);
+				Plain += Part;
+				if (!Markup) { return; }
+
+				const TCHAR* Style = Emphasis.GetStyle();
+				if (!Style)
+				{
+					*Markup += EscapeRichText(Part);
+					return;
+				}
+
+				for (int32 Start = 0; Start < Part.Len();)
+				{
+					int32 End = Start;
+					while (End < Part.Len() && Part[End] != TEXT('\r') && Part[End] != TEXT('\n')) { ++End; }
+					if (End > Start)
+					{
+						*Markup += FString(TEXT("<")) + Style + TEXT(">") +
+							EscapeRichText(Part.Mid(Start, End - Start)) + TEXT("</>");
+					}
+					if (End < Part.Len()) { Markup->AppendChar(Part[End++]); }
+					Start = End;
+				}
+			}
+		};
+
+		void AppendPreviewInlines(const TArray<FDnd5eInlineContent>& Inlines, FPreviewWriter& Writer,
+			int32 Depth, FInlineEmphasis Emphasis = {})
+		{
+			if (Depth >= MaxPreviewDepth)
+			{
+				Writer.Append(Emphasis, LOCTEXT("InlineDepth", "[Preview nesting limit reached]").ToString());
+				return;
+			}
+			for (const auto& Inline : Inlines)
+			{
+				if (Writer.IsFull()) { return; }
+				FDnd5eTextContent Text;
+				FDnd5eFormattedContent Formatted;
+				FDnd5eReferenceContent Reference;
+				FDnd5eAnnotationContent Annotation;
+				FDnd5eNumberContent Number;
+				FDnd5eExternalLinkContent Link;
+				FDnd5eUnsupportedContent Unsupported;
+				if (UDnd5eContentLibrary::TryGetInlineText(Inline, Text)) { Writer.Append(Emphasis, Text.Text); }
+				else if (UDnd5eContentLibrary::TryGetFormatted(Inline, Formatted))
+				{
+					FInlineEmphasis Nested = Emphasis;
+					Nested.bBold |= Formatted.Formatting.HasTagExact(Dnd5e::Content::Formatting::Bold);
+					Nested.bItalic |= Formatted.Formatting.HasTagExact(Dnd5e::Content::Formatting::Italic);
+					AppendPreviewInlines(Formatted.Inlines, Writer, Depth + 1, Nested);
+				}
+				else if (UDnd5eContentLibrary::TryGetReference(Inline, Reference))
+				{
+					if (!Reference.Display.IsEmpty()) { AppendPreviewInlines(Reference.Display, Writer, Depth + 1, Emphasis); }
+					else if (Reference.bHasTargetSelector) { Writer.Append(Emphasis, Reference.TargetSelector.Name); }
+					else { Writer.Append(Emphasis, LOCTEXT("Reference", "[Reference]").ToString()); }
+				}
+				else if (UDnd5eContentLibrary::TryGetAnnotation(Inline, Annotation))
+				{
+					if (!Annotation.Display.IsEmpty()) { AppendPreviewInlines(Annotation.Display, Writer, Depth + 1, Emphasis); }
+					else
+					{
+						FDnd5eDiceExpression Dice;
+						if (UDnd5eContentLibrary::TryGetAnnotationDiceExpression(Annotation, Dice)) { Writer.Append(Emphasis, Dice.Expression); }
+						else { Writer.Append(Emphasis, LOCTEXT("Annotation", "[Annotation]").ToString()); }
+					}
+				}
+				else if (UDnd5eContentLibrary::TryGetNumber(Inline, Number))
+				{
+					if (!Number.Display.IsEmpty()) { AppendPreviewInlines(Number.Display, Writer, Depth + 1, Emphasis); }
+					else { Writer.Append(Emphasis, FormatNumber(Number.Value)); }
+				}
+				else if (UDnd5eContentLibrary::TryGetExternalLink(Inline, Link))
+				{
+					if (!Link.Display.IsEmpty()) { AppendPreviewInlines(Link.Display, Writer, Depth + 1, Emphasis); }
+					else { Writer.Append(Emphasis, Link.Url); }
+				}
+				else if (UDnd5eContentLibrary::TryGetUnsupportedInline(Inline, Unsupported))
+				{
+					if (!Unsupported.DisplayText.IsEmpty()) { Writer.Append(Emphasis, Unsupported.DisplayText); }
+					else if (Unsupported.FragmentKind == EDnd5eSourceFragmentKind::Text && !Unsupported.SourceFragment.IsEmpty())
+					{
+						Writer.Append(Emphasis, Unsupported.SourceFragment);
+					}
+					else { Writer.Append(Emphasis, LOCTEXT("InlineFallback", "[Unsupported inline content]").ToString()); }
+				}
+				else { Writer.Append(Emphasis, LOCTEXT("InvalidInline", "[Unsupported inline content]").ToString()); }
+			}
 		}
-		for (const auto& Inline : Inlines)
+
+		void AppendPreviewBlocks(const TArray<FDnd5eContentBlock>& Blocks, FPreviewWriter& Writer, int32 Depth)
 		{
-			if (Out.Len() >= MaxPreviewChars) { return; }
-			FDnd5eTextContent Text;
-			FDnd5eFormattedContent Formatted;
-			FDnd5eReferenceContent Reference;
-			FDnd5eAnnotationContent Annotation;
-			FDnd5eNumberContent Number;
-			FDnd5eExternalLinkContent Link;
-			FDnd5eUnsupportedContent Unsupported;
-			if (UDnd5eContentLibrary::TryGetInlineText(Inline, Text)) { AppendPreview(Out, Text.Text); }
-			else if (UDnd5eContentLibrary::TryGetFormatted(Inline, Formatted)) { AppendInlines(Formatted.Inlines, Out, Depth + 1); }
-			else if (UDnd5eContentLibrary::TryGetReference(Inline, Reference))
+			if (Depth >= MaxPreviewDepth)
 			{
-				if (!Reference.Display.IsEmpty()) { AppendInlines(Reference.Display, Out, Depth + 1); }
-				else if (Reference.bHasTargetSelector) { AppendPreview(Out, Reference.TargetSelector.Name); }
-				else { AppendPreview(Out, LOCTEXT("Reference", "[Reference]").ToString()); }
+				Writer.Append({}, LOCTEXT("BlockDepth", "[More in typed details]").ToString());
+				return;
 			}
-			else if (UDnd5eContentLibrary::TryGetAnnotation(Inline, Annotation))
+			for (const auto& Block : Blocks)
 			{
-				if (!Annotation.Display.IsEmpty()) { AppendInlines(Annotation.Display, Out, Depth + 1); }
-				else
+				if (Writer.IsFull()) { return; }
+				FDnd5eParagraphContent Paragraph;
+				FDnd5eSectionContent Section;
+				FDnd5eListContent List;
+				FDnd5eInsetContent Inset;
+				FDnd5eQuoteContent Quote;
+				FDnd5eUnsupportedContent Unsupported;
+				if (UDnd5eContentLibrary::TryGetParagraph(Block, Paragraph)) { AppendPreviewInlines(Paragraph.Inlines, Writer, Depth + 1); }
+				else if (UDnd5eContentLibrary::TryGetSection(Block, Section))
 				{
-					FDnd5eDiceExpression Dice;
-					if (UDnd5eContentLibrary::TryGetAnnotationDiceExpression(Annotation, Dice)) { AppendPreview(Out, Dice.Expression); }
-					else { AppendPreview(Out, LOCTEXT("Annotation", "[Annotation]").ToString()); }
+					AppendPreviewInlines(Section.Heading, Writer, Depth + 1);
+					if (!Section.Heading.IsEmpty()) { Writer.Append({}, TEXT("\n")); }
+					AppendPreviewBlocks(Section.Blocks, Writer, Depth + 1);
 				}
-			}
-			else if (UDnd5eContentLibrary::TryGetNumber(Inline, Number))
-			{
-				if (!Number.Display.IsEmpty()) { AppendInlines(Number.Display, Out, Depth + 1); }
-				else { AppendPreview(Out, FormatNumber(Number.Value)); }
-			}
-			else if (UDnd5eContentLibrary::TryGetExternalLink(Inline, Link))
-			{
-				if (!Link.Display.IsEmpty()) { AppendInlines(Link.Display, Out, Depth + 1); }
-				else { AppendPreview(Out, Link.Url); }
-			}
-			else if (UDnd5eContentLibrary::TryGetUnsupportedInline(Inline, Unsupported))
-			{
-				if (!Unsupported.DisplayText.IsEmpty()) { AppendPreview(Out, Unsupported.DisplayText); }
-				else if (Unsupported.FragmentKind == EDnd5eSourceFragmentKind::Text && !Unsupported.SourceFragment.IsEmpty())
+				else if (UDnd5eContentLibrary::TryGetList(Block, List))
 				{
-					AppendPreview(Out, Unsupported.SourceFragment);
+					AppendPreviewInlines(List.Heading, Writer, Depth + 1);
+					if (!List.Heading.IsEmpty()) { Writer.Append({}, TEXT("\n")); }
+					for (const auto& Entry : List.Items)
+					{
+						if (Writer.IsFull()) { break; }
+						Writer.Append({}, TEXT("\u2022 "));
+						AppendPreviewInlines(Entry.Label, Writer, Depth + 1);
+						if (!Entry.Label.IsEmpty() && !Entry.Blocks.IsEmpty()) { Writer.Append({}, TEXT(" ")); }
+						AppendPreviewBlocks(Entry.Blocks, Writer, Depth + 1);
+						if (Entry.Blocks.IsEmpty()) { Writer.Append({}, TEXT("\n")); }
+					}
 				}
-				else { AppendPreview(Out, LOCTEXT("InlineFallback", "[Unsupported inline content]").ToString()); }
+				else if (UDnd5eContentLibrary::TryGetInset(Block, Inset))
+				{
+					AppendPreviewInlines(Inset.Heading, Writer, Depth + 1);
+					if (!Inset.Heading.IsEmpty()) { Writer.Append({}, TEXT("\n")); }
+					AppendPreviewBlocks(Inset.Blocks, Writer, Depth + 1);
+				}
+				else if (UDnd5eContentLibrary::TryGetQuote(Block, Quote))
+				{
+					AppendPreviewBlocks(Quote.Blocks, Writer, Depth + 1);
+					AppendPreviewBlocks(Quote.Attribution, Writer, Depth + 1);
+					AppendPreviewInlines(Quote.Source, Writer, Depth + 1);
+				}
+				else if (UDnd5eContentLibrary::TryGetUnsupportedBlock(Block, Unsupported) && !Unsupported.DisplayText.IsEmpty())
+				{
+					Writer.Append({}, Unsupported.DisplayText);
+				}
+				else { Writer.Append({}, LOCTEXT("BlockFallback", "[See typed details for this block]").ToString()); }
+				Writer.Append({}, TEXT("\n"));
 			}
-			else { AppendPreview(Out, LOCTEXT("InvalidInline", "[Unsupported inline content]").ToString()); }
 		}
 	}
 
 	void AppendBlocks(const TArray<FDnd5eContentBlock>& Blocks, FString& Out, int32 Depth)
 	{
-		if (Depth >= MaxPreviewDepth)
-		{
-			AppendPreview(Out, LOCTEXT("BlockDepth", "[More in typed details]").ToString());
-			return;
-		}
-		for (const auto& Block : Blocks)
-		{
-			if (Out.Len() >= MaxPreviewChars) { return; }
-			FDnd5eParagraphContent Paragraph;
-			FDnd5eSectionContent Section;
-			FDnd5eListContent List;
-			FDnd5eInsetContent Inset;
-			FDnd5eQuoteContent Quote;
-			FDnd5eUnsupportedContent Unsupported;
-			if (UDnd5eContentLibrary::TryGetParagraph(Block, Paragraph)) { AppendInlines(Paragraph.Inlines, Out, Depth + 1); }
-			else if (UDnd5eContentLibrary::TryGetSection(Block, Section))
-			{
-				AppendInlines(Section.Heading, Out, Depth + 1);
-				if (!Section.Heading.IsEmpty()) { AppendPreview(Out, TEXT("\n")); }
-				AppendBlocks(Section.Blocks, Out, Depth + 1);
-			}
-			else if (UDnd5eContentLibrary::TryGetList(Block, List))
-			{
-				AppendInlines(List.Heading, Out, Depth + 1);
-				if (!List.Heading.IsEmpty()) { AppendPreview(Out, TEXT("\n")); }
-				for (const auto& Entry : List.Items)
-				{
-					if (Out.Len() >= MaxPreviewChars) { break; }
-					AppendPreview(Out, TEXT("• "));
-					AppendInlines(Entry.Label, Out, Depth + 1);
-					if (!Entry.Label.IsEmpty() && !Entry.Blocks.IsEmpty()) { AppendPreview(Out, TEXT(" ")); }
-					AppendBlocks(Entry.Blocks, Out, Depth + 1);
-					if (Entry.Blocks.IsEmpty()) { AppendPreview(Out, TEXT("\n")); }
-				}
-			}
-			else if (UDnd5eContentLibrary::TryGetInset(Block, Inset))
-			{
-				AppendInlines(Inset.Heading, Out, Depth + 1);
-				if (!Inset.Heading.IsEmpty()) { AppendPreview(Out, TEXT("\n")); }
-				AppendBlocks(Inset.Blocks, Out, Depth + 1);
-			}
-			else if (UDnd5eContentLibrary::TryGetQuote(Block, Quote))
-			{
-				AppendBlocks(Quote.Blocks, Out, Depth + 1);
-				AppendBlocks(Quote.Attribution, Out, Depth + 1);
-				AppendInlines(Quote.Source, Out, Depth + 1);
-			}
-			else if (UDnd5eContentLibrary::TryGetUnsupportedBlock(Block, Unsupported) && !Unsupported.DisplayText.IsEmpty())
-			{
-				AppendPreview(Out, Unsupported.DisplayText);
-			}
-			else { AppendPreview(Out, LOCTEXT("BlockFallback", "[See typed details for this block]").ToString()); }
-			AppendPreview(Out, TEXT("\n"));
-		}
+		FPreviewWriter Writer{Out};
+		AppendPreviewBlocks(Blocks, Writer, Depth);
+	}
+
+	void AppendRichDescription(const TArray<FDnd5eContentBlock>& Blocks, FString& Plain, FString& Markup)
+	{
+		FPreviewWriter Writer{Plain, &Markup};
+		AppendPreviewBlocks(Blocks, Writer, 0);
 	}
 
 	FText FinishPreview(FString Description)
@@ -202,7 +285,8 @@ namespace Dnd5eBrowserText
 	FString FormatInlines(const TArray<FDnd5eInlineContent>& Inlines)
 	{
 		FString Text;
-		AppendInlines(Inlines, Text, 0);
+		FPreviewWriter Writer{Text};
+		AppendPreviewInlines(Inlines, Writer, 0);
 		return Text.TrimStartAndEnd();
 	}
 
@@ -211,6 +295,23 @@ namespace Dnd5eBrowserText
 		FString Description;
 		AppendBlocks(Blocks, Description, 0);
 		return FinishPreview(MoveTemp(Description));
+	}
+
+	FText FormatRichDescription(const TArray<FDnd5eContentBlock>& Blocks)
+	{
+		FString Plain;
+		FString Markup;
+		AppendRichDescription(Blocks, Plain, Markup);
+		Markup.TrimStartAndEndInline();
+		if (Plain.Len() >= MaxPreviewChars)
+		{
+			Markup += EscapeRichText(LOCTEXT("Truncated", "\n[Preview shortened. See typed details.]").ToString());
+		}
+		if (Markup.IsEmpty())
+		{
+			return FText::FromString(EscapeRichText(LOCTEXT("NoDescription", "No description supplied.").ToString()));
+		}
+		return FText::FromString(MoveTemp(Markup));
 	}
 }
 

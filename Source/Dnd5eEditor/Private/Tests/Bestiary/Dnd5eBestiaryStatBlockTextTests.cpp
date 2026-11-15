@@ -27,7 +27,7 @@ bool FDnd5eBestiaryStatBlockTextTest::RunTest(const FString& Parameters)
 		"str":7,"dex":14,"con":10,"int":10,"wis":10,"cha":10,
 		"save":{"str":"-2"},"skill":{"stealth":"+6"},
 		"resist":[{"resist":["cold","fire"],"preNote":"only","note":"while shielded"}],
-		"action":[{"name":"Gleam <test>","entries":["Light & shade."]}],
+		"action":[{"name":"Gleam <test>","entries":["{@b Light {@i & shade.\nAgain.}} {@i Calm.}"]}],
 		"spellcasting":[{"name":"Lantern Magic","hidden":["will"],"will":["Hidden group entry"],
 			"daily":{"1e":[{"entry":"Hidden individual entry","hidden":true},"Visible daily entry"]},
 			"spells":{"3":{"lower":1,"slots":0,"spells":["Visible level entry"]}}}]
@@ -44,9 +44,13 @@ bool FDnd5eBestiaryStatBlockTextTest::RunTest(const FString& Parameters)
 	{
 		return Section.Heading.ToString() == TEXT("Actions");
 	});
-	TestTrue(TEXT("Action name styling escapes source markup"),
-		Actions && Actions->BodyMarkup.ToString() == TEXT("<EntryName>Gleam &lt;test&gt;</>. Light &amp; shade.") &&
-		Actions->Body.ToString() == TEXT("Gleam <test>. Light & shade."));
+	TestTrue(TEXT("Action markup escapes source text and preserves nested and multiline emphasis"),
+		Actions && Actions->BodyMarkup.ToString() ==
+			TEXT("<EntryName>Gleam &lt;test&gt;</>. <ContentBold>Light </><ContentBoldItalic>&amp; shade.</>\n<ContentBoldItalic>Again.</> <ContentItalic>Calm.</>"));
+	TestTrue(TEXT("The plain description keeps the same wording without markup"),
+		Actions && Actions->Body.ToString() == TEXT("Gleam <test>. Light & shade.\nAgain. Calm.") &&
+		Dnd5eBrowserText::FormatDescription(Result.Creature.Actions[0].Entries).ToString() ==
+			TEXT("Light & shade.\nAgain. Calm."));
 	const FString Text = Dnd5eBestiaryStatBlockText::Format(Result.Creature).ToString();
 	const auto Check = [this, &Text](const TCHAR* Expected)
 	{

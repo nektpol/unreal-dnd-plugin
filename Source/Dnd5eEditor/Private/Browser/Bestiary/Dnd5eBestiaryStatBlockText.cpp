@@ -22,14 +22,6 @@ namespace
         }
     }
 
-    FString EscapeStatBlockMarkup(FString Text)
-    {
-        Text.ReplaceInline(TEXT("&"), TEXT("&amp;"), ESearchCase::CaseSensitive);
-        Text.ReplaceInline(TEXT("<"), TEXT("&lt;"), ESearchCase::CaseSensitive);
-        Text.ReplaceInline(TEXT(">"), TEXT("&gt;"), ESearchCase::CaseSensitive);
-        return Text;
-    }
-
     struct FStyledPreview
     {
         FString Plain;
@@ -43,7 +35,7 @@ namespace
             const FString Part = Text.Left(Remaining);
             Plain += Part;
             if (Style) { Markup += FString(TEXT("<")) + Style + TEXT(">"); }
-            Markup += EscapeStatBlockMarkup(Part);
+            Markup += EscapeRichText(Part);
             if (Style) { Markup += TEXT("</>"); }
         }
 
@@ -64,11 +56,6 @@ namespace
 
         Out.Append(FString(Label), TEXT("StatLabel"));
         Out.Append(TEXT("  ") + Value + TEXT("\n"));
-    }
-
-    void AppendDescription(FString& Out, const TArray<FDnd5eContentBlock>& Blocks)
-    {
-        if (!Blocks.IsEmpty()) { AppendPreview(Out, FormatDescription(Blocks).ToString() + TEXT("\n")); }
     }
 
     FString TagLabel(const FGameplayTag& Tag)
@@ -421,13 +408,15 @@ namespace
         return FString::Printf(TEXT("%s (%d%s)"), *Group, List.UseCount, List.bEach ? TEXT(" each") : TEXT(""));
     }
 
-    void AppendSpellcasting(FString& Out, const TArray<FDnd5eCreatureSpellcasting>& Blocks)
+     void AppendSpellcasting(FStyledPreview& Out, const TArray<FDnd5eCreatureSpellcasting>& Blocks)
     {
         for (const FDnd5eCreatureSpellcasting& Block : Blocks)
         {
-            AppendPreview(Out, TEXT("\n"));
-            AppendPreview(Out, (Block.Name.IsEmpty() ? FString(TEXT("Spellcasting")) : Block.Name) + TEXT("\n"));
-            AppendDescription(Out, Block.Header);
+            if (Out.Plain.Len() >= MaxPreviewChars) { break; }
+            Out.Append(TEXT("\n"));
+            Out.Append(Block.Name.IsEmpty() ? FString(TEXT("Spellcasting")) : Block.Name, TEXT("EntryName"));
+            Out.Append(TEXT("\n"));
+            AppendRichDescription(Block.Header, Out.Plain, Out.Markup);
             AppendStat(Out, TEXT("Spellcasting ability"), Block.Ability);
             AppendStat(Out, TEXT("Charges item"), FormatInlines(Block.ChargesItem));
             for (const FDnd5eCreatureSpellcastingList& List : Block.Lists)
@@ -440,16 +429,15 @@ namespace
                 }
                 AppendStat(Out, *SpellListLabel(List), FString::Join(Spells, TEXT(", ")));
             }
-            AppendDescription(Out, Block.Footer);
+            AppendRichDescription(Block.Footer, Out.Plain, Out.Markup);
         }
     }
 
-    void AddSection(Dnd5eBestiaryStatBlockText::FStatBlock& Card, const TCHAR* Heading, FString Body)
+    void AddSection(Dnd5eBestiaryStatBlockText::FStatBlock& Card, const TCHAR* Heading, FStyledPreview Body)
     {
-        if (Body.IsEmpty()) { return; }
-        const FText Plain = FinishPreview(MoveTemp(Body));
-        Card.Sections.Add({FText::FromString(Heading), Plain,
-            FText::FromString(EscapeStatBlockMarkup(Plain.ToString()))});
+        if (Body.Plain.IsEmpty()) { return; }
+        const FText Markup = Body.MakeMarkupText();
+        Card.Sections.Add({FText::FromString(Heading), FinishPreview(MoveTemp(Body.Plain)), Markup});
     }
 
     void AddEntrySection(Dnd5eBestiaryStatBlockText::FStatBlock& Card, const TCHAR* Heading,
@@ -457,7 +445,7 @@ namespace
         const FString& Tail = FString())
     {
         FStyledPreview Body;
-        if (Header && !Header->IsEmpty()) { Body.Append(FormatDescription(*Header).ToString() + TEXT("\n")); }
+        if (Header) { AppendRichDescription(*Header, Body.Plain, Body.Markup); }
         for (const FDnd5eCreatureEntry& Entry : Entries)
         {
             if (Body.Plain.Len() >= MaxPreviewChars) { break; }
@@ -471,14 +459,11 @@ namespace
                     Body.Append(bHasPunctuation ? TEXT(" ") : TEXT(". "));
                 }
             }
-            if (!Entry.Entries.IsEmpty()) { Body.Append(FormatDescription(Entry.Entries).ToString()); }
-            if (!Entry.Name.IsEmpty() || !Entry.Entries.IsEmpty()) { Body.Append(TEXT("\n")); }
+            if (!Entry.Entries.IsEmpty()) { AppendRichDescription(Entry.Entries, Body.Plain, Body.Markup); }
+            else if (!Entry.Name.IsEmpty()) { Body.Append(TEXT("\n")); }
         }
         Body.Append(Tail);
-        if (Body.Plain.IsEmpty()) { return; }
-
-        const FText Markup = Body.MakeMarkupText();
-        Card.Sections.Add({FText::FromString(Heading), FinishPreview(MoveTemp(Body.Plain)), Markup});
+        AddSection(Card, Heading, MoveTemp(Body));
     }
 }
 
@@ -540,7 +525,7 @@ Dnd5eBestiaryStatBlockText::FStatBlock Dnd5eBestiaryStatBlockText::Build(const F
     if (!Facts.Plain.IsEmpty()) { Card.Facts = FinishPreview(MoveTemp(Facts.Plain)); }
 
     AddEntrySection(Card, TEXT("Traits"), Creature.Traits);
-    FString Spellcasting;
+    FStyledPreview Spellcasting;
     AppendSpellcasting(Spellcasting, Creature.Spellcasting);
     AddSection(Card, TEXT("Spellcasting"), MoveTemp(Spellcasting));
     AddEntrySection(Card, TEXT("Actions"), Creature.Actions);

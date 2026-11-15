@@ -44,3 +44,5 @@ Bestiary stat blocks display authored environments, reference publication IDs, a
 The creature reader preserves each `reprintedAs` string in `Relationships` with the shared `ReprintedAs` kind. An explicit name and source produce a creature target ID in the importing dataset namespace. A reference without an explicit pair keeps its source text and emits an unresolved reference warning. Invalid values report the entry location. Copies follow the existing metadata preserve policy for this field. `FDnd5eCreatureCatalog::ResolveCreatureRelationship` looks up the exact target ID and reports whether it is present in the active catalog.
 
 The editor Stat Block lists outgoing reprints in authored order. A loaded target links to its exact creature record and publication. Selecting the link clears the search if the target row is hidden. Missing targets and unresolved references display their authored text with a status.
+
+The editor preserves authored bold and italic runs in the Stat Block descriptions and in the Info tab. Nested bold and italic combine in one run. The shared plain Content preview retains the wording for existing item and spell consumers.

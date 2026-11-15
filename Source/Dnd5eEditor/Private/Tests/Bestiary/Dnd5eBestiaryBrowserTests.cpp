@@ -145,6 +145,12 @@ bool FDnd5eBestiaryBrowserWidgetTest::RunTest(const FString& Parameters)
 	auto& Inline = LoreParagraph.Inlines.AddDefaulted_GetRef();
 	Inline.Kind = Dnd5e::Content::Inline::Text;
 	Inline.Payload = FInstancedStruct::Make<FDnd5eTextContent>(LoreText);
+
+	FDnd5eFormattedContent EmphasizedLore;
+	EmphasizedLore.Formatting.AddTag(Dnd5e::Content::Formatting::Italic);
+	EmphasizedLore.Inlines.Add(Inline);
+	Inline.Kind = Dnd5e::Content::Inline::Formatted;
+	Inline.Payload = FInstancedStruct::Make<FDnd5eFormattedContent>(EmphasizedLore);
 	auto& Lore = First.SupplementaryContent.Entries.AddDefaulted_GetRef();
 	Lore.Kind = Dnd5e::Content::Block::Paragraph;
 	Lore.Payload = FInstancedStruct::Make<FDnd5eParagraphContent>(LoreParagraph);
@@ -197,7 +203,7 @@ bool FDnd5eBestiaryBrowserWidgetTest::RunTest(const FString& Parameters)
 
 	Browser->ShowDetailsPage(1);
 	TestTrue(TEXT("Info displays the selected creature's lore"), Browser->DetailsPages->GetActiveWidgetIndex() == 1 &&
-		ContainsText(*Browser, TEXT("The first scout watches the ridge.")));
+		ContainsText(*Browser, TEXT("<ContentItalic>The first scout watches the ridge.</>")));
 	Browser->ListView->SetSelection(Browser->ListView->GetItems()[1]);
 	TestTrue(TEXT("Selecting a creature without lore keeps Info open and clears the old lore"),
 		Browser->DetailsPages->GetActiveWidgetIndex() == 1 &&

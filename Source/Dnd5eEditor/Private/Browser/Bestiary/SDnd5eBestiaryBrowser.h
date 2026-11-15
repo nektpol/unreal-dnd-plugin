@@ -81,7 +81,7 @@ private:
 	FText InfoText;
 
 	FReply ShowDetailsPage(int32 PageIndex);
-	void SetInfoText(const FText& Text);
+	void SetInfoText(const FText& Text, bool bIsMarkup = false);
 	TSharedPtr<SVerticalBox> StatBlockBody;
 	void RebuildStatBlock(const Dnd5eBestiaryStatBlockText::FStatBlock& Card, const TArray<FDnd5eRecordRelationship>& Relationships);
 	void AddReprintLinks(const TArray<FDnd5eRecordRelationship>& Relationships);

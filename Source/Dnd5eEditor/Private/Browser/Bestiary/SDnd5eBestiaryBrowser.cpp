@@ -103,6 +103,14 @@ namespace
             FTextBlockStyle EntryName = Normal;
             EntryName.SetFont(FCoreStyle::GetDefaultFontStyle(TEXT("BoldItalic"), Normal.Font.Size));
             Result->Set(TEXT("EntryName"), EntryName);
+
+            Result->Set(TEXT("ContentBold"), StatLabel);
+
+            FTextBlockStyle Italic = Normal;
+            Italic.SetFont(FCoreStyle::GetDefaultFontStyle(TEXT("Italic"), Normal.Font.Size));
+            Result->Set(TEXT("ContentItalic"), Italic);
+
+            Result->Set(TEXT("ContentBoldItalic"), EntryName);
             return Result;
         }();
         return *Styles;
@@ -240,9 +248,11 @@ void SDnd5eBestiaryBrowser::Construct(const FArguments& InArgs)
                     SAssignNew(InfoScroll, SScrollBox)
                     + SScrollBox::Slot().Padding(12)
                     [
-                        SNew(STextBlock)
-                        .AutoWrapText(true)
+                        SNew(SRichTextBlock)
                         .Text_Lambda([this]() { return InfoText; })
+                        .TextStyle(&FAppStyle::Get().GetWidgetStyle<FTextBlockStyle>("NormalText"))
+                        .DecoratorStyleSet(&GetStatBlockTextStyles())
+                        .AutoWrapText(true)
                     ]
                 ]
                 + SWidgetSwitcher::Slot()
@@ -378,9 +388,20 @@ void SDnd5eBestiaryBrowser::ShowCreature(const FDnd5eCreature& Creature)
     RebuildStatBlock(Dnd5eBestiaryStatBlockText::Build(Creature), Creature.Relationships);
 
     const auto& Entries = Creature.SupplementaryContent.Entries;
-    SetInfoText(Entries.IsEmpty()
-        ? LOCTEXT("NoLore", "No lore is available for this creature in the loaded dataset.")
-        : Dnd5eBrowserText::FormatDescription(Entries));
+    if (Entries.IsEmpty())
+    {
+        SetInfoText(LOCTEXT("NoLore", "No lore is available for this creature in the loaded dataset."));
+    }
+    else
+    {
+        SetInfoText(Dnd5eBrowserText::FormatRichDescription(Entries), true);
+    }
+}
+
+void SDnd5eBestiaryBrowser::SetInfoText(const FText& Text, bool bIsMarkup)
+{
+    InfoText = bIsMarkup ? Text : FText::FromString(Dnd5eBrowserText::EscapeRichText(Text.ToString()));
+    InfoScroll->ScrollToStart();
 }
 
 FReply SDnd5eBestiaryBrowser::ShowDetailsPage(int32 PageIndex)
@@ -466,12 +487,6 @@ void SDnd5eBestiaryBrowser::RebuildImages()
             .Text(LOCTEXT("NoArtwork", "No local artwork is available for this creature."))
         ];
     }
-}
-
-void SDnd5eBestiaryBrowser::SetInfoText(const FText& Text)
-{
-    InfoText = Text;
-    InfoScroll->ScrollToStart();
 }
 
 void SDnd5eBestiaryBrowser::RebuildStatBlock(const Dnd5eBestiaryStatBlockText::FStatBlock& Card,
