@@ -26,6 +26,7 @@
 #include "Widgets/Text/SRichTextBlock.h"
 #include "Widgets/Layout/SUniformGridPanel.h"
 #include "Widgets/Layout/SBox.h"
+#include "Widgets/Layout/SGridPanel.h"
 #include "Widgets/Layout/SWidgetSwitcher.h"
 #include "Widgets/SBoxPanel.h"
 
@@ -202,6 +203,38 @@ bool FDnd5eBestiaryBrowserWidgetTest::RunTest(const FString& Parameters)
 	LoreSection.Blocks.Add(MakeBlock(Dnd5e::Content::Block::Inset, Inset));
 	First.SupplementaryContent.Entries.Add(MakeBlock(Dnd5e::Content::Block::Section, LoreSection));
 
+	FDnd5eTableContent Table;
+	Table.Caption.Add(MakeText(TEXT("Field observations")));
+	Table.Columns.SetNum(2);
+	Table.Columns[0].bHasWidthWeight = true;
+	Table.Columns[0].WidthWeight = 2.0f;
+	Table.Columns[1].bHasWidthWeight = true;
+	Table.Columns[1].WidthWeight = 10.0f;
+	FDnd5eTableCellContent& Header = Table.HeaderRows.AddDefaulted_GetRef().Cells.AddDefaulted_GetRef();
+	Header.ColumnSpan = 2;
+	Header.Blocks.Add(MakeParagraph(MakeText(TEXT("Roll and outcome"))));
+
+	FDnd5eTableRowContent& FirstRow = Table.Rows.AddDefaulted_GetRef();
+	FDnd5eTableCellContent& Roll = FirstRow.Cells.AddDefaulted_GetRef();
+	Roll.bHasRollRange = true;
+	Roll.RollRange.Minimum = 1;
+	Roll.RollRange.Maximum = 3;
+	Roll.RollRange.PadToDigits = 2;
+	Roll.Alignment = EDnd5eContentAlignment::Right;
+	FirstRow.Cells.AddDefaulted_GetRef().Blocks.Add(MakeParagraph(BoldQuoteInline));
+
+	for (int32 Index = 1; Index < 65; ++Index)
+	{
+		auto& RowCell = Table.Rows.AddDefaulted_GetRef().Cells.AddDefaulted_GetRef();
+		RowCell.Blocks.Add(MakeParagraph(MakeText(*FString::Printf(TEXT("Unique observation %02d."), Index))));
+	}
+
+	Table.Footnotes.Add(MakeParagraph(MakeText(TEXT("Table footnote."))));
+	LoreSection.Blocks.Reset();
+	LoreSection.Heading.Reset();
+	LoreSection.Blocks.Add(MakeBlock(Dnd5e::Content::Block::Table, Table));
+	First.SupplementaryContent.Entries.Add(MakeBlock(Dnd5e::Content::Block::Section, LoreSection));
+
 
 	TArray<FDnd5eDiagnostic> Diagnostics;
 	if (!TestTrue(TEXT("Install two same-name records with distinct sources"), Fixture->GetMutableCatalog().ReplaceCreatures({First, Second}, Diagnostics)))
@@ -252,7 +285,7 @@ bool FDnd5eBestiaryBrowserWidgetTest::RunTest(const FString& Parameters)
 	TestTrue(TEXT("Info displays the selected creature's lore"), Browser->DetailsPages->GetActiveWidgetIndex() == 1 &&
 		ContainsText(*Browser, TEXT("<ContentItalic>The first scout watches the ridge.</>")));
 	FChildren* InfoChildren = Browser->InfoBody->GetChildren();
-	if (TestEqual(TEXT("Paragraph, section heading and two nested quote cards are in authored order"), InfoChildren->Num(), 4))
+	if (TestEqual(TEXT("Paragraph, heading, nested quote cards, and table are in authored order"), InfoChildren->Num(), 5))
 	{
 		TestTrue(TEXT("Section heading is bold before its quotes"),
 			ContainsText(*InfoChildren->GetChildAt(1), TEXT("<ContentBold>Field accounts</>")));
@@ -267,12 +300,48 @@ bool FDnd5eBestiaryBrowserWidgetTest::RunTest(const FString& Parameters)
 			!ContainsText(PlainCard, TEXT("\u201C")) && !ContainsText(PlainCard, TEXT("<ContentItalic>")));
 	}
 
+	SWidget* TableGrid = FindWidgetByType(*Browser->InfoBody, TEXT("SGridPanel"));
+	TestTrue(TEXT("The Info table renders caption, headers, padded roll bounds, rich cells and footnotes"),
+		TableGrid && ContainsText(*Browser->InfoBody, TEXT("<ContentBold>Field observations</>")) &&
+		ContainsText(*TableGrid, TEXT("Roll and outcome")) && ContainsText(*TableGrid, TEXT("01\u201303")) &&
+		ContainsText(*TableGrid, TEXT("<ContentBold>Watch the ridge.</>")) &&
+		ContainsText(*Browser->InfoBody, TEXT("Table footnote.")));
+	if (TableGrid)
+	{
+		TableGrid->SlatePrepass(1.0f);
+		auto* Slots = TableGrid->GetChildren();
+		float SizingWidths[2] = {};
+		bool bFoundSpanningHeader = false;
+		for (int32 Index = 0; Index < Slots->Num(); ++Index)
+		{
+			const auto& Slot = static_cast<const SGridPanel::FSlot&>(Slots->GetSlotAt(Index));
+			if (Slot.GetRow() == 0 && Slot.GetColumn() < UE_ARRAY_COUNT(SizingWidths))
+			{
+				SizingWidths[Slot.GetColumn()] = Slots->GetChildAt(Index)->GetDesiredSize().X;
+			}
+			if (ContainsText(*Slots->GetChildAt(Index), TEXT("Roll and outcome")))
+			{
+				bFoundSpanningHeader = Slot.GetColumn() == 0 && Slot.GetColumnSpan() == 2;
+			}
+		}
+		TestTrue(TEXT("The header spans two typed columns"), bFoundSpanningHeader);
+		TestTrue(TEXT("Relative 2:10 weights reserve more width for the second column"),
+			SizingWidths[0] > 0.0f && SizingWidths[1] > SizingWidths[0] * 2.0f);
+		TestTrue(TEXT("The spanning header does not widen the authored columns"),
+			FMath::IsNearlyEqual(TableGrid->GetDesiredSize().X, static_cast<double>(SizingWidths[0] + SizingWidths[1]), 0.1));
+		TestTrue(TEXT("The table reports its row limit and omits the overflow row"),
+			ContainsText(*TableGrid, TEXT("Unique observation 63.")) &&
+			!ContainsText(*TableGrid, TEXT("Unique observation 64.")) &&
+			ContainsText(*Browser->InfoBody, TEXT("Table preview shortened.")));
+	}
+
 	Browser->ListView->SetSelection(Browser->ListView->GetItems()[1]);
 	TestTrue(TEXT("Selecting a creature without lore keeps Info open and clears the old lore"),
 		Browser->DetailsPages->GetActiveWidgetIndex() == 1 &&
 		ContainsText(*Browser, TEXT("No lore is available")) &&
 		!ContainsText(*Browser, TEXT("The first scout watches the ridge.")) &&
-		!ContainsText(*Browser, TEXT("Watch the ridge.")));
+		!ContainsText(*Browser, TEXT("Watch the ridge.")) &&
+		!FindWidgetByType(*Browser->InfoBody, TEXT("SGridPanel")));
 	if (bVerifyArtwork)
 	{
 		TestTrue(TEXT("Changing selection clears the previous token"), !FindWidgetByType(*Browser->TokenBox, TEXT("SImage")));

@@ -31,6 +31,7 @@
 #include "Styling/SlateStyle.h"
 #include "Widgets/Layout/SBorder.h"
 #include "Widgets/Text/SRichTextBlock.h"
+#include "Widgets/Layout/SGridPanel.h"
 
 #define LOCTEXT_NAMESPACE "Dnd5eBestiaryBrowser"
 
@@ -117,12 +118,13 @@ namespace
         return *Styles;
     }
 
-    TSharedRef<SWidget> MakeStatBlockText(const FText& Markup)
+    TSharedRef<SWidget> MakeStatBlockText(const FText& Markup, ETextJustify::Type Justification = ETextJustify::Left)
     {
         return SNew(SRichTextBlock)
             .Text(Markup)
             .TextStyle(&FAppStyle::Get().GetWidgetStyle<FTextBlockStyle>("NormalText"))
             .DecoratorStyleSet(&GetStatBlockTextStyles())
+            .Justification(Justification)
             .AutoWrapText(true);
     }
 
@@ -170,8 +172,228 @@ namespace
             ];
     }
 
+    constexpr int32 MaxInfoTableColumns = 12;
+    constexpr int32 MaxInfoTableHeaderRows = 8;
+    constexpr int32 MaxInfoTableBodyRows = 64;
+
+    ETextJustify::Type GetInfoTableJustification(EDnd5eContentAlignment Alignment)
+    {
+        if (Alignment == EDnd5eContentAlignment::Center) { return ETextJustify::Center; }
+        if (Alignment == EDnd5eContentAlignment::Right) { return ETextJustify::Right; }
+        return ETextJustify::Left;
+    }
+
+    FString FormatInfoTableRoll(const FDnd5eTableRollRange& Range)
+    {
+        const auto FormatBound = [&Range](int32 Value)
+        {
+            const FString Raw = FString::FromInt(Value);
+            const bool bNegative = Value < 0;
+            const FString Digits = bNegative ? Raw.Mid(1) : Raw;
+            const int32 Pad = FMath::Max(0, FMath::Clamp(Range.PadToDigits, 0, 8) - Digits.Len());
+            return (bNegative ? FString(TEXT("-")) : FString()) + FString::ChrN(Pad, TCHAR('0')) + Digits;
+        };
+        if (Range.bMinimumUnbounded && Range.bMaximumUnbounded)
+        {
+            return LOCTEXT("AnyTableRoll", "Any").ToString();
+        }
+
+        const FString Minimum = FormatBound(Range.bHasDisplayMinimum ? Range.DisplayMinimum : Range.Minimum);
+        const FString Maximum = FormatBound(Range.bHasDisplayMaximum ? Range.DisplayMaximum : Range.Maximum);
+        if (Range.bMinimumUnbounded) { return FText::Format(LOCTEXT("TableRollAtMost", "Up to {0}"), FText::FromString(Maximum)).ToString(); }
+        if (Range.bMaximumUnbounded) { return Minimum + TEXT("+"); }
+        return Minimum == Maximum ? Minimum : Minimum + TEXT("\u2013") + Maximum;
+    }
+
+    int32 CountInfoTableColumns(const TArray<FDnd5eTableRowContent>& Rows, int32 MaxRows, bool& bShortened)
+    {
+        bShortened |= Rows.Num() > MaxRows;
+        int32 Count = 0;
+        for (int32 Index = 0; Index < FMath::Min(Rows.Num(), MaxRows); ++Index)
+        {
+            int32 Width = 0;
+            for (const FDnd5eTableCellContent& Cell : Rows[Index].Cells)
+            {
+                const int32 Span = FMath::Max(1, Cell.ColumnSpan);
+                const int32 Space = MaxInfoTableColumns - Width;
+                if (Span > Space)
+                {
+                    bShortened = true;
+                    Width = MaxInfoTableColumns;
+                    break;
+                }
+                Width += Span;
+            }
+            Count = FMath::Max(Count, Width);
+        }
+        return Count;
+    }
+
+    FText FormatInfoTableCell(const FDnd5eTableCellContent& Cell)
+    {
+        if (!Cell.Blocks.IsEmpty()) { return Dnd5eBrowserText::FormatRichDescription(Cell.Blocks); }
+        if (Cell.bHasRollRange)
+        {
+            return FText::FromString(Dnd5eBrowserText::EscapeRichText(FormatInfoTableRoll(Cell.RollRange)));
+        }
+        return FText::GetEmpty();
+    }
+
+    void AddInfoTableRows(SGridPanel& Grid, const FDnd5eTableContent& Table,
+        const TArray<FDnd5eTableRowContent>& Rows, const TArray<float>& Widths,
+        bool bHeader, int32& GridRow, int32& RemainingCells, bool& bShortened)
+    {
+        const int32 RowLimit = bHeader ? MaxInfoTableHeaderRows : MaxInfoTableBodyRows;
+        for (int32 RowIndex = 0; RowIndex < FMath::Min(Rows.Num(), RowLimit); ++RowIndex, ++GridRow)
+        {
+            int32 Column = 0;
+            const bool bStripe = !bHeader && Table.bStripedRows && RowIndex % 2 == 1;
+            const FColor Fill = bHeader ? FColor(52, 61, 73) : bStripe ? FColor(38, 43, 49) : FColor(30, 34, 39);
+            for (const FDnd5eTableCellContent& Cell : Rows[RowIndex].Cells)
+            {
+                if (RemainingCells <= 0)
+                {
+                    bShortened = true;
+                    return;
+                }
+                if (Column >= Widths.Num()) { break; }
+
+                const int32 Span = FMath::Clamp(Cell.ColumnSpan, 1, Widths.Num() - Column);
+                // The sizing row sets the widths. Spanning cells should fill their allotted space
+                // without asking Slate to distribute their desired width evenly across the span.
+                const float DesiredCellWidth = Span == 1 ? Widths[Column] - 1.0f : 0.0f;
+
+                EDnd5eContentAlignment Alignment = Cell.Alignment;
+                if (Alignment == EDnd5eContentAlignment::Unspecified && Table.Columns.IsValidIndex(Column))
+                {
+                    Alignment = Table.Columns[Column].Alignment;
+                }
+
+                Grid.AddSlot(Column, GridRow)
+                    .ColumnSpan(Span)
+                    .Padding(FMargin(0, 0, 1, 1))
+                    [
+                        SNew(SBox)
+                        .WidthOverride(DesiredCellWidth)
+                        [
+                            SNew(SBorder)
+                            .BorderImage(FCoreStyle::Get().GetBrush("WhiteBrush"))
+                            .BorderBackgroundColor(FSlateColor(FLinearColor(Fill)))
+                            .Padding(FMargin(6, 4))
+                            [
+                                MakeStatBlockText(FormatInfoTableCell(Cell), GetInfoTableJustification(Alignment))
+                            ]
+                        ]
+                    ];
+                --RemainingCells;
+                Column += Span;
+            }
+        }
+    }
+
+    TSharedRef<SWidget> MakeInfoTable(const FDnd5eTableContent& Table, int32& RemainingCells)
+    {
+        TSharedRef<SVerticalBox> Layout = SNew(SVerticalBox);
+        const auto AddText = [&Layout](const FText& Text, FMargin Padding)
+        {
+            if (Text.IsEmpty()) { return; }
+            Layout->AddSlot().AutoHeight().Padding(Padding)
+            [
+                MakeStatBlockText(Text)
+            ];
+        };
+
+        AddText(Dnd5eBrowserText::FormatRichInlines(Table.Caption, true), FMargin(0, 0, 0, 4));
+        if (!Table.Intro.IsEmpty()) { AddText(Dnd5eBrowserText::FormatRichDescription(Table.Intro), FMargin(0, 0, 0, 4)); }
+
+        bool bShortened = Table.Columns.Num() > MaxInfoTableColumns;
+        const int32 HeaderColumns = CountInfoTableColumns(Table.HeaderRows, MaxInfoTableHeaderRows, bShortened);
+        const int32 BodyColumns = CountInfoTableColumns(Table.Rows, MaxInfoTableBodyRows, bShortened);
+        const int32 Count = FMath::Max(FMath::Min(Table.Columns.Num(), MaxInfoTableColumns), FMath::Max(HeaderColumns, BodyColumns));
+        if (Count > 0 && (!Table.HeaderRows.IsEmpty() || !Table.Rows.IsEmpty()))
+        {
+            TSharedRef<SGridPanel> Grid = SNew(SGridPanel);
+            TArray<float> Widths;
+            Widths.Reserve(Count);
+
+            const auto GetAuthoredWeight = [&Table](int32 Column)
+            {
+                if (!Table.Columns.IsValidIndex(Column)) { return 0.0; }
+                const auto& Definition = Table.Columns[Column];
+                return Definition.bHasWidthWeight && FMath::IsFinite(Definition.WidthWeight) &&
+                    Definition.WidthWeight > 0.0f ? static_cast<double>(Definition.WidthWeight) : 0.0;
+            };
+
+            double TotalWeight = 0.0;
+            int32 WeightedColumns = 0;
+            for (int32 Column = 0; Column < Count; ++Column)
+            {
+                const double Weight = GetAuthoredWeight(Column);
+                if (Weight <= 0.0) { continue; }
+                TotalWeight += Weight;
+                ++WeightedColumns;
+            }
+            const double AverageWeight = WeightedColumns > 0 ? TotalWeight / WeightedColumns : 1.0;
+
+            for (int32 Column = 0; Column < Count; ++Column)
+            {
+                const double AuthoredWeight = GetAuthoredWeight(Column);
+                const double RelativeWeight = AuthoredWeight > 0.0
+                    ? FMath::Clamp(AuthoredWeight / AverageWeight, 0.55, 2.2) : 1.0;
+                const float Width = 132.0f * static_cast<float>(RelativeWeight);
+                Widths.Add(Width);
+                Grid->AddSlot(Column, 0)
+                [
+                    SNew(SBox).WidthOverride(Width).HeightOverride(0)
+                ];
+            }
+
+            int32 GridRow = 1;
+            AddInfoTableRows(*Grid, Table, Table.HeaderRows, Widths, true, GridRow, RemainingCells, bShortened);
+            AddInfoTableRows(*Grid, Table, Table.Rows, Widths, false, GridRow, RemainingCells, bShortened);
+            if (Grid->GetChildren()->Num() > Count)
+            {
+                Layout->AddSlot().AutoHeight()
+                [
+                    SNew(SBox).MaxDesiredHeight(320)
+                    [
+                        SNew(SScrollBox)
+                        .ConsumeMouseWheel(EConsumeMouseWheel::WhenScrollingPossible)
+                        + SScrollBox::Slot()
+                        [
+                            SNew(SScrollBox).Orientation(Orient_Horizontal)
+                            + SScrollBox::Slot()
+                            [
+                                Grid
+                            ]
+                        ]
+                    ]
+                ];
+            }
+        }
+
+        if (bShortened)
+        {
+            Layout->AddSlot().AutoHeight().Padding(0, 4, 0, 0)
+            [
+                SNew(STextBlock).AutoWrapText(true)
+                .Text(LOCTEXT("InfoTableShortened", "Table preview shortened."))
+            ];
+        }
+        if (!Table.Footnotes.IsEmpty())
+        {
+            AddText(Dnd5eBrowserText::FormatRichDescription(Table.Footnotes), FMargin(0, 4, 0, 0));
+        }
+        if (!Table.Outro.IsEmpty())
+        {
+            AddText(Dnd5eBrowserText::FormatRichDescription(Table.Outro), FMargin(0, 4, 0, 0));
+        }
+
+        return Layout;
+    }
+
     void AppendInfoBlocks(SVerticalBox& Body, const TArray<FDnd5eContentBlock>& Entries,
-        int32 Depth, int32& RemainingSlots, bool& bShortened)
+        int32 Depth, int32& RemainingSlots, int32& RemainingTableCells, bool& bShortened)
     {
         if (Depth >= 16)
         {
@@ -198,6 +420,7 @@ namespace
             }
 
             FDnd5eQuoteContent Quote;
+            FDnd5eTableContent Table;
             FDnd5eSectionContent Section;
             FDnd5eInsetContent Inset;
             if (UDnd5eContentLibrary::TryGetQuote(Block, Quote))
@@ -210,15 +433,23 @@ namespace
                 ];
                 --RemainingSlots;
             }
+            else if (UDnd5eContentLibrary::TryGetTable(Block, Table))
+            {
+                Body.AddSlot().AutoHeight().Padding(0, 4, 0, 8)
+                [
+                    MakeInfoTable(Table, RemainingTableCells)
+                ];
+                --RemainingSlots;
+            }
             else if (UDnd5eContentLibrary::TryGetSection(Block, Section))
             {
                 AddInfoText(Dnd5eBrowserText::FormatRichInlines(Section.Heading, true), FMargin(0, 4, 0, 3));
-                AppendInfoBlocks(Body, Section.Blocks, Depth + 1, RemainingSlots, bShortened);
+                AppendInfoBlocks(Body, Section.Blocks, Depth + 1, RemainingSlots, RemainingTableCells, bShortened);
             }
             else if (UDnd5eContentLibrary::TryGetInset(Block, Inset))
             {
                 AddInfoText(Dnd5eBrowserText::FormatRichInlines(Inset.Heading, true), FMargin(0, 4, 0, 3));
-                AppendInfoBlocks(Body, Inset.Blocks, Depth + 1, RemainingSlots, bShortened);
+                AppendInfoBlocks(Body, Inset.Blocks, Depth + 1, RemainingSlots, RemainingTableCells, bShortened);
             }
             else
             {
@@ -504,8 +735,9 @@ void SDnd5eBestiaryBrowser::RebuildInfo(const TArray<FDnd5eContentBlock>& Entrie
     InfoScroll->ScrollToStart();
 
     int32 RemainingSlots = 96;
+    int32 RemainingTableCells = 600;
     bool bShortened = false;
-    AppendInfoBlocks(*InfoBody, Entries, 0, RemainingSlots, bShortened);
+    AppendInfoBlocks(*InfoBody, Entries, 0, RemainingSlots, RemainingTableCells, bShortened);
     if (bShortened)
     {
         InfoBody->AddSlot().AutoHeight()

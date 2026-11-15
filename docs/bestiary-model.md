@@ -48,3 +48,5 @@ The editor Stat Block lists outgoing reprints in authored order. A loaded target
 The editor preserves authored bold and italic runs in the Stat Block descriptions and in the Info tab. Nested bold and italic combine in one run. The shared plain Content preview retains the wording for existing item and spell consumers.
 
 Info displays lore section headings and quotation cards in authored order, including quotes within sections and insets. Cards display attribution and source when present and respect the quotation mark and default italic flags.
+
+Info displays typed lore tables in their authored position, including captions, headers, column spans, roll ranges, footnotes, and supplemental prose. Larger previews scroll within the details pane. The editor caps the number of rows, columns, and rendered cells and shows a notice when a table is shortened.
