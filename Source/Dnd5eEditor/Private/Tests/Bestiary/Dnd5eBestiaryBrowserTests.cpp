@@ -22,6 +22,7 @@
 #include "Widgets/Input/SHyperlink.h"
 #include "Widgets/Input/SSearchBox.h"
 #include "Widgets/Text/STextBlock.h"
+#include "Widgets/Layout/SBox.h"
 #include "Widgets/Layout/SWidgetSwitcher.h"
 #include "Widgets/SBoxPanel.h"
 
@@ -93,6 +94,25 @@ bool FDnd5eBestiaryBrowserWidgetTest::RunTest(const FString& Parameters)
 	Second.Header.RecordId.SourceKey = TEXT("scout-second");
 	Second.Header.Provenance[0].SourceId = TEXT("SYN-SECOND");
 	Second.HitPoints.Average = 15;
+	FString ArtworkRoot;
+	const bool bVerifyArtwork = FParse::Value(FCommandLine::Get(), TEXT("Dnd5eBestiaryArtworkRoot="), ArtworkRoot);
+	auto* Settings = GetMutableDefault<UDnd5eEditorBestiaryDatasetSettings>();
+	const FString PreviousArtworkRoot = Settings->ArtworkRoot.Path;
+	ON_SCOPE_EXIT { Settings->ArtworkRoot.Path = PreviousArtworkRoot; };
+	if (bVerifyArtwork)
+	{
+		Settings->ArtworkRoot.Path = ArtworkRoot;
+		First.Token.Kind = EDnd5eMediaReferenceKind::DatasetRelative;
+		First.Token.RelativePath = TEXT("bestiary/tokens/MM/Goblin.webp");
+
+		FDnd5eImageContent Illustration;
+		Illustration.Resource.Kind = EDnd5eMediaReferenceKind::DatasetRelative;
+		Illustration.Resource.RelativePath = TEXT("bestiary/MM/Goblin.webp");
+		auto& Block = Second.SupplementaryContent.Images.AddDefaulted_GetRef();
+		Block.Kind = Dnd5e::Content::Block::Image;
+		Block.Payload = FInstancedStruct::Make<FDnd5eImageContent>(Illustration);
+	}
+
 	FDnd5eRecordRelationship Reprint;
 	Reprint.Kind = Dnd5e::Record::Relationship::ReprintedAs;
 	Reprint.bHasTargetRecord = true;
@@ -140,6 +160,21 @@ bool FDnd5eBestiaryBrowserWidgetTest::RunTest(const FString& Parameters)
 		ContainsText(*Browser, TEXT("Actions")) && ContainsText(*Browser, TEXT("Invented Lunge")));
 
 	TestEqual(TEXT("Stat Block opens first"), Browser->DetailsPages->GetActiveWidgetIndex(), 0);
+	if (bVerifyArtwork)
+	{
+		TestTrue(TEXT("The token appears in the Stat Block header"),
+			Browser->TokenBox->GetVisibility().IsVisible() && FindWidgetByType(*Browser->TokenBox, TEXT("SImage")));
+		Browser->ShowDetailsPage(1);
+		TestTrue(TEXT("Info collapses the token slot"), Browser->TokenBox->GetVisibility() == EVisibility::Collapsed);
+		Browser->ShowDetailsPage(2);
+		TestTrue(TEXT("A token-only record leaves the Images gallery empty"),
+			Browser->TokenBox->GetVisibility() == EVisibility::Collapsed &&
+			!FindWidgetByType(*Browser->ImageBody, TEXT("SImage")) && ContainsText(*Browser->ImageBody, TEXT("No local artwork")));
+		Browser->ShowDetailsPage(0);
+		TestTrue(TEXT("Returning to the Stat Block restores the token"),
+			Browser->TokenBox->GetVisibility().IsVisible() && FindWidgetByType(*Browser->TokenBox, TEXT("SImage")));
+	}
+
 	Browser->ShowDetailsPage(1);
 	TestTrue(TEXT("Info displays the selected creature's lore"), Browser->DetailsPages->GetActiveWidgetIndex() == 1 &&
 		ContainsText(*Browser, TEXT("The first scout watches the ridge.")));
@@ -148,6 +183,13 @@ bool FDnd5eBestiaryBrowserWidgetTest::RunTest(const FString& Parameters)
 		Browser->DetailsPages->GetActiveWidgetIndex() == 1 &&
 		ContainsText(*Browser, TEXT("No lore is available")) &&
 		!ContainsText(*Browser, TEXT("The first scout watches the ridge.")));
+	if (bVerifyArtwork)
+	{
+		TestTrue(TEXT("Changing selection clears the previous token"), !FindWidgetByType(*Browser->TokenBox, TEXT("SImage")));
+		Browser->ShowDetailsPage(2);
+		TestTrue(TEXT("Supplementary artwork still appears in Images"),
+			Browser->TokenBox->GetVisibility() == EVisibility::Collapsed && FindWidgetByType(*Browser->ImageBody, TEXT("SImage")));
+	}
 	Browser->ShowDetailsPage(0);
 	TestTrue(TEXT("Second row retrieves its own record by exact ID"), Browser->CardSource.ToString() == TEXT("SYN-SECOND") &&
 		ContainsText(*Browser, TEXT("Hit Points  15")));

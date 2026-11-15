@@ -10,11 +10,13 @@
 #include "Records/Dnd5eRecordRelationship.h"
 
 class UDnd5eEditorBestiaryDatasetSubsystem;
-struct FDnd5eCreature;
 class SScrollBox;
 class SVerticalBox;
 class SWidgetSwitcher;
 class SSearchBox;
+class SBox;
+struct FDnd5eMediaReference;
+struct FDnd5eCreature;
 
 
 namespace Dnd5eBestiaryStatBlockText { struct FStatBlock; }
@@ -59,6 +61,7 @@ private:
 	FString Filter;
 	FText CardTitle;
 	FText CardSource;
+	TSharedPtr<SBox> TokenBox;
 	TSharedPtr<SScrollBox> StatBlockScroll;
 	TSharedPtr<SWidgetSwitcher> DetailsPages;
 	TSharedPtr<SScrollBox> InfoScroll;
@@ -69,6 +72,7 @@ private:
 
 	void SetImagesMessage(const FText& Message);
 	void RebuildImages();
+	void RebuildToken(const FDnd5eMediaReference& Token);
 	FText InfoText;
 
 	FReply ShowDetailsPage(int32 PageIndex);

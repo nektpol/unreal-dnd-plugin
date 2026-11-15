@@ -25,6 +25,8 @@
 #include "Widgets/Images/SImage.h"
 #include "Widgets/Input/SHyperlink.h"
 #include "Dnd5eTags.h"
+#include "Widgets/Layout/SBox.h"
+#include "Widgets/SNullWidget.h"
 
 #define LOCTEXT_NAMESPACE "Dnd5eBestiaryBrowser"
 
@@ -35,6 +37,29 @@ namespace
         TStrongObjectPtr<UTexture2D> Texture;
         FSlateBrush Brush;
     };
+
+    TSharedPtr<FBestiaryArtwork> LoadLocalArtwork(const FDnd5eMediaReference& Resource, const FString& Root,
+        float MaxDisplaySize)
+    {
+        if (Root.IsEmpty() || FPaths::IsRelative(Root) ||
+            Resource.Kind != EDnd5eMediaReferenceKind::DatasetRelative ||
+            !Dnd5eMedia::IsDatasetRelativePath(Resource.RelativePath))
+        {
+            return nullptr;
+        }
+
+        auto Artwork = MakeShared<FBestiaryArtwork>();
+        Artwork->Texture.Reset(Dnd5eBestiaryArtwork::LoadTexture(FPaths::Combine(Root, Resource.RelativePath)));
+        if (!Artwork->Texture.IsValid()) { return nullptr; }
+
+        Artwork->Brush.SetResourceObject(Artwork->Texture.Get());
+        Artwork->Brush.DrawAs = ESlateBrushDrawType::Image;
+        const float Width = static_cast<float>(Artwork->Texture->GetSizeX());
+        const float Height = static_cast<float>(Artwork->Texture->GetSizeY());
+        const float Scale = FMath::Min(1.0f, MaxDisplaySize / FMath::Max(Width, Height));
+        Artwork->Brush.ImageSize = FVector2D(Width * Scale, Height * Scale);
+        return Artwork;
+    }
 }
 
 
@@ -80,6 +105,11 @@ void SDnd5eBestiaryBrowser::Construct(const FArguments& InArgs)
                 + SHorizontalBox::Slot().AutoWidth().Padding(8, 0, 0, 0)
                 [
                     SNew(STextBlock).Text_Lambda([this]() { return CardSource; })
+                ]
+                + SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)
+                [
+                    SAssignNew(TokenBox, SBox)
+                    .Visibility(EVisibility::SelfHitTestInvisible)
                 ]
             ]
             + SVerticalBox::Slot().AutoHeight().Padding(12, 0, 12, 6)
@@ -224,6 +254,7 @@ void SDnd5eBestiaryBrowser::HandleSelectionChanged(FRowPtr Row, ESelectInfo::Typ
 {
     CardTitle = FText::GetEmpty();
     CardSource = FText::GetEmpty();
+    TokenBox->SetContent(SNullWidget::NullWidget);
 
     const auto* DatasetSession = Session.Get();
     const auto* Catalog = DatasetSession ? DatasetSession->GetCatalog() : nullptr;
@@ -253,20 +284,10 @@ void SDnd5eBestiaryBrowser::ShowCreature(const FDnd5eCreature& Creature)
 {
     SetImagesMessage(LOCTEXT("NoArtwork", "No local artwork is available for this creature."));
     SelectedImages = Creature.SupplementaryContent.Images;
-    if (Creature.Token.Kind != EDnd5eMediaReferenceKind::Unspecified)
-    {
-        FDnd5eImageContent Image;
-        Image.Resource = Creature.Token;
-        Image.AltText = TEXT("Creature token");
-
-        FDnd5eContentBlock Block;
-        Block.Kind = Dnd5e::Content::Block::Image;
-        Block.Payload = FInstancedStruct::Make<FDnd5eImageContent>(Image);
-        SelectedImages.Insert(MoveTemp(Block), 0);
-    }
     if (DetailsPages->GetActiveWidgetIndex() == 2) { RebuildImages(); }
     CardTitle = FText::FromString(Creature.Header.DisplayName);
     CardSource = Dnd5eBrowserText::FormatSource(Creature.Header);
+    RebuildToken(Creature.Token);
     RebuildStatBlock(Dnd5eBestiaryStatBlockText::Build(Creature), Creature.Relationships);
 
     const auto& Entries = Creature.SupplementaryContent.Entries;
@@ -279,7 +300,26 @@ FReply SDnd5eBestiaryBrowser::ShowDetailsPage(int32 PageIndex)
 {
     if (PageIndex == 2 && !bImagesBuilt && !SelectedImages.IsEmpty()) { RebuildImages(); }
     DetailsPages->SetActiveWidgetIndex(PageIndex);
+    TokenBox->SetVisibility(PageIndex == 0 ? EVisibility::SelfHitTestInvisible : EVisibility::Collapsed);
     return FReply::Handled();
+}
+
+void SDnd5eBestiaryBrowser::RebuildToken(const FDnd5eMediaReference& Token)
+{
+    const FString Root = GetDefault<UDnd5eEditorBestiaryDatasetSettings>()->ArtworkRoot.Path;
+    const auto Artwork = LoadLocalArtwork(Token, Root, 64.0f);
+    if (!Artwork)
+    {
+        TokenBox->SetContent(SNullWidget::NullWidget);
+        return;
+    }
+
+    TokenBox->SetContent(
+        SNew(SBox)
+        .Padding(FMargin(8, 0, 0, 0))
+        [
+            SNew(SImage).Image_Lambda([Artwork]() { return &Artwork->Brush; })
+        ]);
 }
 
 void SDnd5eBestiaryBrowser::SetImagesMessage(const FText& Message)
@@ -302,36 +342,21 @@ void SDnd5eBestiaryBrowser::RebuildImages()
 
     const FString Root = GetDefault<UDnd5eEditorBestiaryDatasetSettings>()->ArtworkRoot.Path;
     int32 Displayed = 0;
-    if (!Root.IsEmpty() && !FPaths::IsRelative(Root))
+    for (const FDnd5eContentBlock& Block : SelectedImages)
     {
-        for (const FDnd5eContentBlock& Block : SelectedImages)
-        {
-            if (Displayed == 8) { break; }
-            FDnd5eImageContent Image;
-            if (!UDnd5eContentLibrary::TryGetImage(Block, Image) ||
-                Image.Resource.Kind != EDnd5eMediaReferenceKind::DatasetRelative ||
-                !Dnd5eMedia::IsDatasetRelativePath(Image.Resource.RelativePath))
-            {
-                continue;
-            }
+        if (Displayed == 8) { break; }
 
-            const FString Path = FPaths::Combine(Root, Image.Resource.RelativePath);
-            auto Artwork = MakeShared<FBestiaryArtwork>();
-            Artwork->Texture.Reset(Dnd5eBestiaryArtwork::LoadTexture(Path));
-            if (!Artwork->Texture.IsValid()) { continue; }
+        FDnd5eImageContent Image;
+        if (!UDnd5eContentLibrary::TryGetImage(Block, Image)) { continue; }
 
-            Artwork->Brush.SetResourceObject(Artwork->Texture.Get());
-            Artwork->Brush.DrawAs = ESlateBrushDrawType::Image;
-            const float Width = static_cast<float>(Artwork->Texture->GetSizeX());
-            const float Height = static_cast<float>(Artwork->Texture->GetSizeY());
-            const float Scale = FMath::Min(1.0f, 640.0f / FMath::Max(Width, Height));
-            Artwork->Brush.ImageSize = FVector2D(Width * Scale, Height * Scale);
-            ImageBody->AddSlot().AutoHeight().HAlign(HAlign_Left).Padding(0, 0, 0, 8)
-            [
-                SNew(SImage).Image_Lambda([Artwork]() { return &Artwork->Brush; })
-            ];
-            ++Displayed;
-        }
+        const auto Artwork = LoadLocalArtwork(Image.Resource, Root, 640.0f);
+        if (!Artwork) { continue; }
+
+        ImageBody->AddSlot().AutoHeight().HAlign(HAlign_Left).Padding(0, 0, 0, 8)
+        [
+            SNew(SImage).Image_Lambda([Artwork]() { return &Artwork->Brush; })
+        ];
+        ++Displayed;
     }
 
     if (Displayed == 0)
