@@ -27,6 +27,9 @@
 #include "Dnd5eTags.h"
 #include "Widgets/Layout/SBox.h"
 #include "Widgets/SNullWidget.h"
+#include "Styling/CoreStyle.h"
+#include "Styling/SlateStyle.h"
+#include "Widgets/Text/SRichTextBlock.h"
 
 #define LOCTEXT_NAMESPACE "Dnd5eBestiaryBrowser"
 
@@ -60,8 +63,80 @@ namespace
         Artwork->Brush.ImageSize = FVector2D(Width * Scale, Height * Scale);
         return Artwork;
     }
+
+    FSlateColor GetBestiarySourceColor(const FDnd5eRecordHeader& Header)
+    {
+        if (!Header.Provenance.IsEmpty())
+        {
+            const FString& SourceId = Header.Provenance[0].SourceId;
+            if (SourceId.Equals(TEXT("MM"), ESearchCase::CaseSensitive))
+            {
+                return FSlateColor(FLinearColor(FColor(126, 202, 139)));
+            }
+            if (SourceId.Equals(TEXT("XMM"), ESearchCase::CaseSensitive))
+            {
+                return FSlateColor(FLinearColor(FColor(128, 182, 242)));
+            }
+        }
+        return FSlateColor::UseForeground();
+    }
+
+    TSharedRef<SWidget> MakeStatBlockDivider()
+    {
+        return SNew(SSeparator)
+            .SeparatorImage(FCoreStyle::Get().GetBrush("WhiteBrush"))
+            .Thickness(1.0f)
+            .ColorAndOpacity(FSlateColor(FLinearColor(FColor(204, 158, 76))));
+    }
+
+    const FSlateStyleSet& GetStatBlockTextStyles()
+    {
+        static const TUniquePtr<FSlateStyleSet> Styles = []
+        {
+            auto Result = MakeUnique<FSlateStyleSet>(TEXT("Dnd5eBestiaryStatBlockText"));
+            const FTextBlockStyle& Normal = FAppStyle::Get().GetWidgetStyle<FTextBlockStyle>("NormalText");
+
+            FTextBlockStyle StatLabel = Normal;
+            StatLabel.SetFont(FCoreStyle::GetDefaultFontStyle(TEXT("Bold"), Normal.Font.Size));
+            Result->Set(TEXT("StatLabel"), StatLabel);
+
+            FTextBlockStyle EntryName = Normal;
+            EntryName.SetFont(FCoreStyle::GetDefaultFontStyle(TEXT("BoldItalic"), Normal.Font.Size));
+            Result->Set(TEXT("EntryName"), EntryName);
+            return Result;
+        }();
+        return *Styles;
+    }
+
+    TSharedRef<SWidget> MakeStatBlockText(const FText& Markup)
+    {
+        return SNew(SRichTextBlock)
+            .Text(Markup)
+            .TextStyle(&FAppStyle::Get().GetWidgetStyle<FTextBlockStyle>("NormalText"))
+            .DecoratorStyleSet(&GetStatBlockTextStyles())
+            .AutoWrapText(true);
+    }
 }
 
+TSharedRef<SWidget> SDnd5eBestiaryBrowser::MakeCreatureHeading()
+{
+    return SNew(SHorizontalBox)
+        + SHorizontalBox::Slot().FillWidth(1).VAlign(VAlign_Center)
+        [
+            SNew(STextBlock)
+            .Font(FCoreStyle::GetDefaultFontStyle(TEXT("Bold"), 18))
+            .ColorAndOpacity(FSlateColor(FLinearColor(FColor(231, 181, 83))))
+            .Text_Lambda([this]() { return CardTitle; })
+            .AutoWrapText(true)
+        ]
+        + SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(8, 0, 0, 0)
+        [
+            SNew(STextBlock)
+            .Font(FCoreStyle::GetDefaultFontStyle(TEXT("Bold"), 11))
+            .Text_Lambda([this]() { return CardSource; })
+            .ColorAndOpacity_Lambda([this]() { return CardSourceColor; })
+        ];
+}
 
 void SDnd5eBestiaryBrowser::Construct(const FArguments& InArgs)
 {
@@ -93,26 +168,7 @@ void SDnd5eBestiaryBrowser::Construct(const FArguments& InArgs)
         + SSplitter::Slot().Value(0.65f)
         [
             SNew(SVerticalBox)
-            + SVerticalBox::Slot().AutoHeight().Padding(12, 8)
-            [
-                SNew(SHorizontalBox)
-                + SHorizontalBox::Slot().FillWidth(1)
-                [
-                    SNew(STextBlock)
-                    .Font(FAppStyle::GetFontStyle("DetailsView.CategoryFontStyle"))
-                    .Text_Lambda([this]() { return CardTitle; })
-                ]
-                + SHorizontalBox::Slot().AutoWidth().Padding(8, 0, 0, 0)
-                [
-                    SNew(STextBlock).Text_Lambda([this]() { return CardSource; })
-                ]
-                + SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)
-                [
-                    SAssignNew(TokenBox, SBox)
-                    .Visibility(EVisibility::SelfHitTestInvisible)
-                ]
-            ]
-            + SVerticalBox::Slot().AutoHeight().Padding(12, 0, 12, 6)
+            + SVerticalBox::Slot().AutoHeight().Padding(12, 8, 12, 6)
             [
                 SNew(SHorizontalBox)
                 + SHorizontalBox::Slot().AutoWidth().Padding(0, 0, 4, 0)
@@ -138,6 +194,14 @@ void SDnd5eBestiaryBrowser::Construct(const FArguments& InArgs)
             [
                 SNew(SSeparator)
             ]
+            + SVerticalBox::Slot().AutoHeight().Padding(12, 8)
+            [
+                SAssignNew(OtherPageHeading, SBox)
+                .Visibility(EVisibility::Collapsed)
+                [
+                    MakeCreatureHeading()
+                ]
+            ]
             + SVerticalBox::Slot().FillHeight(1)
             [
                 SAssignNew(DetailsPages, SWidgetSwitcher)
@@ -145,7 +209,28 @@ void SDnd5eBestiaryBrowser::Construct(const FArguments& InArgs)
                 + SWidgetSwitcher::Slot()
                 [
                     SAssignNew(StatBlockScroll, SScrollBox)
-                    + SScrollBox::Slot().Padding(12)
+                    + SScrollBox::Slot().Padding(12, 8, 12, 4)
+                    [
+                        SNew(SHorizontalBox)
+                        + SHorizontalBox::Slot().FillWidth(1)
+                        [
+                            SNew(SVerticalBox)
+                            + SVerticalBox::Slot().AutoHeight().Padding(0, 0, 0, 4)
+                            [
+                                MakeCreatureHeading()
+                            ]
+                            + SVerticalBox::Slot().AutoHeight()
+                            [
+                                SAssignNew(StatBlockIntro, SVerticalBox)
+                            ]
+                        ]
+                        + SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Top)
+                        [
+                            SAssignNew(TokenBox, SBox)
+                            .Visibility(EVisibility::SelfHitTestInvisible)
+                        ]
+                    ]
+                    + SScrollBox::Slot().Padding(12, 0, 12, 12)
                     [
                         SAssignNew(StatBlockBody, SVerticalBox)
                     ]
@@ -254,6 +339,7 @@ void SDnd5eBestiaryBrowser::HandleSelectionChanged(FRowPtr Row, ESelectInfo::Typ
 {
     CardTitle = FText::GetEmpty();
     CardSource = FText::GetEmpty();
+    CardSourceColor = FSlateColor::UseForeground();
     TokenBox->SetContent(SNullWidget::NullWidget);
 
     const auto* DatasetSession = Session.Get();
@@ -287,6 +373,7 @@ void SDnd5eBestiaryBrowser::ShowCreature(const FDnd5eCreature& Creature)
     if (DetailsPages->GetActiveWidgetIndex() == 2) { RebuildImages(); }
     CardTitle = FText::FromString(Creature.Header.DisplayName);
     CardSource = Dnd5eBrowserText::FormatSource(Creature.Header);
+    CardSourceColor = GetBestiarySourceColor(Creature.Header);
     RebuildToken(Creature.Token);
     RebuildStatBlock(Dnd5eBestiaryStatBlockText::Build(Creature), Creature.Relationships);
 
@@ -301,13 +388,14 @@ FReply SDnd5eBestiaryBrowser::ShowDetailsPage(int32 PageIndex)
     if (PageIndex == 2 && !bImagesBuilt && !SelectedImages.IsEmpty()) { RebuildImages(); }
     DetailsPages->SetActiveWidgetIndex(PageIndex);
     TokenBox->SetVisibility(PageIndex == 0 ? EVisibility::SelfHitTestInvisible : EVisibility::Collapsed);
+    OtherPageHeading->SetVisibility(PageIndex == 0 ? EVisibility::Collapsed : EVisibility::Visible);
     return FReply::Handled();
 }
 
 void SDnd5eBestiaryBrowser::RebuildToken(const FDnd5eMediaReference& Token)
 {
     const FString Root = GetDefault<UDnd5eEditorBestiaryDatasetSettings>()->ArtworkRoot.Path;
-    const auto Artwork = LoadLocalArtwork(Token, Root, 64.0f);
+    const auto Artwork = LoadLocalArtwork(Token, Root, 112.0f);
     if (!Artwork)
     {
         TokenBox->SetContent(SNullWidget::NullWidget);
@@ -320,6 +408,17 @@ void SDnd5eBestiaryBrowser::RebuildToken(const FDnd5eMediaReference& Token)
         [
             SNew(SImage).Image_Lambda([Artwork]() { return &Artwork->Brush; })
         ]);
+}
+
+void SDnd5eBestiaryBrowser::ShowStatBlockMessage(const FText& Message)
+{
+    StatBlockIntro->ClearChildren();
+    StatBlockBody->ClearChildren();
+    StatBlockBody->AddSlot().AutoHeight()
+    [
+        SNew(STextBlock).Text(Message).AutoWrapText(true)
+    ];
+    StatBlockScroll->ScrollToStart();
 }
 
 void SDnd5eBestiaryBrowser::SetImagesMessage(const FText& Message)
@@ -375,90 +474,116 @@ void SDnd5eBestiaryBrowser::SetInfoText(const FText& Text)
     InfoScroll->ScrollToStart();
 }
 
-void SDnd5eBestiaryBrowser::ShowStatBlockMessage(const FText& Message)
-{
-    StatBlockBody->ClearChildren();
-    StatBlockBody->AddSlot().AutoHeight()
-    [
-        SNew(STextBlock).Text(Message).AutoWrapText(true)
-    ];
-    StatBlockScroll->ScrollToStart();
-}
-
 void SDnd5eBestiaryBrowser::RebuildStatBlock(const Dnd5eBestiaryStatBlockText::FStatBlock& Card,
     const TArray<FDnd5eRecordRelationship>& Relationships)
 {
+    StatBlockIntro->ClearChildren();
     StatBlockBody->ClearChildren();
     StatBlockScroll->ScrollToStart();
 
-    const auto AddText = [this](const FText& Text, const FMargin& Padding)
+    const auto AddRichText = [](SVerticalBox& Box, const FText& Markup, const FMargin& Padding)
     {
-        if (Text.IsEmpty()) { return; }
-        StatBlockBody->AddSlot().AutoHeight().Padding(Padding)
+        if (Markup.IsEmpty()) { return; }
+        Box.AddSlot().AutoHeight().Padding(Padding)
         [
-            SNew(STextBlock).Text(Text).AutoWrapText(true)
+            MakeStatBlockText(Markup)
+        ];
+    };
+    const auto AddRule = [](SVerticalBox& Box)
+    {
+        Box.AddSlot().AutoHeight().Padding(0, 4, 0, 4)
+        [
+            MakeStatBlockDivider()
         ];
     };
 
-    AddText(Card.Classification, FMargin(0, 0, 0, 8));
-    AddText(Card.Vitals, FMargin(0, 0, 0, 8));
+    if (!Card.Classification.IsEmpty())
+    {
+        StatBlockIntro->AddSlot().AutoHeight().Padding(0, 0, 0, 2)
+        [
+            SNew(STextBlock)
+            .Text(Card.Classification)
+            .Font(FCoreStyle::GetDefaultFontStyle(TEXT("Italic"), 10))
+            .AutoWrapText(true)
+        ];
+    }
+    if (!Card.VitalsMarkup.IsEmpty())
+    {
+        AddRule(*StatBlockIntro);
+        AddRichText(*StatBlockIntro, Card.VitalsMarkup, FMargin(0));
+    }
 
     if (!Card.Abilities.IsEmpty())
     {
-        TSharedRef<SUniformGridPanel> Grid = SNew(SUniformGridPanel).SlotPadding(FMargin(4));
+        AddRule(*StatBlockBody);
+        TSharedRef<SUniformGridPanel> Grid = SNew(SUniformGridPanel).SlotPadding(FMargin(1, 2));
         for (int32 Index = 0; Index < Card.Abilities.Num(); ++Index)
         {
             const auto& Ability = Card.Abilities[Index];
-            Grid->AddSlot(Index % 3, Index / 3)
+            Grid->AddSlot(Index, 0)
             [
                 SNew(SVerticalBox)
                 + SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center)
                 [
                     SNew(STextBlock)
-                    .Font(FAppStyle::GetFontStyle("DetailsView.CategoryFontStyle"))
+                    .Font(FCoreStyle::GetDefaultFontStyle(TEXT("Bold"), 10))
                     .Text(Ability.Label)
                 ]
                 + SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center)
                 [
-                    SNew(STextBlock).Text(Ability.Value)
+                    SNew(STextBlock)
+                    .ColorAndOpacity(FSlateColor(FLinearColor(FColor(137, 195, 245))))
+                    .Text(Ability.Value)
                 ]
             ];
         }
-        StatBlockBody->AddSlot().AutoHeight().Padding(0, 0, 0, 8)
+        StatBlockBody->AddSlot().AutoHeight()
         [
             Grid
         ];
+        AddRule(*StatBlockBody);
     }
 
-    AddText(Card.Facts, FMargin(0, 0, 0, 8));
-    for (const auto& Section : Card.Sections)
+    AddRichText(*StatBlockBody, Card.FactsMarkup, FMargin(0, 0, 0, 3));
+    if (!Card.ChallengeMarkup.IsEmpty() || !Card.ProficiencyMarkup.IsEmpty())
     {
-        StatBlockBody->AddSlot().AutoHeight().Padding(0, 4, 0, 4)
-        [
-            SNew(SSeparator)
-        ];
         StatBlockBody->AddSlot().AutoHeight().Padding(0, 0, 0, 4)
         [
+            SNew(SHorizontalBox)
+            + SHorizontalBox::Slot().FillWidth(1)
+            [
+                MakeStatBlockText(Card.ChallengeMarkup)
+            ]
+            + SHorizontalBox::Slot().AutoWidth().Padding(6, 0, 0, 0)
+            [
+                MakeStatBlockText(Card.ProficiencyMarkup)
+            ]
+        ];
+    }
+
+    for (const auto& Section : Card.Sections)
+    {
+        StatBlockBody->AddSlot().AutoHeight().Padding(0, 4, 0, 0)
+        [
             SNew(STextBlock)
-            .Font(FAppStyle::GetFontStyle("DetailsView.CategoryFontStyle"))
+            .Font(FCoreStyle::GetDefaultFontStyle(TEXT("Bold"), 11))
+            .ColorAndOpacity(FSlateColor(FLinearColor(FColor(231, 181, 83))))
             .Text(Section.Heading)
         ];
-        AddText(Section.Body, FMargin(0, 0, 0, 8));
+        AddRule(*StatBlockBody);
+        AddRichText(*StatBlockBody, Section.BodyMarkup, FMargin(0, 0, 0, 4));
     }
 
     AddReprintLinks(Relationships);
 
-    if (!Card.Environment.IsEmpty() || !Card.References.IsEmpty())
+    if (!Card.EnvironmentMarkup.IsEmpty() || !Card.ReferencesMarkup.IsEmpty())
     {
-        StatBlockBody->AddSlot().AutoHeight().Padding(0, 4, 0, 4)
-        [
-            SNew(SSeparator)
-        ];
-        AddText(Card.Environment, FMargin(0, 0, 0, 4));
-        AddText(Card.References, FMargin(0, 0, 0, 8));
+        AddRule(*StatBlockBody);
+        AddRichText(*StatBlockBody, Card.EnvironmentMarkup, FMargin(0, 0, 0, 4));
+        AddRichText(*StatBlockBody, Card.ReferencesMarkup, FMargin(0));
     }
 
-    if (StatBlockBody->GetChildren()->Num() == 0)
+    if (StatBlockIntro->GetChildren()->Num() == 0 && StatBlockBody->GetChildren()->Num() == 0)
     {
         ShowStatBlockMessage(LOCTEXT("NoStats", "No stat block values supplied."));
     }
@@ -478,7 +603,7 @@ void SDnd5eBestiaryBrowser::AddReprintLinks(const TArray<FDnd5eRecordRelationshi
         {
             StatBlockBody->AddSlot().AutoHeight().Padding(0, 4)
             [
-                SNew(SSeparator)
+                MakeStatBlockDivider()
             ];
             StatBlockBody->AddSlot().AutoHeight().Padding(0, 0, 0, 4)
             [

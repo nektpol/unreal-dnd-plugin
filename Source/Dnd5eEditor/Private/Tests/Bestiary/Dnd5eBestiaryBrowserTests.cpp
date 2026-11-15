@@ -22,6 +22,8 @@
 #include "Widgets/Input/SHyperlink.h"
 #include "Widgets/Input/SSearchBox.h"
 #include "Widgets/Text/STextBlock.h"
+#include "Widgets/Text/SRichTextBlock.h"
+#include "Widgets/Layout/SUniformGridPanel.h"
 #include "Widgets/Layout/SBox.h"
 #include "Widgets/Layout/SWidgetSwitcher.h"
 #include "Widgets/SBoxPanel.h"
@@ -43,6 +45,12 @@ namespace
 	{
 		if (Widget.GetType() == TEXT("STextBlock") &&
 			static_cast<const STextBlock&>(Widget).GetText().ToString().Contains(Expected))
+		{
+			return true;
+		}
+
+		if (Widget.GetType() == TEXT("SRichTextBlock") &&
+			static_cast<const SRichTextBlock&>(Widget).GetText().ToString().Contains(Expected))
 		{
 			return true;
 		}
@@ -153,11 +161,23 @@ bool FDnd5eBestiaryBrowserWidgetTest::RunTest(const FString& Parameters)
 
 	Browser->ListView->SetSelection(Browser->ListView->GetItems()[0]);
 	TestTrue(TEXT("First row shows the matching source and HP"), Browser->CardSource.ToString() == TEXT("SYN-FIRST") &&
-		ContainsText(*Browser, TEXT("Hit Points  7")));
+		ContainsText(*Browser, TEXT("<StatLabel>Hit Points</>  7")));
 	SWidget* Grid = FindWidgetByType(*Browser, TEXT("SUniformGridPanel"));
 	TestTrue(TEXT("Selected creature has six ability cells and a separate action section"),
 		Grid && Grid->GetChildren()->Num() == 6 && ContainsText(*Grid, TEXT("7 (-2)")) &&
-		ContainsText(*Browser, TEXT("Actions")) && ContainsText(*Browser, TEXT("Invented Lunge")));
+		ContainsText(*Browser, TEXT("Actions")) && ContainsText(*Browser, TEXT("<EntryName>Invented Lunge</>")));
+
+	bool bAbilitiesInOneRow = Grid && Grid->GetChildren()->Num() == 6;
+	if (bAbilitiesInOneRow)
+	{
+		const FChildren& Slots = *Grid->GetChildren();
+		for (int32 Column = 0; Column < Slots.Num(); ++Column)
+		{
+			const auto& Slot = static_cast<const SUniformGridPanel::FSlot&>(Slots.GetSlotAt(Column));
+			bAbilitiesInOneRow &= Slot.GetColumn() == Column && Slot.GetRow() == 0;
+		}
+	}
+	TestTrue(TEXT("All six abilities use distinct columns on the first row"), bAbilitiesInOneRow);
 
 	TestEqual(TEXT("Stat Block opens first"), Browser->DetailsPages->GetActiveWidgetIndex(), 0);
 	if (bVerifyArtwork)
@@ -192,7 +212,7 @@ bool FDnd5eBestiaryBrowserWidgetTest::RunTest(const FString& Parameters)
 	}
 	Browser->ShowDetailsPage(0);
 	TestTrue(TEXT("Second row retrieves its own record by exact ID"), Browser->CardSource.ToString() == TEXT("SYN-SECOND") &&
-		ContainsText(*Browser, TEXT("Hit Points  15")));
+		ContainsText(*Browser, TEXT("<StatLabel>Hit Points</>  15")));
 	TestTrue(TEXT("Changing selection removes the former ability grid and action section"),
 		!FindWidgetByType(*Browser, TEXT("SUniformGridPanel")) && !ContainsText(*Browser, TEXT("Invented Lunge")));
 

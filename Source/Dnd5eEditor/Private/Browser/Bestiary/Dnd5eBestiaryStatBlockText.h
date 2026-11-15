@@ -18,17 +18,24 @@ namespace Dnd5eBestiaryStatBlockText
 	{
 		FText Heading;
 		FText Body;
+		FText BodyMarkup;
 	};
 
 	struct FStatBlock
 	{
 		FText Classification;
 		FText Vitals;
+		FText VitalsMarkup;
 		TArray<FAbility> Abilities;
 		FText Facts;
+		FText FactsMarkup;
+		FText ChallengeMarkup;
+		FText ProficiencyMarkup;
 		TArray<FSection> Sections;
 		FText Environment;
+		FText EnvironmentMarkup;
 		FText References;
+		FText ReferencesMarkup;
 	};
 
 	FStatBlock Build(const FDnd5eCreature& Creature);

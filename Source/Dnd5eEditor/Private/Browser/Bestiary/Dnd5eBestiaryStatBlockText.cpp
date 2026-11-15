@@ -4,6 +4,7 @@
 #include "Bestiary/Dnd5eCreature.h"
 #include "Browser/Dnd5eBrowserText.h"
 
+
 namespace
 {
     using namespace Dnd5eBrowserText;
@@ -19,6 +20,50 @@ namespace
         {
             AppendPreview(Out, FString::Printf(TEXT("%s  %s\n"), Label, *Value));
         }
+    }
+
+    FString EscapeStatBlockMarkup(FString Text)
+    {
+        Text.ReplaceInline(TEXT("&"), TEXT("&amp;"), ESearchCase::CaseSensitive);
+        Text.ReplaceInline(TEXT("<"), TEXT("&lt;"), ESearchCase::CaseSensitive);
+        Text.ReplaceInline(TEXT(">"), TEXT("&gt;"), ESearchCase::CaseSensitive);
+        return Text;
+    }
+
+    struct FStyledPreview
+    {
+        FString Plain;
+        FString Markup;
+
+        void Append(const FString& Text, const TCHAR* Style = nullptr)
+        {
+            const int32 Remaining = MaxPreviewChars - Plain.Len();
+            if (Text.IsEmpty() || Remaining <= 0) { return; }
+
+            const FString Part = Text.Left(Remaining);
+            Plain += Part;
+            if (Style) { Markup += FString(TEXT("<")) + Style + TEXT(">"); }
+            Markup += EscapeStatBlockMarkup(Part);
+            if (Style) { Markup += TEXT("</>"); }
+        }
+
+        FText MakeMarkupText() const
+        {
+            FString Text = Markup.TrimStartAndEnd();
+            if (Plain.Len() >= MaxPreviewChars)
+            {
+                Text += TEXT("\n[Preview shortened. See typed details.]");
+            }
+            return FText::FromString(MoveTemp(Text));
+        }
+    };
+
+    void AppendStat(FStyledPreview& Out, const TCHAR* Label, const FString& Value)
+    {
+        if (Value.IsEmpty()) { return; }
+
+        Out.Append(FString(Label), TEXT("StatLabel"));
+        Out.Append(TEXT("  ") + Value + TEXT("\n"));
     }
 
     void AppendDescription(FString& Out, const TArray<FDnd5eContentBlock>& Blocks)
@@ -402,22 +447,38 @@ namespace
     void AddSection(Dnd5eBestiaryStatBlockText::FStatBlock& Card, const TCHAR* Heading, FString Body)
     {
         if (Body.IsEmpty()) { return; }
-        Card.Sections.Add({FText::FromString(Heading), FinishPreview(MoveTemp(Body))});
+        const FText Plain = FinishPreview(MoveTemp(Body));
+        Card.Sections.Add({FText::FromString(Heading), Plain,
+            FText::FromString(EscapeStatBlockMarkup(Plain.ToString()))});
     }
 
     void AddEntrySection(Dnd5eBestiaryStatBlockText::FStatBlock& Card, const TCHAR* Heading,
         const TArray<FDnd5eCreatureEntry>& Entries, const TArray<FDnd5eContentBlock>* Header = nullptr,
         const FString& Tail = FString())
     {
-        FString Body;
-        if (Header) { AppendDescription(Body, *Header); }
+        FStyledPreview Body;
+        if (Header && !Header->IsEmpty()) { Body.Append(FormatDescription(*Header).ToString() + TEXT("\n")); }
         for (const FDnd5eCreatureEntry& Entry : Entries)
         {
-            if (!Entry.Name.IsEmpty()) { AppendPreview(Body, Entry.Name + TEXT("\n")); }
-            AppendDescription(Body, Entry.Entries);
+            if (Body.Plain.Len() >= MaxPreviewChars) { break; }
+            if (!Entry.Name.IsEmpty())
+            {
+                Body.Append(Entry.Name, TEXT("EntryName"));
+                if (!Entry.Entries.IsEmpty())
+                {
+                    const bool bHasPunctuation = Entry.Name.EndsWith(TEXT(".")) ||
+                        Entry.Name.EndsWith(TEXT("!")) || Entry.Name.EndsWith(TEXT("?"));
+                    Body.Append(bHasPunctuation ? TEXT(" ") : TEXT(". "));
+                }
+            }
+            if (!Entry.Entries.IsEmpty()) { Body.Append(FormatDescription(Entry.Entries).ToString()); }
+            if (!Entry.Name.IsEmpty() || !Entry.Entries.IsEmpty()) { Body.Append(TEXT("\n")); }
         }
-        AppendPreview(Body, Tail);
-        AddSection(Card, Heading, MoveTemp(Body));
+        Body.Append(Tail);
+        if (Body.Plain.IsEmpty()) { return; }
+
+        const FText Markup = Body.MakeMarkupText();
+        Card.Sections.Add({FText::FromString(Heading), FinishPreview(MoveTemp(Body.Plain)), Markup});
     }
 }
 
@@ -428,11 +489,12 @@ Dnd5eBestiaryStatBlockText::FStatBlock Dnd5eBestiaryStatBlockText::Build(const F
     FStatBlock Card;
     Card.Classification = FText::FromString(FormatClassification(Creature));
 
-    FString Vitals;
+    FStyledPreview Vitals;
     AppendStat(Vitals, TEXT("Armor Class"), FormatArmorClass(Creature.ArmorClasses));
     AppendStat(Vitals, TEXT("Hit Points"), FormatHitPoints(Creature.HitPoints));
     AppendStat(Vitals, TEXT("Speed"), FormatMovement(Creature.Movement));
-    if (!Vitals.IsEmpty()) { Card.Vitals = FinishPreview(MoveTemp(Vitals)); }
+    Card.VitalsMarkup = Vitals.MakeMarkupText();
+    if (!Vitals.Plain.IsEmpty()) { Card.Vitals = FinishPreview(MoveTemp(Vitals.Plain)); }
 
     const auto& Scores = Creature.AbilityScores;
     if (Scores.bHasScores)
@@ -447,7 +509,7 @@ Dnd5eBestiaryStatBlockText::FStatBlock Dnd5eBestiaryStatBlockText::Build(const F
         };
     }
 
-    FString Facts;
+    FStyledPreview Facts;
     AppendStat(Facts, TEXT("Saving Throws"), FormatSavingThrows(Creature.SavingThrows));
     AppendStat(Facts, TEXT("Skills"), FormatSkills(Creature));
     AppendStat(Facts, TEXT("Damage Vulnerabilities"), FormatDefenseList(Creature.DamageVulnerabilities));
@@ -464,9 +526,18 @@ Dnd5eBestiaryStatBlockText::FStatBlock Dnd5eBestiaryStatBlockText::Build(const F
     }
     AppendStat(Facts, TEXT("Senses"), FString::Join(Senses, TEXT(", ")));
     AppendStat(Facts, TEXT("Languages"), FString::Join(Creature.Languages, TEXT(", ")));
-    AppendStat(Facts, TEXT("Challenge"), FormatChallenge(Creature.ChallengeRating));
-    AppendStat(Facts, TEXT("Proficiency Bonus"), FormatProficiency(Creature));
-    if (!Facts.IsEmpty()) { Card.Facts = FinishPreview(MoveTemp(Facts)); }
+    Card.FactsMarkup = Facts.MakeMarkupText();
+
+    FStyledPreview Challenge;
+    AppendStat(Challenge, TEXT("Challenge"), FormatChallenge(Creature.ChallengeRating));
+    Card.ChallengeMarkup = Challenge.MakeMarkupText();
+    AppendPreview(Facts.Plain, Challenge.Plain);
+
+    FStyledPreview Proficiency;
+    AppendStat(Proficiency, TEXT("Proficiency Bonus"), FormatProficiency(Creature));
+    Card.ProficiencyMarkup = Proficiency.MakeMarkupText();
+    AppendPreview(Facts.Plain, Proficiency.Plain);
+    if (!Facts.Plain.IsEmpty()) { Card.Facts = FinishPreview(MoveTemp(Facts.Plain)); }
 
     AddEntrySection(Card, TEXT("Traits"), Creature.Traits);
     FString Spellcasting;
@@ -488,13 +559,15 @@ Dnd5eBestiaryStatBlockText::FStatBlock Dnd5eBestiaryStatBlockText::Build(const F
     AddEntrySection(Card, TEXT("Legendary Actions"), Creature.LegendaryActions.Entries,
         &Creature.LegendaryActions.Header, LegendaryCounts);
     AddEntrySection(Card, TEXT("Mythic Actions"), Creature.MythicActions.Entries, &Creature.MythicActions.Header);
-    FString Environment;
+    FStyledPreview Environment;
     AppendStat(Environment, TEXT("Environment"), FString::Join(Creature.Environments, TEXT(", ")));
-    if (!Environment.IsEmpty()) { Card.Environment = FinishPreview(MoveTemp(Environment)); }
+    Card.EnvironmentMarkup = Environment.MakeMarkupText();
+    if (!Environment.Plain.IsEmpty()) { Card.Environment = FinishPreview(MoveTemp(Environment.Plain)); }
 
-    FString References;
+    FStyledPreview References;
     AppendStat(References, TEXT("Referenced in"), FString::Join(Creature.ReferenceSources, TEXT(", ")));
-    if (!References.IsEmpty()) { Card.References = FinishPreview(MoveTemp(References)); }
+    Card.ReferencesMarkup = References.MakeMarkupText();
+    if (!References.Plain.IsEmpty()) { Card.References = FinishPreview(MoveTemp(References.Plain)); }
     return Card;
 }
 

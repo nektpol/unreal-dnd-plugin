@@ -8,6 +8,7 @@
 #include "Widgets/Views/SListView.h"
 #include "Content/Dnd5eContentType.h"
 #include "Records/Dnd5eRecordRelationship.h"
+#include "Styling/SlateColor.h"
 
 class UDnd5eEditorBestiaryDatasetSubsystem;
 class SScrollBox;
@@ -51,6 +52,7 @@ private:
 	TSharedRef<ITableRow> GenerateRow(FRowPtr Row, const TSharedRef<STableViewBase>& OwnerTable);
 	FText GetSummary() const;
 	void ShowCreature(const FDnd5eCreature& Creature);
+	TSharedRef<SWidget> MakeCreatureHeading();
 
 	TWeakObjectPtr<UDnd5eEditorBestiaryDatasetSubsystem> Session;
 	FDelegateHandle CatalogChangedHandle;
@@ -61,6 +63,9 @@ private:
 	FString Filter;
 	FText CardTitle;
 	FText CardSource;
+	FSlateColor CardSourceColor = FSlateColor::UseForeground();
+	TSharedPtr<SBox> OtherPageHeading;
+	TSharedPtr<SVerticalBox> StatBlockIntro;
 	TSharedPtr<SBox> TokenBox;
 	TSharedPtr<SScrollBox> StatBlockScroll;
 	TSharedPtr<SWidgetSwitcher> DetailsPages;
