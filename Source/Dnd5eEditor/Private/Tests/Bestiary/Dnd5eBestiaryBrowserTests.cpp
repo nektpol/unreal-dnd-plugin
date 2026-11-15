@@ -27,6 +27,7 @@
 #include "Widgets/Layout/SUniformGridPanel.h"
 #include "Widgets/Layout/SBox.h"
 #include "Widgets/Layout/SGridPanel.h"
+#include "Widgets/Layout/SScrollBox.h"
 #include "Widgets/Layout/SWidgetSwitcher.h"
 #include "Widgets/SBoxPanel.h"
 
@@ -104,6 +105,8 @@ bool FDnd5eBestiaryBrowserWidgetTest::RunTest(const FString& Parameters)
 	Second.Header.RecordId.SourceKey = TEXT("scout-second");
 	Second.Header.Provenance[0].SourceId = TEXT("SYN-SECOND");
 	Second.HitPoints.Average = 15;
+	First.ChallengeRating.Base = TEXT("1/4");
+	First.ProficiencyNote = TEXT("Varies by selected form");
 	FString ArtworkRoot;
 	const bool bVerifyArtwork = FParse::Value(FCommandLine::Get(), TEXT("Dnd5eBestiaryArtworkRoot="), ArtworkRoot);
 	auto* Settings = GetMutableDefault<UDnd5eEditorBestiaryDatasetSettings>();
@@ -264,6 +267,19 @@ bool FDnd5eBestiaryBrowserWidgetTest::RunTest(const FString& Parameters)
 		}
 	}
 	TestTrue(TEXT("All six abilities use distinct columns on the first row"), bAbilitiesInOneRow);
+	SWidget* AbilityScroller = FindWidgetByType(*Browser->StatBlockBody, TEXT("SScrollBox"));
+	if (TestNotNull(TEXT("The ability row has its own scroller"), AbilityScroller))
+	{
+		auto& Scroll = static_cast<SScrollBox&>(*AbilityScroller);
+		Scroll.SlatePrepass(1.0f);
+		TestTrue(TEXT("The scroller is horizontal and keeps the six-cell width floor"),
+			Scroll.GetOrientation() == Orient_Horizontal && Scroll.GetDesiredSize().X >= 288 &&
+			FindWidgetByType(Scroll, TEXT("SUniformGridPanel")) == Grid);
+	}
+	SWidget* ChallengeRow = FindWidgetByType(*Browser->StatBlockBody, TEXT("SHorizontalBox"));
+	TestTrue(TEXT("Challenge and a custom proficiency note share a row"),
+		ChallengeRow && ContainsText(*ChallengeRow, TEXT("<StatLabel>Challenge</>  1/4")) &&
+		ContainsText(*ChallengeRow, TEXT("<StatLabel>Proficiency Bonus</>  Varies by selected form")));
 
 	TestEqual(TEXT("Stat Block opens first"), Browser->DetailsPages->GetActiveWidgetIndex(), 0);
 	if (bVerifyArtwork)

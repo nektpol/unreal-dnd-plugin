@@ -128,6 +128,61 @@ namespace
             .AutoWrapText(true);
     }
 
+    TSharedRef<SWidget> MakeAbilityScoreRow(const TArray<Dnd5eBestiaryStatBlockText::FAbility>& Abilities)
+    {
+        constexpr float MinimumCellWidth = 48.0f;
+        TSharedRef<SUniformGridPanel> Grid = SNew(SUniformGridPanel)
+            .MinDesiredSlotWidth(MinimumCellWidth)
+            .SlotPadding(FMargin(1, 2));
+
+        for (int32 Column = 0; Column < Abilities.Num(); ++Column)
+        {
+            const auto& Ability = Abilities[Column];
+            Grid->AddSlot(Column, 0)
+            [
+                SNew(SVerticalBox)
+                + SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center)
+                [
+                    SNew(STextBlock)
+                    .Font(FCoreStyle::GetDefaultFontStyle(TEXT("Bold"), 10))
+                    .Text(Ability.Label)
+                ]
+                + SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center)
+                [
+                    SNew(STextBlock)
+                    .ColorAndOpacity(FSlateColor(FLinearColor(FColor(137, 195, 245))))
+                    .Text(Ability.Value)
+                ]
+            ];
+        }
+
+        return SNew(SScrollBox)
+            .Orientation(Orient_Horizontal)
+            .ConsumeMouseWheel(EConsumeMouseWheel::Never)
+            + SScrollBox::Slot()
+              .FillContentSize(1.0f)
+              .MinSize(MinimumCellWidth * Abilities.Num())
+            [
+                Grid
+            ];
+    }
+
+    TSharedRef<SWidget> MakeChallengeRow(const FText& Challenge, const FText& Proficiency)
+    {
+        if (Proficiency.IsEmpty()) { return MakeStatBlockText(Challenge); }
+        if (Challenge.IsEmpty()) { return MakeStatBlockText(Proficiency); }
+
+        return SNew(SHorizontalBox)
+            + SHorizontalBox::Slot().FillWidth(1.25f).VAlign(VAlign_Top)
+            [
+                MakeStatBlockText(Challenge)
+            ]
+            + SHorizontalBox::Slot().FillWidth(1.0f).VAlign(VAlign_Top).Padding(6, 0, 0, 0)
+            [
+                MakeStatBlockText(Proficiency, ETextJustify::Right)
+            ];
+    }
+
     TSharedRef<SWidget> MakeInfoQuote(const FDnd5eQuoteContent& Quote)
     {
         TSharedRef<SVerticalBox> Content = SNew(SVerticalBox);
@@ -878,30 +933,9 @@ void SDnd5eBestiaryBrowser::RebuildStatBlock(const Dnd5eBestiaryStatBlockText::F
     if (!Card.Abilities.IsEmpty())
     {
         AddRule(*StatBlockBody);
-        TSharedRef<SUniformGridPanel> Grid = SNew(SUniformGridPanel).SlotPadding(FMargin(1, 2));
-        for (int32 Index = 0; Index < Card.Abilities.Num(); ++Index)
-        {
-            const auto& Ability = Card.Abilities[Index];
-            Grid->AddSlot(Index, 0)
-            [
-                SNew(SVerticalBox)
-                + SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center)
-                [
-                    SNew(STextBlock)
-                    .Font(FCoreStyle::GetDefaultFontStyle(TEXT("Bold"), 10))
-                    .Text(Ability.Label)
-                ]
-                + SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center)
-                [
-                    SNew(STextBlock)
-                    .ColorAndOpacity(FSlateColor(FLinearColor(FColor(137, 195, 245))))
-                    .Text(Ability.Value)
-                ]
-            ];
-        }
         StatBlockBody->AddSlot().AutoHeight()
         [
-            Grid
+            MakeAbilityScoreRow(Card.Abilities)
         ];
         AddRule(*StatBlockBody);
     }
@@ -911,15 +945,7 @@ void SDnd5eBestiaryBrowser::RebuildStatBlock(const Dnd5eBestiaryStatBlockText::F
     {
         StatBlockBody->AddSlot().AutoHeight().Padding(0, 0, 0, 4)
         [
-            SNew(SHorizontalBox)
-            + SHorizontalBox::Slot().FillWidth(1)
-            [
-                MakeStatBlockText(Card.ChallengeMarkup)
-            ]
-            + SHorizontalBox::Slot().AutoWidth().Padding(6, 0, 0, 0)
-            [
-                MakeStatBlockText(Card.ProficiencyMarkup)
-            ]
+            MakeChallengeRow(Card.ChallengeMarkup, Card.ProficiencyMarkup)
         ];
     }
 
