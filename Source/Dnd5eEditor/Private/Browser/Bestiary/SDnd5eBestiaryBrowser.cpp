@@ -551,7 +551,8 @@ void SDnd5eBestiaryBrowser::Construct(const FArguments& InArgs)
             + SVerticalBox::Slot().AutoHeight().Padding(6, 0, 6, 6)
             [
                 SAssignNew(SearchBox, SSearchBox)
-                .HintText(LOCTEXT("Search", "Search creature name or source"))
+                .HintText(LOCTEXT("Search", "Search creatures (e.g. goblin source:MM)"))
+                .ToolTipText(LOCTEXT("SearchHelp", "Use source: followed by an exact publication ID. Separate search terms with spaces."))
                 .OnTextChanged(this, &SDnd5eBestiaryBrowser::HandleSearchChanged)
             ]
             + SVerticalBox::Slot().FillHeight(1).Padding(6, 0, 6, 6)
@@ -686,6 +687,10 @@ void SDnd5eBestiaryBrowser::RefreshCatalog()
                 auto Row = MakeShared<FRow>();
                 Row->Id = Id;
                 Row->Name = Creature.Header.DisplayName;
+                if (!Creature.Header.Provenance.IsEmpty())
+                {
+                    Row->SourceId = Creature.Header.Provenance[0].SourceId;
+                }
                 Row->Source = Dnd5eBrowserText::FormatSource(Creature.Header).ToString();
                 AllRows.Add(MoveTemp(Row));
             }
@@ -699,13 +704,44 @@ void SDnd5eBestiaryBrowser::ApplyFilter()
     ListView->ClearSelection();
     HandleSelectionChanged(nullptr, ESelectInfo::Direct);
 
+    static constexpr TCHAR SourcePrefix[] = TEXT("source:");
+    static constexpr int32 SourcePrefixLength = UE_ARRAY_COUNT(SourcePrefix) - 1;
+
+    TArray<FString> Terms;
+    Filter.ParseIntoArrayWS(Terms);
+
+    TArray<FString> TextTerms;
+    FString RequestedSource;
+    for (FString& Term : Terms)
+    {
+        if (!Term.StartsWith(SourcePrefix, ESearchCase::IgnoreCase))
+        {
+            TextTerms.Add(MoveTemp(Term));
+            continue;
+        }
+
+        FString SourceId = Term.Mid(SourcePrefixLength);
+        if (SourceId.IsEmpty() || (!RequestedSource.IsEmpty() && !RequestedSource.Equals(SourceId, ESearchCase::IgnoreCase)))
+        {
+            VisibleRows.Reset();
+            ListView->RequestListRefresh();
+            return;
+        }
+        RequestedSource = MoveTemp(SourceId);
+    }
+
     VisibleRows.Reset();
+    VisibleRows.Reserve(AllRows.Num());
     for (const FRowPtr& Row : AllRows)
     {
-        if (Filter.IsEmpty() || Row->Name.Contains(Filter) || Row->Source.Contains(Filter))
+        if (!RequestedSource.IsEmpty() && !Row->SourceId.Equals(RequestedSource, ESearchCase::IgnoreCase)) { continue; }
+
+        const bool bMatchesAll = !TextTerms.ContainsByPredicate([&Row](const FString& Term)
         {
-            VisibleRows.Add(Row);
-        }
+            return !Row->Name.Contains(Term, ESearchCase::IgnoreCase) &&
+                !Row->Source.Contains(Term, ESearchCase::IgnoreCase);
+        });
+        if (bMatchesAll) { VisibleRows.Add(Row); }
     }
     ListView->RequestListRefresh();
 }

@@ -41,6 +41,7 @@ private:
 		FDnd5eRecordId Id;
 		FString Name;
 		FString Source;
+		FString SourceId;
 	};
 
 	using FRowPtr = TSharedPtr<FRow>;

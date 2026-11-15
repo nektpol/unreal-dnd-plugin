@@ -398,7 +398,18 @@ bool FDnd5eBestiaryBrowserWidgetTest::RunTest(const FString& Parameters)
 	TestTrue(TEXT("Changing selection removes the former ability grid and action section"),
 		!FindWidgetByType(*Browser, TEXT("SUniformGridPanel")) && !ContainsText(*Browser, TEXT("Invented Lunge")));
 
-	Browser->SearchBox->SetText(FText::FromString(TEXT("syn-first")));
+	Browser->SearchBox->SetText(FText::FromString(TEXT("  SCOUT   invented  SOURCE:syn-second  ")));
+	TestTrue(TEXT("Mixed search matches all bare terms and the exact case-insensitive source"),
+		Browser->VisibleRows.Num() == 1 && Browser->VisibleRows[0]->Id == Second.Header.RecordId);
+
+	Browser->SearchBox->SetText(FText::FromString(TEXT("scout source:syn")));
+	TestTrue(TEXT("An exact source term does not match a source ID prefix"), Browser->VisibleRows.IsEmpty());
+	Browser->SearchBox->SetText(FText::FromString(TEXT("scout source:")));
+	TestTrue(TEXT("An empty source term does not match a source"), Browser->VisibleRows.IsEmpty());
+	Browser->SearchBox->SetText(FText::FromString(TEXT("source:syn-first source:syn-second")));
+	TestTrue(TEXT("Conflicting source terms do not match any row"), Browser->VisibleRows.IsEmpty());
+
+	Browser->SearchBox->SetText(FText::FromString(TEXT("invented source:syn-first")));
 	if (!TestEqual(TEXT("The search hides the reprint target"), Browser->VisibleRows.Num(), 1)) { return false; }
 	Browser->ListView->SetSelection(Browser->VisibleRows[0]);
 	TestTrue(TEXT("Missing and unresolved references remain readable"),
