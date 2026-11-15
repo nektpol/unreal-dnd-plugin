@@ -46,3 +46,5 @@ The creature reader preserves each `reprintedAs` string in `Relationships` with 
 The editor Stat Block lists outgoing reprints in authored order. A loaded target links to its exact creature record and publication. Selecting the link clears the search if the target row is hidden. Missing targets and unresolved references display their authored text with a status.
 
 The editor preserves authored bold and italic runs in the Stat Block descriptions and in the Info tab. Nested bold and italic combine in one run. The shared plain Content preview retains the wording for existing item and spell consumers.
+
+Info displays lore section headings and quotation cards in authored order, including quotes within sections and insets. Cards display attribution and source when present and respect the quotation mark and default italic flags.

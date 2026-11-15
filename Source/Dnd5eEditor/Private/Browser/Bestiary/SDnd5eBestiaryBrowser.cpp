@@ -29,6 +29,7 @@
 #include "Widgets/SNullWidget.h"
 #include "Styling/CoreStyle.h"
 #include "Styling/SlateStyle.h"
+#include "Widgets/Layout/SBorder.h"
 #include "Widgets/Text/SRichTextBlock.h"
 
 #define LOCTEXT_NAMESPACE "Dnd5eBestiaryBrowser"
@@ -123,6 +124,107 @@ namespace
             .TextStyle(&FAppStyle::Get().GetWidgetStyle<FTextBlockStyle>("NormalText"))
             .DecoratorStyleSet(&GetStatBlockTextStyles())
             .AutoWrapText(true);
+    }
+
+    TSharedRef<SWidget> MakeInfoQuote(const FDnd5eQuoteContent& Quote)
+    {
+        TSharedRef<SVerticalBox> Content = SNew(SVerticalBox);
+        if (!Quote.Blocks.IsEmpty())
+        {
+            FString Body = Dnd5eBrowserText::FormatRichDescription(Quote.Blocks, Quote.bItalicize).ToString();
+            if (Quote.bShowQuotationMarks)
+            {
+                Body = FString(TEXT("\u201C")) + Body + TEXT("\u201D");
+            }
+
+            Content->AddSlot().AutoHeight()
+            [
+                MakeStatBlockText(FText::FromString(MoveTemp(Body)))
+            ];
+        }
+
+        if (!Quote.Attribution.IsEmpty())
+        {
+            const FString Attribution = FString(TEXT("\u2014 ")) +
+                Dnd5eBrowserText::FormatRichDescription(Quote.Attribution).ToString();
+            Content->AddSlot().AutoHeight().HAlign(HAlign_Right).Padding(0, 5, 0, 0)
+            [
+                MakeStatBlockText(FText::FromString(Attribution))
+            ];
+        }
+
+        if (!Quote.Source.IsEmpty())
+        {
+            Content->AddSlot().AutoHeight().HAlign(HAlign_Right).Padding(0, 2, 0, 0)
+            [
+                MakeStatBlockText(Dnd5eBrowserText::FormatRichInlines(Quote.Source))
+            ];
+        }
+
+        return SNew(SBorder)
+            .BorderImage(FCoreStyle::Get().GetBrush("WhiteBrush"))
+            .BorderBackgroundColor(FSlateColor(FLinearColor(FColor(37, 44, 54))))
+            .Padding(10)
+            [
+                Content
+            ];
+    }
+
+    void AppendInfoBlocks(SVerticalBox& Body, const TArray<FDnd5eContentBlock>& Entries,
+        int32 Depth, int32& RemainingSlots, bool& bShortened)
+    {
+        if (Depth >= 16)
+        {
+            bShortened |= !Entries.IsEmpty();
+            return;
+        }
+
+        const auto AddInfoText = [&Body, &RemainingSlots](const FText& Text, const FMargin& Padding)
+        {
+            if (Text.IsEmpty()) { return; }
+            Body.AddSlot().AutoHeight().Padding(Padding)
+            [
+                MakeStatBlockText(Text)
+            ];
+            --RemainingSlots;
+        };
+
+        for (const FDnd5eContentBlock& Block : Entries)
+        {
+            if (RemainingSlots <= 0)
+            {
+                bShortened = true;
+                return;
+            }
+
+            FDnd5eQuoteContent Quote;
+            FDnd5eSectionContent Section;
+            FDnd5eInsetContent Inset;
+            if (UDnd5eContentLibrary::TryGetQuote(Block, Quote))
+            {
+                if (Quote.Blocks.IsEmpty() && Quote.Attribution.IsEmpty() && Quote.Source.IsEmpty()) { continue; }
+
+                Body.AddSlot().AutoHeight().Padding(10, 4, 4, 8)
+                [
+                    MakeInfoQuote(Quote)
+                ];
+                --RemainingSlots;
+            }
+            else if (UDnd5eContentLibrary::TryGetSection(Block, Section))
+            {
+                AddInfoText(Dnd5eBrowserText::FormatRichInlines(Section.Heading, true), FMargin(0, 4, 0, 3));
+                AppendInfoBlocks(Body, Section.Blocks, Depth + 1, RemainingSlots, bShortened);
+            }
+            else if (UDnd5eContentLibrary::TryGetInset(Block, Inset))
+            {
+                AddInfoText(Dnd5eBrowserText::FormatRichInlines(Inset.Heading, true), FMargin(0, 4, 0, 3));
+                AppendInfoBlocks(Body, Inset.Blocks, Depth + 1, RemainingSlots, bShortened);
+            }
+            else
+            {
+                AddInfoText(Dnd5eBrowserText::FormatRichBlock(Block), FMargin(0, 0, 0, 5));
+            }
+        }
     }
 }
 
@@ -248,11 +350,7 @@ void SDnd5eBestiaryBrowser::Construct(const FArguments& InArgs)
                     SAssignNew(InfoScroll, SScrollBox)
                     + SScrollBox::Slot().Padding(12)
                     [
-                        SNew(SRichTextBlock)
-                        .Text_Lambda([this]() { return InfoText; })
-                        .TextStyle(&FAppStyle::Get().GetWidgetStyle<FTextBlockStyle>("NormalText"))
-                        .DecoratorStyleSet(&GetStatBlockTextStyles())
-                        .AutoWrapText(true)
+                        SAssignNew(InfoBody, SVerticalBox)
                     ]
                 ]
                 + SWidgetSwitcher::Slot()
@@ -387,21 +485,38 @@ void SDnd5eBestiaryBrowser::ShowCreature(const FDnd5eCreature& Creature)
     RebuildToken(Creature.Token);
     RebuildStatBlock(Dnd5eBestiaryStatBlockText::Build(Creature), Creature.Relationships);
 
-    const auto& Entries = Creature.SupplementaryContent.Entries;
-    if (Entries.IsEmpty())
+    RebuildInfo(Creature.SupplementaryContent.Entries);
+}
+
+void SDnd5eBestiaryBrowser::SetInfoText(const FText& Text)
+{
+    InfoBody->ClearChildren();
+    InfoBody->AddSlot().AutoHeight()
+    [
+        SNew(STextBlock).Text(Text).AutoWrapText(true)
+    ];
+    InfoScroll->ScrollToStart();
+}
+
+void SDnd5eBestiaryBrowser::RebuildInfo(const TArray<FDnd5eContentBlock>& Entries)
+{
+    InfoBody->ClearChildren();
+    InfoScroll->ScrollToStart();
+
+    int32 RemainingSlots = 96;
+    bool bShortened = false;
+    AppendInfoBlocks(*InfoBody, Entries, 0, RemainingSlots, bShortened);
+    if (bShortened)
+    {
+        InfoBody->AddSlot().AutoHeight()
+        [
+            SNew(STextBlock).Text(LOCTEXT("InfoShortened", "Preview shortened."))
+        ];
+    }
+    else if (InfoBody->GetChildren()->Num() == 0)
     {
         SetInfoText(LOCTEXT("NoLore", "No lore is available for this creature in the loaded dataset."));
     }
-    else
-    {
-        SetInfoText(Dnd5eBrowserText::FormatRichDescription(Entries), true);
-    }
-}
-
-void SDnd5eBestiaryBrowser::SetInfoText(const FText& Text, bool bIsMarkup)
-{
-    InfoText = bIsMarkup ? Text : FText::FromString(Dnd5eBrowserText::EscapeRichText(Text.ToString()));
-    InfoScroll->ScrollToStart();
 }
 
 FReply SDnd5eBestiaryBrowser::ShowDetailsPage(int32 PageIndex)

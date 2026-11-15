@@ -69,6 +69,7 @@ private:
 	TSharedPtr<SBox> TokenBox;
 	TSharedPtr<SScrollBox> StatBlockScroll;
 	TSharedPtr<SWidgetSwitcher> DetailsPages;
+	TSharedPtr<SVerticalBox> InfoBody;
 	TSharedPtr<SScrollBox> InfoScroll;
 	TSharedPtr<SScrollBox> ImageScroll;
 	TSharedPtr<SVerticalBox> ImageBody;
@@ -78,10 +79,10 @@ private:
 	void SetImagesMessage(const FText& Message);
 	void RebuildImages();
 	void RebuildToken(const FDnd5eMediaReference& Token);
-	FText InfoText;
 
 	FReply ShowDetailsPage(int32 PageIndex);
-	void SetInfoText(const FText& Text, bool bIsMarkup = false);
+	void SetInfoText(const FText& Text);
+	void RebuildInfo(const TArray<FDnd5eContentBlock>& Entries);
 	TSharedPtr<SVerticalBox> StatBlockBody;
 	void RebuildStatBlock(const Dnd5eBestiaryStatBlockText::FStatBlock& Card, const TArray<FDnd5eRecordRelationship>& Relationships);
 	void AddReprintLinks(const TArray<FDnd5eRecordRelationship>& Relationships);

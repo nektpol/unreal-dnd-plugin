@@ -7,6 +7,7 @@
 #include "Engine/Texture2D.h"
 #include "Dnd5eTags.h"
 #include "Editor.h"
+#include <type_traits>
 #include "Framework/Docking/TabManager.h"
 #include "Misc/AutomationTest.h"
 #include "Misc/CommandLine.h"
@@ -155,6 +156,52 @@ bool FDnd5eBestiaryBrowserWidgetTest::RunTest(const FString& Parameters)
 	Lore.Kind = Dnd5e::Content::Block::Paragraph;
 	Lore.Payload = FInstancedStruct::Make<FDnd5eParagraphContent>(LoreParagraph);
 
+	const auto MakeText = [](const TCHAR* Value)
+	{
+		FDnd5eTextContent Text;
+		Text.Text = Value;
+		FDnd5eInlineContent Result;
+		Result.Kind = Dnd5e::Content::Inline::Text;
+		Result.Payload = FInstancedStruct::Make<FDnd5eTextContent>(Text);
+		return Result;
+	};
+	const auto MakeBlock = [](FGameplayTag Kind, const auto& Payload)
+	{
+		FDnd5eContentBlock Result;
+		Result.Kind = Kind;
+		using FPayload = std::decay_t<decltype(Payload)>;
+		Result.Payload = FInstancedStruct::Make<FPayload>(Payload);
+		return Result;
+	};
+	const auto MakeParagraph = [&MakeBlock](const FDnd5eInlineContent& Value)
+	{
+		FDnd5eParagraphContent Paragraph;
+		Paragraph.Inlines.Add(Value);
+		return MakeBlock(Dnd5e::Content::Block::Paragraph, Paragraph);
+	};
+	FDnd5eFormattedContent BoldQuote;
+	BoldQuote.Formatting.AddTag(Dnd5e::Content::Formatting::Bold);
+	BoldQuote.Inlines.Add(MakeText(TEXT("Watch the ridge.")));
+	FDnd5eInlineContent BoldQuoteInline;
+	BoldQuoteInline.Kind = Dnd5e::Content::Inline::Formatted;
+	BoldQuoteInline.Payload = FInstancedStruct::Make<FDnd5eFormattedContent>(BoldQuote);
+	FDnd5eQuoteContent Quote;
+	Quote.Blocks.Add(MakeParagraph(BoldQuoteInline));
+	Quote.Attribution.Add(MakeParagraph(MakeText(TEXT("Invented author"))));
+
+	FDnd5eQuoteContent Unmarked;
+	Unmarked.bShowQuotationMarks = false;
+	Unmarked.bItalicize = false;
+	Unmarked.Blocks.Add(MakeParagraph(MakeText(TEXT("Plain field note."))));
+
+	FDnd5eInsetContent Inset;
+	Inset.Blocks.Add(MakeBlock(Dnd5e::Content::Block::Quote, Quote));
+	Inset.Blocks.Add(MakeBlock(Dnd5e::Content::Block::Quote, Unmarked));
+	FDnd5eSectionContent LoreSection;
+	LoreSection.Heading.Add(MakeText(TEXT("Field accounts")));
+	LoreSection.Blocks.Add(MakeBlock(Dnd5e::Content::Block::Inset, Inset));
+	First.SupplementaryContent.Entries.Add(MakeBlock(Dnd5e::Content::Block::Section, LoreSection));
+
 
 	TArray<FDnd5eDiagnostic> Diagnostics;
 	if (!TestTrue(TEXT("Install two same-name records with distinct sources"), Fixture->GetMutableCatalog().ReplaceCreatures({First, Second}, Diagnostics)))
@@ -204,11 +251,28 @@ bool FDnd5eBestiaryBrowserWidgetTest::RunTest(const FString& Parameters)
 	Browser->ShowDetailsPage(1);
 	TestTrue(TEXT("Info displays the selected creature's lore"), Browser->DetailsPages->GetActiveWidgetIndex() == 1 &&
 		ContainsText(*Browser, TEXT("<ContentItalic>The first scout watches the ridge.</>")));
+	FChildren* InfoChildren = Browser->InfoBody->GetChildren();
+	if (TestEqual(TEXT("Paragraph, section heading and two nested quote cards are in authored order"), InfoChildren->Num(), 4))
+	{
+		TestTrue(TEXT("Section heading is bold before its quotes"),
+			ContainsText(*InfoChildren->GetChildAt(1), TEXT("<ContentBold>Field accounts</>")));
+		SWidget& Card = *InfoChildren->GetChildAt(2);
+		TestTrue(TEXT("Quote card combines default italics with authored bold and shows attribution"),
+			Card.GetType() == TEXT("SBorder") &&
+			ContainsText(Card, TEXT("\u201C<ContentBoldItalic>Watch the ridge.</>\u201D")) &&
+			ContainsText(Card, TEXT("\u2014 Invented author")));
+		SWidget& PlainCard = *InfoChildren->GetChildAt(3);
+		TestTrue(TEXT("Quote flags can disable marks and default italics"),
+			PlainCard.GetType() == TEXT("SBorder") && ContainsText(PlainCard, TEXT("Plain field note.")) &&
+			!ContainsText(PlainCard, TEXT("\u201C")) && !ContainsText(PlainCard, TEXT("<ContentItalic>")));
+	}
+
 	Browser->ListView->SetSelection(Browser->ListView->GetItems()[1]);
 	TestTrue(TEXT("Selecting a creature without lore keeps Info open and clears the old lore"),
 		Browser->DetailsPages->GetActiveWidgetIndex() == 1 &&
 		ContainsText(*Browser, TEXT("No lore is available")) &&
-		!ContainsText(*Browser, TEXT("The first scout watches the ridge.")));
+		!ContainsText(*Browser, TEXT("The first scout watches the ridge.")) &&
+		!ContainsText(*Browser, TEXT("Watch the ridge.")));
 	if (bVerifyArtwork)
 	{
 		TestTrue(TEXT("Changing selection clears the previous token"), !FindWidgetByType(*Browser->TokenBox, TEXT("SImage")));

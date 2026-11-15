@@ -203,7 +203,8 @@ namespace Dnd5eBrowserText
 			}
 		}
 
-		void AppendPreviewBlocks(const TArray<FDnd5eContentBlock>& Blocks, FPreviewWriter& Writer, int32 Depth)
+		void AppendPreviewBlocks(TConstArrayView<FDnd5eContentBlock> Blocks, FPreviewWriter& Writer,
+			int32 Depth, FInlineEmphasis Emphasis = {})
 		{
 			if (Depth >= MaxPreviewDepth)
 			{
@@ -219,38 +220,38 @@ namespace Dnd5eBrowserText
 				FDnd5eInsetContent Inset;
 				FDnd5eQuoteContent Quote;
 				FDnd5eUnsupportedContent Unsupported;
-				if (UDnd5eContentLibrary::TryGetParagraph(Block, Paragraph)) { AppendPreviewInlines(Paragraph.Inlines, Writer, Depth + 1); }
+				if (UDnd5eContentLibrary::TryGetParagraph(Block, Paragraph)) { AppendPreviewInlines(Paragraph.Inlines, Writer, Depth + 1, Emphasis); }
 				else if (UDnd5eContentLibrary::TryGetSection(Block, Section))
 				{
-					AppendPreviewInlines(Section.Heading, Writer, Depth + 1);
+					AppendPreviewInlines(Section.Heading, Writer, Depth + 1, Emphasis);
 					if (!Section.Heading.IsEmpty()) { Writer.Append({}, TEXT("\n")); }
-					AppendPreviewBlocks(Section.Blocks, Writer, Depth + 1);
+					AppendPreviewBlocks(Section.Blocks, Writer, Depth + 1, Emphasis);
 				}
 				else if (UDnd5eContentLibrary::TryGetList(Block, List))
 				{
-					AppendPreviewInlines(List.Heading, Writer, Depth + 1);
+					AppendPreviewInlines(List.Heading, Writer, Depth + 1, Emphasis);
 					if (!List.Heading.IsEmpty()) { Writer.Append({}, TEXT("\n")); }
 					for (const auto& Entry : List.Items)
 					{
 						if (Writer.IsFull()) { break; }
 						Writer.Append({}, TEXT("\u2022 "));
-						AppendPreviewInlines(Entry.Label, Writer, Depth + 1);
+						AppendPreviewInlines(Entry.Label, Writer, Depth + 1, Emphasis);
 						if (!Entry.Label.IsEmpty() && !Entry.Blocks.IsEmpty()) { Writer.Append({}, TEXT(" ")); }
-						AppendPreviewBlocks(Entry.Blocks, Writer, Depth + 1);
+						AppendPreviewBlocks(Entry.Blocks, Writer, Depth + 1, Emphasis);
 						if (Entry.Blocks.IsEmpty()) { Writer.Append({}, TEXT("\n")); }
 					}
 				}
 				else if (UDnd5eContentLibrary::TryGetInset(Block, Inset))
 				{
-					AppendPreviewInlines(Inset.Heading, Writer, Depth + 1);
+					AppendPreviewInlines(Inset.Heading, Writer, Depth + 1, Emphasis);
 					if (!Inset.Heading.IsEmpty()) { Writer.Append({}, TEXT("\n")); }
-					AppendPreviewBlocks(Inset.Blocks, Writer, Depth + 1);
+					AppendPreviewBlocks(Inset.Blocks, Writer, Depth + 1, Emphasis);
 				}
 				else if (UDnd5eContentLibrary::TryGetQuote(Block, Quote))
 				{
-					AppendPreviewBlocks(Quote.Blocks, Writer, Depth + 1);
-					AppendPreviewBlocks(Quote.Attribution, Writer, Depth + 1);
-					AppendPreviewInlines(Quote.Source, Writer, Depth + 1);
+					AppendPreviewBlocks(Quote.Blocks, Writer, Depth + 1, Emphasis);
+					AppendPreviewBlocks(Quote.Attribution, Writer, Depth + 1, Emphasis);
+					AppendPreviewInlines(Quote.Source, Writer, Depth + 1, Emphasis);
 				}
 				else if (UDnd5eContentLibrary::TryGetUnsupportedBlock(Block, Unsupported) && !Unsupported.DisplayText.IsEmpty())
 				{
@@ -297,11 +298,12 @@ namespace Dnd5eBrowserText
 		return FinishPreview(MoveTemp(Description));
 	}
 
-	FText FormatRichDescription(const TArray<FDnd5eContentBlock>& Blocks)
+	static FText FormatRichBlocks(TConstArrayView<FDnd5eContentBlock> Blocks, bool bItalic)
 	{
 		FString Plain;
 		FString Markup;
-		AppendRichDescription(Blocks, Plain, Markup);
+		FPreviewWriter Writer{Plain, &Markup};
+		AppendPreviewBlocks(Blocks, Writer, 0, FInlineEmphasis{false, bItalic});
 		Markup.TrimStartAndEndInline();
 		if (Plain.Len() >= MaxPreviewChars)
 		{
@@ -310,6 +312,30 @@ namespace Dnd5eBrowserText
 		if (Markup.IsEmpty())
 		{
 			return FText::FromString(EscapeRichText(LOCTEXT("NoDescription", "No description supplied.").ToString()));
+		}
+		return FText::FromString(MoveTemp(Markup));
+	}
+
+	FText FormatRichDescription(const TArray<FDnd5eContentBlock>& Blocks, bool bItalic)
+	{
+		return FormatRichBlocks(Blocks, bItalic);
+	}
+
+	FText FormatRichBlock(const FDnd5eContentBlock& Block)
+	{
+		return FormatRichBlocks(MakeArrayView(&Block, 1), false);
+	}
+
+	FText FormatRichInlines(const TArray<FDnd5eInlineContent>& Inlines, bool bBold)
+	{
+		FString Plain;
+		FString Markup;
+		FPreviewWriter Writer{Plain, &Markup};
+		AppendPreviewInlines(Inlines, Writer, 0, FInlineEmphasis{bBold, false});
+		Markup.TrimStartAndEndInline();
+		if (Plain.Len() >= MaxPreviewChars)
+		{
+			Markup += EscapeRichText(LOCTEXT("Truncated", "\n[Preview shortened. See typed details.]").ToString());
 		}
 		return FText::FromString(MoveTemp(Markup));
 	}

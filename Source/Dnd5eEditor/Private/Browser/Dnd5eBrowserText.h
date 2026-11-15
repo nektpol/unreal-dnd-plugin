@@ -24,6 +24,8 @@ namespace Dnd5eBrowserText
 	FText FormatDescription(const TArray<FDnd5eContentBlock>& Blocks);
 	FString EscapeRichText(FString Text);
 	void AppendRichDescription(const TArray<FDnd5eContentBlock>& Blocks, FString& Plain, FString& Markup);
-	FText FormatRichDescription(const TArray<FDnd5eContentBlock>& Blocks);
+	FText FormatRichDescription(const TArray<FDnd5eContentBlock>& Blocks, bool bItalic = false);
+	FText FormatRichBlock(const FDnd5eContentBlock& Block);
+	FText FormatRichInlines(const TArray<FDnd5eInlineContent>& Inlines, bool bBold = false);
 	FString FormatInlines(const TArray<FDnd5eInlineContent>& Inlines);
 }
