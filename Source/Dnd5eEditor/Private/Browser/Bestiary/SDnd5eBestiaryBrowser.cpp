@@ -416,7 +416,9 @@ namespace
                         .ConsumeMouseWheel(EConsumeMouseWheel::WhenScrollingPossible)
                         + SScrollBox::Slot()
                         [
-                            SNew(SScrollBox).Orientation(Orient_Horizontal)
+                            SNew(SScrollBox)
+                            .Orientation(Orient_Horizontal)
+                            .ConsumeMouseWheel(EConsumeMouseWheel::Never)
                             + SScrollBox::Slot()
                             [
                                 Grid

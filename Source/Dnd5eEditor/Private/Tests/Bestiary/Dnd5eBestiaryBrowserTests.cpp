@@ -9,6 +9,7 @@
 #include "Editor.h"
 #include <type_traits>
 #include "Framework/Docking/TabManager.h"
+#include "Input/Events.h"
 #include "Misc/AutomationTest.h"
 #include "Misc/CommandLine.h"
 #include "Misc/Parse.h"
@@ -314,6 +315,32 @@ bool FDnd5eBestiaryBrowserWidgetTest::RunTest(const FString& Parameters)
 		TestTrue(TEXT("Quote flags can disable marks and default italics"),
 			PlainCard.GetType() == TEXT("SBorder") && ContainsText(PlainCard, TEXT("Plain field note.")) &&
 			!ContainsText(PlainCard, TEXT("\u201C")) && !ContainsText(PlainCard, TEXT("<ContentItalic>")));
+	}
+
+	SWidget* TableViewport = FindWidgetByType(*Browser->InfoBody, TEXT("SScrollBox"));
+	SWidget* HorizontalViewport = nullptr;
+	if (TableViewport)
+	{
+		auto* TableChildren = TableViewport->GetChildren();
+		for (int32 Index = 0; Index < TableChildren->Num() && !HorizontalViewport; ++Index)
+		{
+			HorizontalViewport = FindWidgetByType(*TableChildren->GetChildAt(Index), TEXT("SScrollBox"));
+		}
+	}
+	if (TestNotNull(TEXT("The table has a nested horizontal viewport"), HorizontalViewport))
+	{
+		auto& Scroll = static_cast<SScrollBox&>(*HorizontalViewport);
+		const FGeometry NarrowViewport = FGeometry::MakeRoot(FVector2D(120, 200), FSlateLayoutTransform());
+		Scroll.SlatePrepass(1.0f);
+		Scroll.Tick(NarrowViewport, 0.0, 0.0f);
+		TestTrue(TEXT("The table overflows a narrow horizontal viewport"),
+			Scroll.GetOrientation() == Orient_Horizontal && Scroll.GetViewFraction() < 1.0f);
+		const float Offset = Scroll.GetScrollOffset();
+		const FPointerEvent Wheel(0, FVector2D::ZeroVector, FVector2D::ZeroVector, TSet<FKey>{},
+			EKeys::Invalid, -1.0f, FModifierKeysState());
+		TestFalse(TEXT("A wheel event is available to the vertical scroller"),
+			Scroll.OnMouseWheel(NarrowViewport, Wheel).IsEventHandled());
+		TestEqual(TEXT("The wheel does not move the table sideways"), Scroll.GetScrollOffset(), Offset);
 	}
 
 	SWidget* TableGrid = FindWidgetByType(*Browser->InfoBody, TEXT("SGridPanel"));
