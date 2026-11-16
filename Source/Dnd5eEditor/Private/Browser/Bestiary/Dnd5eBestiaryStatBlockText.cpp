@@ -465,6 +465,30 @@ namespace
         Body.Append(Tail);
         AddSection(Card, Heading, MoveTemp(Body));
     }
+
+    void AddLegendaryGroupSections(Dnd5eBestiaryStatBlockText::FStatBlock& Card, const FDnd5eCreatureLegendaryGroup& Group)
+    {
+        if (Group.Name.IsEmpty()) { return; }
+
+        if (!Group.bHasDefinition)
+        {
+            FStyledPreview Preview;
+            Preview.Append(FString::Printf(TEXT("%s | %s. Shared rules are unavailable in this dataset."),
+                *Group.Name, *Group.SourceId));
+            AddSection(Card, TEXT("Shared Legendary Rules"), MoveTemp(Preview));
+            return;
+        }
+
+        const auto AddGroupBlocks = [&Card](const TCHAR* Heading, const TArray<FDnd5eContentBlock>& Blocks)
+        {
+            FStyledPreview Preview;
+            AppendRichDescription(Blocks, Preview.Plain, Preview.Markup);
+            AddSection(Card, Heading, MoveTemp(Preview));
+        };
+        AddGroupBlocks(TEXT("Lair Actions"), Group.LairActions);
+        AddGroupBlocks(TEXT("Regional Effects"), Group.RegionalEffects);
+        AddGroupBlocks(TEXT("Mythic Encounter"), Group.MythicEncounter);
+    }
 }
 
 Dnd5eBestiaryStatBlockText::FStatBlock Dnd5eBestiaryStatBlockText::Build(const FDnd5eCreature& Creature)
@@ -544,6 +568,7 @@ Dnd5eBestiaryStatBlockText::FStatBlock Dnd5eBestiaryStatBlockText::Build(const F
     AddEntrySection(Card, TEXT("Legendary Actions"), Creature.LegendaryActions.Entries,
         &Creature.LegendaryActions.Header, LegendaryCounts);
     AddEntrySection(Card, TEXT("Mythic Actions"), Creature.MythicActions.Entries, &Creature.MythicActions.Header);
+    AddLegendaryGroupSections(Card, Creature.LegendaryGroup);
     FStyledPreview Environment;
     AppendStat(Environment, TEXT("Environment"), FString::Join(Creature.Environments, TEXT(", ")));
     Card.EnvironmentMarkup = Environment.MakeMarkupText();

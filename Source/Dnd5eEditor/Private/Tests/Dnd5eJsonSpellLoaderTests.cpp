@@ -477,6 +477,80 @@ bool FDnd5eOfflineItemLoaderFailureTest::RunTest(const FString& Parameters)
 }
 
 
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDnd5eLegendaryGroupLoaderTest, "Dnd5e.Bestiary.Loader.LegendaryGroups",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+
+bool FDnd5eLegendaryGroupLoaderTest::RunTest(const FString& Parameters)
+{
+	const FLoaderFiles Files;
+	if (!TestTrue(TEXT("Write creature and legendary group fixtures"),
+		Files.Write(TEXT("index.json"), TEXT(R"({"SYN":"creatures.json"})")) &&
+		Files.Write(TEXT("creatures.json"), TEXT(R"({"monster":[
+			{"name":"Scout","source":"SYN","size":["M"],"type":"beast","legendaryGroup":{"name":"Shared","source":"NEW"}},
+			{"name":"Copy Scout","source":"SYN","size":["M"],"type":"beast","legendaryGroup":{"name":"Copied","source":"NEW"}},
+			{"name":"Missing Scout","source":"SYN","size":["M"],"type":"beast","legendaryGroup":{"name":"Shared","source":"MISSING"}}
+		]})")) &&
+		Files.Write(TEXT("legendarygroups.json"), TEXT(R"({"legendaryGroup":[
+			{"name":"Shared","source":"OLD","lairActions":["Wrong publication"],"regionalEffects":["Old effect"]},
+			{"name":"Shared","source":"NEW","page":5,
+				"lairActions":["New lair rule"],"regionalEffects":["New regional effect"],"mythicEncounter":["New encounter"]},
+			{"name":"Copied","source":"NEW","_copy":{"name":"Shared","source":"NEW"}}
+		]})"))))
+	{
+		return false;
+	}
+
+	FDnd5eJsonCreatureCatalogLoadRequest Request;
+	Request.DatasetRoot = Files.Root;
+	Request.DatasetNamespace = TEXT("legendary-group-test");
+	FDnd5eCreatureCatalog Catalog;
+	const auto Loaded = FDnd5eJsonCreatureCatalogLoader::LoadCatalog(Request, Catalog);
+	if (!TestTrue(TEXT("Direct and unresolved group references can be published together"),
+		Loaded.Status == EDnd5eJsonReadStatus::Success && Loaded.CreatureCount == 3))
+	{
+		for (const auto& Diagnostic : Loaded.Diagnostics) { AddInfo(Diagnostic.JsonPointer + TEXT(" ") + Diagnostic.Message); }
+		for (const auto& Document : Loaded.Documents)
+		{
+			for (const auto& Row : Document.Rows)
+			{
+				for (const auto& Diagnostic : Row.Diagnostics) { AddInfo(Diagnostic.JsonPointer + TEXT(" ") + Diagnostic.Message); }
+			}
+		}
+		return false;
+	}
+
+	FDnd5eCreature Scout;
+	FDnd5eCreatureQuery Query;
+	Query.Name = TEXT("Scout");
+	const auto ScoutIds = Catalog.QueryCreatureIds(Query);
+	if (!TestTrue(TEXT("Retrieve the first creature"), ScoutIds.Num() == 1 && Catalog.TryGetCreature(ScoutIds[0], Scout))) { return false; }
+	const auto& Group = Scout.LegendaryGroup;
+	TestTrue(TEXT("All three typed rule fields come from the exact group source"),
+		Group.bHasDefinition && Group.SourceId == TEXT("NEW") && Group.LairActions.Num() == 1 &&
+		Group.RegionalEffects.Num() == 1 && Group.MythicEncounter.Num() == 1 &&
+		Group.DefinitionOrigin.RelativeFilePath == TEXT("legendarygroups.json") &&
+		Group.DefinitionOrigin.JsonPointer == TEXT("/legendaryGroup/1") && Group.DefinitionOrigin.Page.Number == 5);
+	for (const TCHAR* Pointer : {TEXT("/monster/1/legendaryGroup"), TEXT("/monster/2/legendaryGroup")})
+	{
+		TestTrue(TEXT("Unattached group warns at the creature reference"),
+			Loaded.Diagnostics.ContainsByPredicate([Pointer](const FDnd5eDiagnostic& Diagnostic)
+			{
+				return Diagnostic.Severity == EDnd5eDiagnosticSeverity::Warning &&
+					Diagnostic.RelativeFilePath == TEXT("creatures.json") && Diagnostic.JsonPointer == Pointer;
+			}));
+	}
+
+	if (!TestTrue(TEXT("Write malformed group document"), Files.Write(TEXT("legendarygroups.json"), TEXT(R"({"legendaryGroup":false})"))))
+	{
+		return false;
+	}
+	const auto Invalid = FDnd5eJsonCreatureCatalogLoader::LoadCatalog(Request, Catalog);
+	TestTrue(TEXT("A malformed group document leaves the active catalog intact"),
+		Invalid.Status == EDnd5eJsonReadStatus::Failure && Catalog.GetCreatureCount() == 3 &&
+		Catalog.TryGetCreature(ScoutIds[0], Scout) && Scout.LegendaryGroup.bHasDefinition);
+	return !HasAnyErrors();
+}
+
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDnd5eJsonCreatureLoaderTest, "Dnd5e.Bestiary.Loader.Indexed",
 	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
 

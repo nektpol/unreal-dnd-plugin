@@ -1573,6 +1573,21 @@ namespace
 		return true;
 	}
 
+	bool ReadCreatureLegendaryGroupReference(const FJsonObject& Object, const FString& Pointer,
+		FDnd5eCreatureLegendaryGroup& Group, FReadState& State)
+	{
+		const auto Value = FindExactField(Object, TEXT("legendaryGroup"));
+		if (!Value.IsValid() || Value->Type == EJson::Null) { return true; }
+
+		const FString GroupPointer = AppendPointer(Pointer, TEXT("legendaryGroup"));
+		TSharedPtr<FJsonObject> Reference;
+		return RequireObject(Value, GroupPointer, Reference, State) &&
+			ReadRequiredString(*Reference, TEXT("name"), GroupPointer, Group.Name, State) &&
+			ReadRequiredString(*Reference, TEXT("source"), GroupPointer, Group.SourceId, State) &&
+			ValidateIdentityText(Group.Name, AppendPointer(GroupPointer, TEXT("name")), State) &&
+			ValidateIdentityText(Group.SourceId, AppendPointer(GroupPointer, TEXT("source")), State);
+	}
+
 	bool ReadCreatureRow(const FJsonObject& Object, const FString& Pointer,
 		FDnd5eCreature& Creature, FReadState& State)
 	{
@@ -1583,7 +1598,8 @@ namespace
 				TEXT("Creature copy assembly is pending."));
 		}
 
-		return ReadCreatureRelationships(Object, Pointer, Creature.Relationships, State) &&
+		return ReadCreatureLegendaryGroupReference(Object, Pointer, Creature.LegendaryGroup, State) &&
+			ReadCreatureRelationships(Object, Pointer, Creature.Relationships, State) &&
 			ReadCreatureToken(Object, Pointer, Creature, State) &&
 			ReadCreatureClassification(Object, Pointer, Creature, State) &&
 			ReadArmorClasses(Object, Pointer, Creature.ArmorClasses, Creature.ArmorClassPresence, State) &&

@@ -6,6 +6,7 @@
 | --- | --- | --- |
 | Header | `FDnd5eRecordHeader` | Display name, record identity, and provenance. |
 | Relationships | `TArray<FDnd5eRecordRelationship>` | Outgoing reprints in authored order. |
+| LegendaryGroup | `FDnd5eCreatureLegendaryGroup` | Exact group name and source, optional attached lair actions, regional effects, mythic encounter, and definition provenance. |
 | Sizes | `TArray<EDnd5eSize>` | Ordered size choices. |
 | CreatureType and CreatureSubtypes | `FGameplayTag`, `TArray<FDnd5eCreatureSubtype>` | Single creature type and ordered subtype values with name, optional prefix, and a hidden-prefix flag. Read `Name` for the original subtype term. |
 | CreatureTypeChoices | `TArray<FGameplayTag>` | Ordered alternatives. The single type is unset for a choice. |
@@ -54,3 +55,5 @@ Info displays typed lore tables in their authored position, including captions, 
 The Bestiary browser distinguishes an unloaded catalog, a loaded catalog with no creatures, a search with no matches, and a populated list awaiting selection. The active details tab stays open and shows the matching message.
 
 Press Enter in a nonempty Bestiary search to open its single visible match on the current details tab. With zero or multiple matches, the search remains available for refinement or explicit row selection.
+
+The offline Bestiary loader reads `legendarygroups.json` when it is present beside the creature index. The Stat Block shows attached lair actions, regional effects, and mythic encounters separately from the creature’s own action groups. Missing or copied definitions keep the authored name and source visible.

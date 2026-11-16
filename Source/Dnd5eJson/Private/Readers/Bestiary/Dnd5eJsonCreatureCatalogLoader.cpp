@@ -5,6 +5,7 @@
 #include "Misc/Paths.h"
 #include "Readers/Dnd5eJsonLocalDocuments.h"
 #include "Readers/Dnd5eJsonReaderInternal.h"
+#include "Readers/Bestiary/Dnd5eJsonLegendaryGroupReader.h"
 #include "Readers/Bestiary/Dnd5eJsonCreatureLoreReader.h"
 
 namespace
@@ -215,6 +216,33 @@ FDnd5eJsonCreatureCatalogLoadResult FDnd5eJsonCreatureCatalogLoader::LoadCatalog
 	}
 	ReadPaths.Add(IndexPath);
 	if (bHasTemplate) { ReadPaths.Add(TemplatePath); }
+	const FString GroupsFile = TEXT("legendarygroups.json");
+	if (FPaths::FileExists(FPaths::Combine(Root, GroupsFile)))
+	{
+		FString GroupsPath;
+		if (!ResolveSelectedFile(Root, GroupsFile, Request.DatasetNamespace, GroupsPath, Result.Diagnostics))
+		{
+			return Result;
+		}
+		if (ReadPaths.ContainsByPredicate([&GroupsPath](const FString& Existing)
+		{
+			return FPaths::IsSamePath(Existing, GroupsPath);
+		}))
+		{
+			LoadError(Result.Diagnostics, TEXT("Dnd5e.Json.Load.DuplicateFile"),
+				TEXT("The legendary group file must be separate from index, template, and creature documents."), GroupsFile);
+			return Result;
+		}
+
+		FDnd5eJsonDocument Groups;
+		if (!ReadDocument(GroupsPath, GroupsFile, Request.DatasetNamespace, TotalBytes, Groups, Result.Diagnostics) ||
+			!Dnd5eJsonLegendaryGroupReader::ReadAndAttach(Groups, Batch.Creatures, Result.Diagnostics))
+		{
+			return Result;
+		}
+		ReadPaths.Add(MoveTemp(GroupsPath));
+	}
+
 	TArray<FDnd5eJsonDocument> LoreDocuments;
 	if (!ReadBestiaryLoreDocuments(Request, Root, ReadPaths, TotalBytes, LoreDocuments, Result.Diagnostics) ||
 		!Dnd5eJsonCreatureLoreReader::ReadAndAttach(LoreDocuments, Batch.Creatures, Result.Diagnostics))

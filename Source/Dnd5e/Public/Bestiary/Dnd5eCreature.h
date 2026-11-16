@@ -11,6 +11,7 @@
 #include "Content/Dnd5eSupplementaryContent.h"
 #include "Values/Dnd5eMediaReference.h"
 #include "Records/Dnd5eRecordRelationship.h"
+#include "Bestiary/Dnd5eCreatureLegendaryGroup.h"
 #include "Dnd5eCreature.generated.h"
 
 
@@ -132,6 +133,9 @@ struct DND5E_API FDnd5eCreature
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Dnd5e|Creature")
 	FDnd5eCreatureActionGroup MythicActions;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Dnd5e|Creature")
+	FDnd5eCreatureLegendaryGroup LegendaryGroup;
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Dnd5e|Creature")
 	bool bHasLegendaryActionCount = false;

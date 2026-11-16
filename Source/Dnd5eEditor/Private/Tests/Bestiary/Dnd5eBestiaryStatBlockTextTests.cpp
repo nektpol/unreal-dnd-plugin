@@ -8,6 +8,10 @@
 #include "Dnd5eTags.h"
 #include "Misc/AutomationTest.h"
 #include "Readers/Bestiary/Dnd5eJsonCreatureReader.h"
+#include "Readers/Bestiary/Dnd5eJsonCreatureCatalogLoader.h"
+#include "Catalog/Dnd5eCreatureCatalog.h"
+#include "Misc/CommandLine.h"
+#include "Misc/Parse.h"
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDnd5eBestiaryStatBlockTextTest, "Dnd5e.Bestiary.Editor.StatBlockText",
 	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
@@ -123,6 +127,63 @@ bool FDnd5eBestiaryCombatLabelTest::RunTest(const FString& Parameters)
 		UDnd5eContentLibrary::TryGetFormatted(Paragraph.Inlines[0], AttackLabel) &&
 		AttackLabel.SourceFormat == TEXT("5etools") && AttackLabel.SourceReference == TEXT("{@atk mw}") &&
 		AttackLabel.Formatting.HasTagExact(Dnd5e::Content::Formatting::Italic));
+	return !HasAnyErrors();
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDnd5eLegendaryGroupLocalTest, "Dnd5e.Bestiary.Local.LegendaryGroups",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+
+bool FDnd5eLegendaryGroupLocalTest::RunTest(const FString& Parameters)
+{
+	FString Root;
+	if (!FParse::Value(FCommandLine::Get(), TEXT("Dnd5eBestiaryRoot="), Root)) { return true; }
+	FDnd5eJsonCreatureCatalogLoadRequest Request;
+	Request.DatasetRoot = Root;
+	Request.DatasetNamespace = TEXT("legendary-group-local");
+	Request.TemplateFile = TEXT("template.json");
+	Request.bUseLoreIndex = true;
+	FDnd5eCreatureCatalog Catalog;
+	const auto Loaded = FDnd5eJsonCreatureCatalogLoader::LoadCatalog(Request, Catalog);
+	if (!TestTrue(TEXT("The full local catalog publishes with groups and lore"), Loaded.Status == EDnd5eJsonReadStatus::Success))
+	{
+		for (const auto& D : Loaded.Diagnostics)
+		{
+			if (D.Severity == EDnd5eDiagnosticSeverity::Error) { AddInfo(D.RelativeFilePath + TEXT(" ") + D.JsonPointer + TEXT(" ") + D.Message); }
+		}
+		return false;
+	}
+
+	int32 References = 0;
+	int32 Resolved = 0;
+	for (const auto& Id : Catalog.QueryCreatureIds({}))
+	{
+		FDnd5eCreature Creature;
+		if (Catalog.TryGetCreature(Id, Creature) && !Creature.LegendaryGroup.Name.IsEmpty())
+		{
+			++References;
+			Resolved += Creature.LegendaryGroup.bHasDefinition ? 1 : 0;
+		}
+	}
+	AddInfo(FString::Printf(TEXT("Assembled catalog: %d legendary group references, %d resolved, %d unresolved."),
+		References, Resolved, References - Resolved));
+
+	for (const TCHAR* Source : {TEXT("MM"), TEXT("XMM")})
+	{
+		FDnd5eCreatureQuery Query;
+		Query.Name = TEXT("Aboleth");
+		Query.SourceId = Source;
+		const auto Ids = Catalog.QueryCreatureIds(Query);
+		FDnd5eCreature Creature;
+		TestTrue(TEXT("The Aboleth joins its own source-specific group"),
+			Ids.Num() == 1 && Catalog.TryGetCreature(Ids[0], Creature) &&
+			Creature.LegendaryGroup.bHasDefinition && Creature.LegendaryGroup.SourceId == Source &&
+			Dnd5eBestiaryStatBlockText::Format(Creature).ToString().Contains(TEXT("Regional Effects")));
+		if (FString(Source) == TEXT("MM"))
+		{
+			TestTrue(TEXT("The legacy Aboleth card shows lair actions"),
+				Dnd5eBestiaryStatBlockText::Format(Creature).ToString().Contains(TEXT("Lair Actions")));
+		}
+	}
 	return !HasAnyErrors();
 }
 
