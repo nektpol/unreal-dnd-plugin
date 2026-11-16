@@ -50,3 +50,5 @@ The editor preserves authored bold and italic runs in the Stat Block description
 Info displays lore section headings and quotation cards in authored order, including quotes within sections and insets. Cards display attribution and source when present and respect the quotation mark and default italic flags.
 
 Info displays typed lore tables in their authored position, including captions, headers, column spans, roll ranges, footnotes, and supplemental prose. Larger previews scroll within the details pane. The mouse wheel scrolls vertically and the horizontal scrollbar pans wide tables. The editor caps the number of rows, columns, and rendered cells and shows a notice when a table is shortened.
+
+The Bestiary browser distinguishes an unloaded catalog, a loaded catalog with no creatures, a search with no matches, and a populated list awaiting selection. The active details tab stays open and shows the matching message.

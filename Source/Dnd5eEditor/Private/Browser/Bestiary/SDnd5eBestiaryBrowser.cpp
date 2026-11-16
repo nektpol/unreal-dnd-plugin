@@ -791,8 +791,39 @@ TSharedRef<ITableRow> SDnd5eBestiaryBrowser::GenerateRow(FRowPtr Row, const TSha
 
 FText SDnd5eBestiaryBrowser::GetSummary() const
 {
-    return FText::Format(LOCTEXT("Summary", "Showing {0} of {1} creatures"),
-        FText::AsNumber(VisibleRows.Num()), FText::AsNumber(AllRows.Num()));
+    const auto* DatasetSession = Session.Get();
+    if (!DatasetSession || !DatasetSession->GetCatalog())
+    {
+        return LOCTEXT("SummaryNoCatalog", "No Bestiary dataset loaded");
+    }
+    if (AllRows.IsEmpty())
+    {
+        return LOCTEXT("SummaryEmptyCatalog", "The loaded dataset contains no creatures");
+    }
+    if (VisibleRows.IsEmpty())
+    {
+        return FText::Format(LOCTEXT("SummaryNoMatches", "No matches among {0} {0}|plural(one=creature,other=creatures)"),
+            AllRows.Num());
+    }
+    return FText::Format(LOCTEXT("Summary", "Showing {0} of {1} {1}|plural(one=creature,other=creatures)"),
+        VisibleRows.Num(), AllRows.Num());
+}
+
+FText SDnd5eBestiaryBrowser::GetEmptySelectionMessage(bool bCatalogLoaded) const
+{
+    if (!bCatalogLoaded)
+    {
+        return LOCTEXT("NoCatalog", "Load a Bestiary dataset from the Tools menu.");
+    }
+    if (AllRows.IsEmpty())
+    {
+        return LOCTEXT("EmptyCatalog", "This Bestiary dataset contains no creatures. Load another dataset from the Tools menu.");
+    }
+    if (VisibleRows.IsEmpty())
+    {
+        return LOCTEXT("NoSearchMatches", "No creatures match this search. Change or clear the search to see more results.");
+    }
+    return LOCTEXT("SelectCreature", "Select a creature to view its details.");
 }
 
 void SDnd5eBestiaryBrowser::HandleSelectionChanged(FRowPtr Row, ESelectInfo::Type SelectInfo)
@@ -804,26 +835,17 @@ void SDnd5eBestiaryBrowser::HandleSelectionChanged(FRowPtr Row, ESelectInfo::Typ
 
     const auto* DatasetSession = Session.Get();
     const auto* Catalog = DatasetSession ? DatasetSession->GetCatalog() : nullptr;
-    if (!Catalog)
-    {
-        const FText Message = LOCTEXT("NoCatalog", "Load a Bestiary dataset from the Tools menu.");
-        ShowStatBlockMessage(Message);
-        SetInfoText(Message);
-        SetImagesMessage(Message);
-        return;
-    }
-
     FDnd5eCreature Creature;
-    if (!Row || !Catalog->TryGetCreature(Row->Id, Creature))
+    if (Catalog && Row && Catalog->TryGetCreature(Row->Id, Creature))
     {
-        const FText Message = LOCTEXT("SelectCreature", "Select a creature to view its stat block.");
-        ShowStatBlockMessage(Message);
-        SetInfoText(Message);
-        SetImagesMessage(Message);
+        ShowCreature(Creature);
         return;
     }
 
-    ShowCreature(Creature);
+    const FText Message = GetEmptySelectionMessage(Catalog != nullptr);
+    ShowStatBlockMessage(Message);
+    SetInfoText(Message);
+    SetImagesMessage(Message);
 }
 
 void SDnd5eBestiaryBrowser::ShowCreature(const FDnd5eCreature& Creature)

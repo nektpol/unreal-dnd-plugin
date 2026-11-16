@@ -484,6 +484,39 @@ bool FDnd5eBestiaryBrowserWidgetTest::RunTest(const FString& Parameters)
 	TestTrue(TEXT("Reload clears selection when the exact ID is gone, even when a same-name row matches"),
 		Browser->VisibleRows.Num() == 1 && Browser->VisibleRows[0]->Id == First.Header.RecordId &&
 		Browser->ListView->GetSelectedItems().IsEmpty() && Browser->CardTitle.IsEmpty());
+
+	const auto CheckEmptyState = [this, &Browser](const TCHAR* Summary, const TCHAR* Prompt)
+	{
+		TestEqual(TEXT("The result summary explains the empty state"), Browser->GetSummary().ToString(), FString(Summary));
+		TestTrue(TEXT("The existing Info tab stays active and all three tabs use the same prompt"),
+			Browser->DetailsPages->GetActiveWidgetIndex() == 1 &&
+			ContainsText(*Browser->StatBlockBody, Prompt) && ContainsText(*Browser->InfoBody, Prompt) &&
+			ContainsText(*Browser->ImageBody, Prompt));
+	};
+
+	CheckEmptyState(TEXT("Showing 1 of 1 creature"), TEXT("Select a creature to view its details."));
+	Browser->SearchBox->SetText(FText::FromString(TEXT("source:missing")));
+	CheckEmptyState(TEXT("No matches among 1 creature"), TEXT("No creatures match this search."));
+
+	if (!TestTrue(TEXT("Publish a valid empty catalog"), Fixture->GetMutableCatalog().ReplaceCreatures({}, Diagnostics))) { return false; }
+	Session->OnCatalogChanged().Broadcast();
+	CheckEmptyState(TEXT("The loaded dataset contains no creatures"), TEXT("This Bestiary dataset contains no creatures."));
+
+	CatalogProperty->SetObjectPropertyValue_InContainer(Session, nullptr);
+	Session->OnCatalogChanged().Broadcast();
+	CheckEmptyState(TEXT("No Bestiary dataset loaded"), TEXT("Load a Bestiary dataset from the Tools menu."));
+
+	if (!TestTrue(TEXT("Restore a populated fixture"), Fixture->GetMutableCatalog().ReplaceCreatures({First}, Diagnostics))) { return false; }
+	CatalogProperty->SetObjectPropertyValue_InContainer(Session, Fixture.Get());
+	Session->OnCatalogChanged().Broadcast();
+	CheckEmptyState(TEXT("No matches among 1 creature"), TEXT("No creatures match this search."));
+	Browser->SearchBox->SetText(FText::GetEmpty());
+	if (!TestEqual(TEXT("Clearing the search restores the fixture row"), Browser->VisibleRows.Num(), 1)) { return false; }
+	Browser->ListView->SetSelection(Browser->VisibleRows[0]);
+	TestTrue(TEXT("Selecting a creature replaces the empty-state prompt with its lore"),
+		Browser->CardTitle.ToString() == First.Header.DisplayName &&
+		ContainsText(*Browser->InfoBody, TEXT("The first scout watches the ridge.")) &&
+		!ContainsText(*Browser->InfoBody, TEXT("Select a creature to view its details.")));
 	return !HasAnyErrors();
 }
 
