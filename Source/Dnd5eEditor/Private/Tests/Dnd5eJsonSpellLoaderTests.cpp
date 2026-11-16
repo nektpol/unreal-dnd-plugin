@@ -487,14 +487,17 @@ bool FDnd5eLegendaryGroupLoaderTest::RunTest(const FString& Parameters)
 		Files.Write(TEXT("index.json"), TEXT(R"({"SYN":"creatures.json"})")) &&
 		Files.Write(TEXT("creatures.json"), TEXT(R"({"monster":[
 			{"name":"Scout","source":"SYN","size":["M"],"type":"beast","legendaryGroup":{"name":"Shared","source":"NEW"}},
-			{"name":"Copy Scout","source":"SYN","size":["M"],"type":"beast","legendaryGroup":{"name":"Copied","source":"NEW"}},
+			{"name":"Copy Scout","source":"SYN","size":["M"],"type":"beast","legendaryGroup":{"name":"Copied","source":"COPY"}},
 			{"name":"Missing Scout","source":"SYN","size":["M"],"type":"beast","legendaryGroup":{"name":"Shared","source":"MISSING"}}
 		]})")) &&
 		Files.Write(TEXT("legendarygroups.json"), TEXT(R"({"legendaryGroup":[
+			{"name":"Copied","source":"COPY","regionalEffects":["Child effect"],
+				"_copy":{"name":"Intermediate","source":"NEW","_mod":{"lairActions":{"mode":"prependArr","items":["First rule"]}}}},
+			{"name":"Intermediate","source":"NEW",
+				"_copy":{"name":"Shared","source":"NEW","_mod":{"lairActions":{"mode":"appendArr","items":["Last rule"]}}}},
 			{"name":"Shared","source":"OLD","lairActions":["Wrong publication"],"regionalEffects":["Old effect"]},
 			{"name":"Shared","source":"NEW","page":5,
-				"lairActions":["New lair rule"],"regionalEffects":["New regional effect"],"mythicEncounter":["New encounter"]},
-			{"name":"Copied","source":"NEW","_copy":{"name":"Shared","source":"NEW"}}
+				"lairActions":["New lair rule"],"regionalEffects":["New regional effect"],"mythicEncounter":["New encounter"]}
 		]})"))))
 	{
 		return false;
@@ -529,8 +532,22 @@ bool FDnd5eLegendaryGroupLoaderTest::RunTest(const FString& Parameters)
 		Group.bHasDefinition && Group.SourceId == TEXT("NEW") && Group.LairActions.Num() == 1 &&
 		Group.RegionalEffects.Num() == 1 && Group.MythicEncounter.Num() == 1 &&
 		Group.DefinitionOrigin.RelativeFilePath == TEXT("legendarygroups.json") &&
-		Group.DefinitionOrigin.JsonPointer == TEXT("/legendaryGroup/1") && Group.DefinitionOrigin.Page.Number == 5);
-	for (const TCHAR* Pointer : {TEXT("/monster/1/legendaryGroup"), TEXT("/monster/2/legendaryGroup")})
+		Group.DefinitionOrigin.JsonPointer == TEXT("/legendaryGroup/3") && Group.DefinitionOrigin.Page.Number == 5);
+	Query.Name = TEXT("Copy Scout");
+	FDnd5eCreature Copy;
+	const auto CopyIds = Catalog.QueryCreatureIds(Query);
+	if (!TestTrue(TEXT("Retrieve the copied group's creature"), CopyIds.Num() == 1 && Catalog.TryGetCreature(CopyIds[0], Copy))) { return false; }
+	const auto& Copied = Copy.LegendaryGroup;
+	TestTrue(TEXT("Two-hop inheritance preserves prepend, parent, append order and authorship"),
+		Copied.bHasDefinition && Copied.LairActions.Num() == 3 &&
+		Copied.LairActions[0].Metadata.JsonPointer == TEXT("/legendaryGroup/0/_copy/_mod/lairActions/items/0") &&
+		Copied.LairActions[0].Metadata.SourceId == TEXT("COPY") &&
+		Copied.LairActions[1].Metadata.JsonPointer == TEXT("/legendaryGroup/3/lairActions/0") &&
+		Copied.LairActions[2].Metadata.JsonPointer == TEXT("/legendaryGroup/1/_copy/_mod/lairActions/items/0"));
+	TestTrue(TEXT("An explicitly authored regional field replaces its parent"),
+		Copied.RegionalEffects.Num() == 1 &&
+		Copied.RegionalEffects[0].Metadata.JsonPointer == TEXT("/legendaryGroup/0/regionalEffects/0"));
+	for (const TCHAR* Pointer : {TEXT("/monster/2/legendaryGroup")})
 	{
 		TestTrue(TEXT("Unattached group warns at the creature reference"),
 			Loaded.Diagnostics.ContainsByPredicate([Pointer](const FDnd5eDiagnostic& Diagnostic)
@@ -539,6 +556,31 @@ bool FDnd5eLegendaryGroupLoaderTest::RunTest(const FString& Parameters)
 					Diagnostic.RelativeFilePath == TEXT("creatures.json") && Diagnostic.JsonPointer == Pointer;
 			}));
 	}
+
+	if (!TestTrue(TEXT("Write a group with a missing parent"),
+		Files.Write(TEXT("legendarygroups.json"), TEXT(R"({"legendaryGroup":[
+			{"name":"Copied","source":"COPY","_copy":{"name":"Absent","source":"NEW"}}
+		]})")))) { return false; }
+	FDnd5eCreatureCatalog MissingParentCatalog;
+	const auto MissingParent = FDnd5eJsonCreatureCatalogLoader::LoadCatalog(Request, MissingParentCatalog);
+	TestTrue(TEXT("Missing parents leave readable unresolved references"),
+		MissingParent.Status == EDnd5eJsonReadStatus::Success &&
+		MissingParentCatalog.TryGetCreature(CopyIds[0], Copy) &&
+		Copy.LegendaryGroup.Name == TEXT("Copied") && !Copy.LegendaryGroup.bHasDefinition &&
+		MissingParent.Diagnostics.ContainsByPredicate([](const FDnd5eDiagnostic& D)
+		{
+			return D.JsonPointer == TEXT("/legendaryGroup/0/_copy") && D.Severity == EDnd5eDiagnosticSeverity::Warning;
+		}));
+
+	if (!TestTrue(TEXT("Write a circular group copy"),
+		Files.Write(TEXT("legendarygroups.json"), TEXT(R"({"legendaryGroup":[
+			{"name":"Copied","source":"COPY","_copy":{"name":"Loop","source":"NEW"}},
+			{"name":"Loop","source":"NEW","_copy":{"name":"Copied","source":"COPY"}}
+		]})")))) { return false; }
+	const auto Cycle = FDnd5eJsonCreatureCatalogLoader::LoadCatalog(Request, Catalog);
+	TestTrue(TEXT("A cycle leaves the previously published copied definition intact"),
+		Cycle.Status == EDnd5eJsonReadStatus::Failure &&
+		Catalog.TryGetCreature(CopyIds[0], Copy) && Copy.LegendaryGroup.LairActions.Num() == 3);
 
 	if (!TestTrue(TEXT("Write malformed group document"), Files.Write(TEXT("legendarygroups.json"), TEXT(R"({"legendaryGroup":false})"))))
 	{
