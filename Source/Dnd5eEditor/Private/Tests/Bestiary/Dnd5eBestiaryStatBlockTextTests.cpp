@@ -167,6 +167,24 @@ bool FDnd5eLegendaryGroupLocalTest::RunTest(const FString& Parameters)
 	AddInfo(FString::Printf(TEXT("Assembled catalog: %d legendary group references, %d resolved, %d unresolved."),
 		References, Resolved, References - Resolved));
 
+	TestTrue(TEXT("All assembled legendary group references resolve"), References > 0 && References == Resolved);
+	FDnd5eCreatureQuery VersionQuery;
+	VersionQuery.Name = TEXT("Umbraxakar");
+	VersionQuery.SourceId = TEXT("WDMM");
+	const auto VersionIds = Catalog.QueryCreatureIds(VersionQuery);
+	FDnd5eCreature Umbraxakar;
+	if (TestTrue(TEXT("Find the creature that references the Bronze Dragon version"),
+		VersionIds.Num() == 1 && Catalog.TryGetCreature(VersionIds[0], Umbraxakar)))
+	{
+		const auto& Group = Umbraxakar.LegendaryGroup;
+		TestTrue(TEXT("Umbraxakar receives the exact resolved version and its template blocks"),
+			Group.bHasDefinition && Group.Name == TEXT("Shadow Dragon (Bronze Dragon)") && Group.SourceId == TEXT("MM") &&
+			Group.LairActions.ContainsByPredicate([](const FDnd5eContentBlock& Block)
+			{
+				return Block.Metadata.RelativeFilePath == TEXT("template.json");
+			}) && !Group.RegionalEffects.IsEmpty());
+	}
+
 	for (const TCHAR* Source : {TEXT("MM"), TEXT("XMM")})
 	{
 		FDnd5eCreatureQuery Query;

@@ -593,6 +593,69 @@ bool FDnd5eLegendaryGroupLoaderTest::RunTest(const FString& Parameters)
 	return !HasAnyErrors();
 }
 
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDnd5eLegendaryGroupVersionTest, "Dnd5e.Bestiary.Loader.LegendaryGroupVersion",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+
+bool FDnd5eLegendaryGroupVersionTest::RunTest(const FString& Parameters)
+{
+	const FLoaderFiles Files;
+	if (!TestTrue(TEXT("Write version and template fixtures"),
+		Files.Write(TEXT("index.json"), TEXT(R"({"SYN":"creatures.json"})")) &&
+		Files.Write(TEXT("creatures.json"), TEXT(R"({"monster":[
+			{"name":"Base Scout","source":"SYN","size":["M"],"type":"beast","legendaryGroup":{"name":"Shared","source":"BASE"}},
+			{"name":"Version Scout","source":"SYN","size":["M"],"type":"beast","legendaryGroup":{"name":"Variant","source":"VER"}}
+		]})")) &&
+		Files.Write(TEXT("legendarygroups.json"), TEXT(R"({"legendaryGroup":[
+			{"name":"Shared","source":"BASE","lairActions":["Base lair rule"],"_versions":[
+				{"name":"Variant","source":"VER","_templates":[{"name":"Overlay","source":"TPL"}]}
+			]}
+		]})")) &&
+		Files.Write(TEXT("template.json"), TEXT(R"({"monsterTemplate":[],"legendaryGroupTemplate":[
+			{"name":"Overlay","source":"TPL","apply":{"_mod":{"lairActions":{"mode":"appendArr","items":["Template addition"]}}}}
+		]})")))) { return false; }
+
+	FDnd5eJsonCreatureCatalogLoadRequest Request;
+	Request.DatasetRoot = Files.Root;
+	Request.DatasetNamespace = TEXT("group-version-test");
+	Request.TemplateFile = TEXT("template.json");
+	FDnd5eCreatureCatalog Catalog;
+	const auto Loaded = FDnd5eJsonCreatureCatalogLoader::LoadCatalog(Request, Catalog);
+	if (!TestTrue(TEXT("Publish the two creatures"), Loaded.Status == EDnd5eJsonReadStatus::Success && Loaded.CreatureCount == 2))
+	{
+		for (const auto& D : Loaded.Diagnostics) { AddInfo(D.RelativeFilePath + TEXT(" ") + D.JsonPointer + TEXT(" ") + D.Message); }
+		return false;
+	}
+	FDnd5eCreature Base, Version;
+	const auto Ids = Catalog.QueryCreatureIds({});
+	if (!TestTrue(TEXT("Read both creatures"), Ids.Num() == 2 && Catalog.TryGetCreature(Ids[0], Base) &&
+		Catalog.TryGetCreature(Ids[1], Version))) { return false; }
+
+	TestTrue(TEXT("The parent remains unchanged"), Base.LegendaryGroup.Name == TEXT("Shared") &&
+		Base.LegendaryGroup.bHasDefinition && Base.LegendaryGroup.LairActions.Num() == 1);
+	const auto& Group = Version.LegendaryGroup;
+	TestTrue(TEXT("The version uses its own identity and preserves base and template origins"),
+		Group.Name == TEXT("Variant") && Group.SourceId == TEXT("VER") && Group.bHasDefinition &&
+		Group.DefinitionOrigin.JsonPointer == TEXT("/legendaryGroup/0/_versions/0") && Group.LairActions.Num() == 2 &&
+		Group.LairActions[0].Metadata.RelativeFilePath == TEXT("legendarygroups.json") &&
+		Group.LairActions[0].Metadata.JsonPointer == TEXT("/legendaryGroup/0/lairActions/0") &&
+		Group.LairActions[1].Metadata.RelativeFilePath == TEXT("template.json") &&
+		Group.LairActions[1].Metadata.SourceId == TEXT("TPL") &&
+		Group.LairActions[1].Metadata.JsonPointer == TEXT("/legendaryGroupTemplate/0/apply/_mod/lairActions/items/0"));
+
+	Request.TemplateFile.Reset();
+	FDnd5eCreatureCatalog NoTemplate;
+	const auto Missing = FDnd5eJsonCreatureCatalogLoader::LoadCatalog(Request, NoTemplate);
+	TestTrue(TEXT("A missing template leaves the version unresolved with a diagnostic at its reference"),
+		Missing.Status == EDnd5eJsonReadStatus::Success && NoTemplate.TryGetCreature(Ids[1], Version) &&
+		Version.LegendaryGroup.Name == TEXT("Variant") && !Version.LegendaryGroup.bHasDefinition &&
+		Missing.Diagnostics.ContainsByPredicate([](const FDnd5eDiagnostic& D)
+		{
+			return D.Severity == EDnd5eDiagnosticSeverity::Warning &&
+				D.JsonPointer == TEXT("/legendaryGroup/0/_versions/0/_templates/0");
+		}));
+	return !HasAnyErrors();
+}
+
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDnd5eJsonCreatureLoaderTest, "Dnd5e.Bestiary.Loader.Indexed",
 	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
 

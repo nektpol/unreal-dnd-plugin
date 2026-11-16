@@ -57,3 +57,5 @@ The Bestiary browser distinguishes an unloaded catalog, a loaded catalog with no
 Press Enter in a nonempty Bestiary search to open its single visible match on the current details tab. With zero or multiple matches, the search remains available for refinement or explicit row selection.
 
 The offline Bestiary loader reads `legendarygroups.json` when it is present beside the creature index. The Stat Block shows attached lair actions, regional effects, and mythic encounters separately from the creature’s own action groups. Copied definitions inherit absent rule fields and apply authored prepend and append operations. Inherited blocks retain their own provenance, and an explicit field on the child replaces the inherited field. Unresolved definitions keep the authored name and source visible.
+
+Legendary group versions have their own name and source. They inherit resolved parent rules and apply modifiers from the selected template document’s legendary group templates. Template blocks retain their template document provenance. A missing template leaves the version reference visible with a diagnostic.

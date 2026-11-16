@@ -9,5 +9,5 @@
 namespace Dnd5eJsonLegendaryGroupReader
 {
 	bool ReadAndAttach(const FDnd5eJsonDocument& Document, TArray<FDnd5eCreature>& Creatures,
-		TArray<FDnd5eDiagnostic>& Diagnostics);
+		TArray<FDnd5eDiagnostic>& Diagnostics, const FDnd5eJsonDocument* TemplateDocument);
 }

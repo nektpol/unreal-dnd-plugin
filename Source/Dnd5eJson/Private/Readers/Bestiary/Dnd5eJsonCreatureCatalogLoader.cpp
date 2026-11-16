@@ -236,7 +236,8 @@ FDnd5eJsonCreatureCatalogLoadResult FDnd5eJsonCreatureCatalogLoader::LoadCatalog
 
 		FDnd5eJsonDocument Groups;
 		if (!ReadDocument(GroupsPath, GroupsFile, Request.DatasetNamespace, TotalBytes, Groups, Result.Diagnostics) ||
-			!Dnd5eJsonLegendaryGroupReader::ReadAndAttach(Groups, Batch.Creatures, Result.Diagnostics))
+			!Dnd5eJsonLegendaryGroupReader::ReadAndAttach(Groups, Batch.Creatures, Result.Diagnostics,
+				bHasTemplate ? &Template : nullptr))
 		{
 			return Result;
 		}
