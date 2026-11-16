@@ -446,9 +446,44 @@ bool FDnd5eBestiaryBrowserWidgetTest::RunTest(const FString& Parameters)
 	TestTrue(TEXT("A publication refreshes the rows while preserving the filter"),
 		Browser->AllRows.Num() == 1 && Browser->VisibleRows.IsEmpty() && Browser->Filter == TEXT("syn-first"));
 
-	Browser->HandleSearchChanged(FText::GetEmpty());
-	TestTrue(TEXT("Clearing the filter exposes the replacement row"),
-		Browser->VisibleRows.Num() == 1 && Browser->VisibleRows[0]->Id == Second.Header.RecordId);
+	Browser->SearchBox->SetText(FText::GetEmpty());
+	if (!TestTrue(TEXT("Clearing the filter exposes the replacement row"),
+		Browser->VisibleRows.Num() == 1 && Browser->VisibleRows[0]->Id == Second.Header.RecordId))
+	{
+		return false;
+	}
+
+	const auto OriginalRow = Browser->VisibleRows[0];
+	Browser->ListView->SetSelection(OriginalRow);
+	Browser->ShowDetailsPage(1);
+	auto* InfoChildrenBeforeFilter = Browser->InfoBody->GetChildren();
+	if (!TestEqual(TEXT("The selected creature has one empty-state widget in Info"), InfoChildrenBeforeFilter->Num(), 1)) { return false; }
+	const auto InfoWidgetBeforeFilter = InfoChildrenBeforeFilter->GetChildAt(0);
+
+	Browser->SearchBox->SetText(FText::FromString(TEXT("invented source:syn-second")));
+	const auto SelectedAfterFilter = Browser->ListView->GetSelectedItems();
+	TestTrue(TEXT("A matching search retains the same row and Info widget"),
+		SelectedAfterFilter.Num() == 1 && SelectedAfterFilter[0] == OriginalRow &&
+		Browser->DetailsPages->GetActiveWidgetIndex() == 1 &&
+		Browser->InfoBody->GetChildren()->Num() == 1 &&
+		Browser->InfoBody->GetChildren()->GetChildAt(0) == InfoWidgetBeforeFilter);
+
+	FDnd5eCreature Updated = Second;
+	Updated.HitPoints.Average = 21;
+	if (!TestTrue(TEXT("Publish updated content under the same record ID"), Fixture->GetMutableCatalog().ReplaceCreatures({Updated}, Diagnostics))) { return false; }
+	Session->OnCatalogChanged().Broadcast();
+	const auto SelectedAfterReload = Browser->ListView->GetSelectedItems();
+	TestTrue(TEXT("Reload selects the new row by exact ID and refreshes its card"),
+		SelectedAfterReload.Num() == 1 && SelectedAfterReload[0] != OriginalRow &&
+		SelectedAfterReload[0]->Id == Second.Header.RecordId && Browser->DetailsPages->GetActiveWidgetIndex() == 1 &&
+		ContainsText(*Browser->StatBlockIntro, TEXT("<StatLabel>Hit Points</>  21")));
+
+	Browser->SearchBox->SetText(FText::FromString(TEXT("invented")));
+	if (!TestTrue(TEXT("Publish a same-name creature from another source"), Fixture->GetMutableCatalog().ReplaceCreatures({First}, Diagnostics))) { return false; }
+	Session->OnCatalogChanged().Broadcast();
+	TestTrue(TEXT("Reload clears selection when the exact ID is gone, even when a same-name row matches"),
+		Browser->VisibleRows.Num() == 1 && Browser->VisibleRows[0]->Id == First.Header.RecordId &&
+		Browser->ListView->GetSelectedItems().IsEmpty() && Browser->CardTitle.IsEmpty());
 	return !HasAnyErrors();
 }
 

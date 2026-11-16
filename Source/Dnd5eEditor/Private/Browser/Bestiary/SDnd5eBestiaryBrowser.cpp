@@ -701,9 +701,39 @@ void SDnd5eBestiaryBrowser::RefreshCatalog()
 
 void SDnd5eBestiaryBrowser::ApplyFilter()
 {
-    ListView->ClearSelection();
-    HandleSelectionChanged(nullptr, ESelectInfo::Direct);
+    const TArray<FRowPtr> SelectedRows = ListView->GetSelectedItems();
+    const FRowPtr Previous = SelectedRows.IsEmpty() ? FRowPtr() : SelectedRows[0];
 
+    RebuildVisibleRows();
+    ListView->RequestListRefresh();
+
+    if (!Previous)
+    {
+        HandleSelectionChanged(nullptr, ESelectInfo::Direct);
+        return;
+    }
+
+    const FRowPtr* MatchingRow = VisibleRows.FindByPredicate([&Previous](const FRowPtr& Row)
+    {
+        return Row->Id == Previous->Id;
+    });
+
+    if (!MatchingRow)
+    {
+        ListView->ClearSelection();
+        return;
+    }
+
+    const FRowPtr RowToSelect = *MatchingRow;
+    if (RowToSelect != Previous)
+    {
+        ListView->SetSelection(RowToSelect);
+        ListView->RequestScrollIntoView(RowToSelect);
+    }
+}
+
+void SDnd5eBestiaryBrowser::RebuildVisibleRows()
+{
     static constexpr TCHAR SourcePrefix[] = TEXT("source:");
     static constexpr int32 SourcePrefixLength = UE_ARRAY_COUNT(SourcePrefix) - 1;
 
@@ -724,7 +754,6 @@ void SDnd5eBestiaryBrowser::ApplyFilter()
         if (SourceId.IsEmpty() || (!RequestedSource.IsEmpty() && !RequestedSource.Equals(SourceId, ESearchCase::IgnoreCase)))
         {
             VisibleRows.Reset();
-            ListView->RequestListRefresh();
             return;
         }
         RequestedSource = MoveTemp(SourceId);
@@ -743,7 +772,6 @@ void SDnd5eBestiaryBrowser::ApplyFilter()
         });
         if (bMatchesAll) { VisibleRows.Add(Row); }
     }
-    ListView->RequestListRefresh();
 }
 
 void SDnd5eBestiaryBrowser::HandleSearchChanged(const FText& Text)
