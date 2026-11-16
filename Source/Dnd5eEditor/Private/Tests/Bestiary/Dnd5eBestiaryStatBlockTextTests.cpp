@@ -23,7 +23,7 @@ bool FDnd5eBestiaryStatBlockTextTest::RunTest(const FString& Parameters)
 	Document.Context.RelativeFilePath = TEXT("fixture.json");
 	Document.JsonText = TEXT(R"json({"monster":[{
 		"name":"Invented Scout","source":"SYN","size":["S"],"type":"fey",
-		"cr":"1/4","environment":["forest","hill"],"referenceSources":["SYN-REF"],
+		"gear":["dagger|SYN",{"item":"spear|SYN","quantity":6},{"item":"viol|ALT","displayName":"Violin <fine> & old"}],"cr":"1/4","environment":["forest","hill"],"referenceSources":["SYN-REF"],
 		"alignment":["NY","C","E","NX","L"],
 		"ac":[0,{"special":"variable shell"},{"ac":15,"condition":"while glowing"}],
 		"hp":{"average":0,"formula":"1d4"},
@@ -44,6 +44,24 @@ bool FDnd5eBestiaryStatBlockTextTest::RunTest(const FString& Parameters)
 	}
 
 	const auto Card = Dnd5eBestiaryStatBlockText::Build(Result.Creature);
+	TestTrue(TEXT("Gear preserves order, exact identity, authored display name, and quantity"),
+		Result.Creature.Gear.Num() == 3 &&
+		Result.Creature.Gear[0].ItemName == TEXT("dagger") && Result.Creature.Gear[0].Quantity == 1 &&
+		Result.Creature.Gear[1].ItemName == TEXT("spear") && Result.Creature.Gear[1].Quantity == 6 &&
+		Result.Creature.Gear[2].ItemName == TEXT("viol") && Result.Creature.Gear[2].SourceId == TEXT("ALT") &&
+		Result.Creature.Gear[2].DisplayName == TEXT("Violin <fine> & old"));
+	TestTrue(TEXT("Gear markup escapes authored names"),
+		Card.FactsMarkup.ToString().Contains(TEXT("dagger (SYN), 6 x spear (SYN), Violin &lt;fine&gt; &amp; old (ALT)")));
+	const auto CheckInvalidGear = [this, &Document](const TCHAR* Original, const TCHAR* Replacement, const TCHAR* Pointer)
+	{
+		FDnd5eJsonDocument Invalid = Document;
+		Invalid.JsonText = Invalid.JsonText.Replace(Original, Replacement);
+		const auto InvalidResult = FDnd5eJsonCreatureReader::ReadCreature(Invalid, TEXT("Invented Scout"), TEXT("SYN"));
+		TestTrue(TEXT("Malformed gear fails at the entry or field"), InvalidResult.Status != EDnd5eJsonReadStatus::Success &&
+			InvalidResult.Diagnostics.ContainsByPredicate([Pointer](const auto& Diagnostic) { return Diagnostic.JsonPointer == Pointer; }));
+	};
+	CheckInvalidGear(TEXT("dagger|SYN"), TEXT("dagger"), TEXT("/monster/0/gear/0"));
+	CheckInvalidGear(TEXT("\"quantity\":6"), TEXT("\"quantity\":0"), TEXT("/monster/0/gear/1/quantity"));
 	const auto* Actions = Card.Sections.FindByPredicate([](const auto& Section)
 	{
 		return Section.Heading.ToString() == TEXT("Actions");
@@ -85,6 +103,7 @@ bool FDnd5eBestiaryStatBlockTextTest::RunTest(const FString& Parameters)
 	Check(TEXT("Levels 1-3 (0 slots)  Visible level entry"));
 	TestFalse(TEXT("Hidden spell groups and entries are omitted"), Text.Contains(TEXT("Hidden group entry")) || Text.Contains(TEXT("Hidden individual entry")));
 	const FString Empty = Dnd5eBestiaryStatBlockText::Format(FDnd5eCreature{}).ToString();
+	TestFalse(TEXT("Missing gear is omitted"), Empty.Contains(TEXT("Gear")));
 	TestFalse(TEXT("Missing fields do not invent numeric values"), Empty.Contains(TEXT("Armor Class")) || Empty.Contains(TEXT("Hit Points")) || Empty.Contains(TEXT("STR")));
 	return !HasAnyErrors();
 }

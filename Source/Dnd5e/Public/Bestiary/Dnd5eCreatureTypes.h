@@ -19,6 +19,24 @@ enum class EDnd5eCreatureMovementMode : uint8
 };
 
 USTRUCT(BlueprintType)
+struct DND5E_API FDnd5eCreatureGearEntry
+{
+	GENERATED_BODY()
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Dnd5e|Creature")
+	FString ItemName;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Dnd5e|Creature")
+	FString SourceId;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Dnd5e|Creature")
+	FString DisplayName;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Dnd5e|Creature")
+	int32 Quantity = 1;
+};
+
+USTRUCT(BlueprintType)
 struct DND5E_API FDnd5eCreatureArmorClass
 {
 	GENERATED_BODY()

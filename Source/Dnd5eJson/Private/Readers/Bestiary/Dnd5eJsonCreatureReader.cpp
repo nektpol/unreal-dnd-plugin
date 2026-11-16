@@ -1588,6 +1588,75 @@ namespace
 			ValidateIdentityText(Group.SourceId, AppendPointer(GroupPointer, TEXT("source")), State);
 	}
 
+	bool ReadCreatureGearEntry(const TSharedPtr<FJsonValue>& Value, const FString& Pointer,
+		FDnd5eCreatureGearEntry& Entry, FReadState& State)
+	{
+		FString ItemKey;
+		FString ItemPointer = Pointer;
+		if (Value.IsValid() && Value->Type == EJson::String)
+		{
+			ItemKey = Value->AsString();
+		}
+		else
+		{
+			TSharedPtr<FJsonObject> Object;
+			if (!RequireObject(Value, Pointer, Object, State) ||
+				!CheckAllowedKeys(*Object, {TEXT("item"), TEXT("quantity"), TEXT("displayName")}, Pointer, State) ||
+				!ReadRequiredString(*Object, TEXT("item"), Pointer, ItemKey, State))
+			{
+				return false;
+			}
+			ItemPointer = AppendPointer(Pointer, TEXT("item"));
+			if (FindExactField(*Object, TEXT("displayName")).IsValid() &&
+				!ReadRequiredString(*Object, TEXT("displayName"), Pointer, Entry.DisplayName, State))
+			{
+				return false;
+			}
+			if (FindExactField(*Object, TEXT("quantity")).IsValid())
+			{
+				FString Literal;
+				if (!ReadRequiredInteger(*Object, TEXT("quantity"), Pointer, 1, MAX_int32, Entry.Quantity, Literal, State))
+				{
+					return false;
+				}
+			}
+		}
+
+		if (!ItemKey.Split(TEXT("|"), &Entry.ItemName, &Entry.SourceId) || Entry.SourceId.Contains(TEXT("|")))
+		{
+			return Fail(State, Codes::InvalidFieldValue, ItemPointer, TEXT("Expected a gear item key in name|source form."));
+		}
+		return ValidateIdentityText(Entry.ItemName, ItemPointer, State) &&
+			ValidateIdentityText(Entry.SourceId, ItemPointer, State);
+	}
+
+	bool ReadCreatureGear(const FJsonObject& Object, const FString& Pointer,
+		TArray<FDnd5eCreatureGearEntry>& Out, FReadState& State)
+	{
+		const auto Value = FindExactField(Object, TEXT("gear"));
+		if (!Value.IsValid() || Value->Type == EJson::Null) { return true; }
+
+		const FString GearPointer = AppendPointer(Pointer, TEXT("gear"));
+		const TArray<TSharedPtr<FJsonValue>>* Items = nullptr;
+		if (!RequireArray(Value, GearPointer, Items, State)) { return false; }
+		if (Items->Num() > 4096)
+		{
+			return Fail(State, Codes::ResourceLimitExceeded, GearPointer, TEXT("Too many creature gear entries."));
+		}
+
+		Out.Reserve(Items->Num());
+		for (int32 Index = 0; Index < Items->Num(); ++Index)
+		{
+			FDnd5eCreatureGearEntry Entry;
+			if (!ReadCreatureGearEntry((*Items)[Index], AppendPointer(GearPointer, FString::FromInt(Index)), Entry, State))
+			{
+				return false;
+			}
+			Out.Add(MoveTemp(Entry));
+		}
+		return true;
+	}
+
 	bool ReadCreatureRow(const FJsonObject& Object, const FString& Pointer,
 		FDnd5eCreature& Creature, FReadState& State)
 	{
@@ -1600,6 +1669,7 @@ namespace
 
 		return ReadCreatureLegendaryGroupReference(Object, Pointer, Creature.LegendaryGroup, State) &&
 			ReadCreatureRelationships(Object, Pointer, Creature.Relationships, State) &&
+			ReadCreatureGear(Object, Pointer, Creature.Gear, State) &&
 			ReadCreatureToken(Object, Pointer, Creature, State) &&
 			ReadCreatureClassification(Object, Pointer, Creature, State) &&
 			ReadArmorClasses(Object, Pointer, Creature.ArmorClasses, Creature.ArmorClassPresence, State) &&

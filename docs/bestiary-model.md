@@ -30,6 +30,10 @@ Integer members default to zero. Arrays, strings, and tag containers default to 
 
 See [Shared models](shared-models.md) for record, measurement, dice, and Content definitions.
 
+### Creature gear
+
+`FDnd5eCreature::Gear` is an ordered array of `FDnd5eCreatureGearEntry`. The reader accepts an explicit `name|source` string or an object with `item`, optional `quantity`, and optional `displayName`. The quantity defaults to one and must be a positive integer when supplied. The model retains the exact item name and source alongside any display name. The Stat Block shows the display name when available, the authored source, and quantities greater than one. Missing, null, and empty gear arrays leave the Gear line absent.
+
 ### Document audit
 
 `FDnd5eJsonCreatureReader::AuditDocument` parses one supplied document and visits every row. The result separates document diagnostics from row status, diagnostics, and raw field shapes. Field shapes include JSON type and exact pointer, with array indices grouped under a shared path. The inventory captures top-level fields and descends up to four levels below each field. Successful row conversion can still leave fields or inline content outside the initial reader scope.

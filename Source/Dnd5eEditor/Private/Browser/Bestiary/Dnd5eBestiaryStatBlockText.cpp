@@ -466,6 +466,23 @@ namespace
         AddSection(Card, Heading, MoveTemp(Body));
     }
 
+    FString FormatCreatureGear(const TArray<FDnd5eCreatureGearEntry>& Gear)
+    {
+        FString Text;
+        for (const FDnd5eCreatureGearEntry& Entry : Gear)
+        {
+            if (Text.Len() >= Dnd5eBrowserText::MaxPreviewChars) { break; }
+            if (!Text.IsEmpty()) { Dnd5eBrowserText::AppendPreview(Text, TEXT(", ")); }
+            if (Entry.Quantity > 1)
+            {
+                Dnd5eBrowserText::AppendPreview(Text, FString::Printf(TEXT("%d x "), Entry.Quantity));
+            }
+            Dnd5eBrowserText::AppendPreview(Text, Entry.DisplayName.IsEmpty() ? Entry.ItemName : Entry.DisplayName);
+            Dnd5eBrowserText::AppendPreview(Text, FString::Printf(TEXT(" (%s)"), *Entry.SourceId));
+        }
+        return Text;
+    }
+
     void AddLegendaryGroupSections(Dnd5eBestiaryStatBlockText::FStatBlock& Card, const FDnd5eCreatureLegendaryGroup& Group)
     {
         if (Group.Name.IsEmpty()) { return; }
@@ -535,6 +552,7 @@ Dnd5eBestiaryStatBlockText::FStatBlock Dnd5eBestiaryStatBlockText::Build(const F
     }
     AppendStat(Facts, TEXT("Senses"), FString::Join(Senses, TEXT(", ")));
     AppendStat(Facts, TEXT("Languages"), FString::Join(Creature.Languages, TEXT(", ")));
+    AppendStat(Facts, TEXT("Gear"), FormatCreatureGear(Creature.Gear));
     Card.FactsMarkup = Facts.MakeMarkupText();
 
     FStyledPreview Challenge;
