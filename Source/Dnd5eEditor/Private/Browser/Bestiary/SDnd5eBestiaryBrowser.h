@@ -50,6 +50,7 @@ private:
 	void ApplyFilter();
 	void RebuildVisibleRows();
 	void HandleSearchChanged(const FText& Text);
+	void HandleSearchCommitted(const FText& Text, ETextCommit::Type CommitType);
 	void HandleSelectionChanged(FRowPtr Row, ESelectInfo::Type SelectInfo);
 	TSharedRef<ITableRow> GenerateRow(FRowPtr Row, const TSharedRef<STableViewBase>& OwnerTable);
 	FText GetSummary() const;

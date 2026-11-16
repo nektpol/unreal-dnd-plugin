@@ -512,11 +512,40 @@ bool FDnd5eBestiaryBrowserWidgetTest::RunTest(const FString& Parameters)
 	CheckEmptyState(TEXT("No matches among 1 creature"), TEXT("No creatures match this search."));
 	Browser->SearchBox->SetText(FText::GetEmpty());
 	if (!TestEqual(TEXT("Clearing the search restores the fixture row"), Browser->VisibleRows.Num(), 1)) { return false; }
-	Browser->ListView->SetSelection(Browser->VisibleRows[0]);
+	Browser->HandleSearchCommitted(FText::GetEmpty(), ETextCommit::OnEnter);
+	TestTrue(TEXT("Enter on an empty filter leaves selection empty"), Browser->ListView->GetSelectedItems().IsEmpty());
+	const FText ExactSearch = FText::FromString(TEXT("invented source:syn-first"));
+	Browser->SearchBox->SetText(ExactSearch);
+	Browser->HandleSearchCommitted(ExactSearch, ETextCommit::OnUserMovedFocus);
+	TestTrue(TEXT("Focus loss does not select the single result"), Browser->ListView->GetSelectedItems().IsEmpty());
+	Browser->HandleSearchCommitted(ExactSearch, ETextCommit::OnEnter);
+	const auto EnterSelection = Browser->ListView->GetSelectedItems();
+	TestTrue(TEXT("Enter selects the exact result on the current tab"),
+		EnterSelection.Num() == 1 && EnterSelection[0]->Id == First.Header.RecordId &&
+		Browser->DetailsPages->GetActiveWidgetIndex() == 1);
 	TestTrue(TEXT("Selecting a creature replaces the empty-state prompt with its lore"),
 		Browser->CardTitle.ToString() == First.Header.DisplayName &&
 		ContainsText(*Browser->InfoBody, TEXT("The first scout watches the ridge.")) &&
 		!ContainsText(*Browser->InfoBody, TEXT("Select a creature to view its details.")));
+	const auto InfoWidget = Browser->InfoBody->GetChildren()->GetChildAt(0);
+	Browser->HandleSearchCommitted(ExactSearch, ETextCommit::OnEnter);
+	TestTrue(TEXT("Repeating Enter keeps the current Info widget"),
+		Browser->InfoBody->GetChildren()->GetChildAt(0) == InfoWidget);
+
+	if (!TestTrue(TEXT("Publish both same-name records"), Fixture->GetMutableCatalog().ReplaceCreatures({First, Second}, Diagnostics))) { return false; }
+	Session->OnCatalogChanged().Broadcast();
+	const FText AmbiguousSearch = FText::FromString(TEXT("invented"));
+	Browser->SearchBox->SetText(AmbiguousSearch);
+	Browser->ListView->ClearSelection();
+	Browser->HandleSearchCommitted(AmbiguousSearch, ETextCommit::OnEnter);
+	TestTrue(TEXT("Enter does not choose between multiple matches"),
+		Browser->VisibleRows.Num() == 2 && Browser->ListView->GetSelectedItems().IsEmpty());
+
+	const FText NoMatches = FText::FromString(TEXT("source:missing"));
+	Browser->SearchBox->SetText(NoMatches);
+	Browser->HandleSearchCommitted(NoMatches, ETextCommit::OnEnter);
+	TestTrue(TEXT("Enter with no matches leaves the empty result visible"),
+		Browser->ListView->GetSelectedItems().IsEmpty() && ContainsText(*Browser->InfoBody, TEXT("No creatures match this search.")));
 	return !HasAnyErrors();
 }
 

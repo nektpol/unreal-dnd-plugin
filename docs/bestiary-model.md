@@ -52,3 +52,5 @@ Info displays lore section headings and quotation cards in authored order, inclu
 Info displays typed lore tables in their authored position, including captions, headers, column spans, roll ranges, footnotes, and supplemental prose. Larger previews scroll within the details pane. The mouse wheel scrolls vertically and the horizontal scrollbar pans wide tables. The editor caps the number of rows, columns, and rendered cells and shows a notice when a table is shortened.
 
 The Bestiary browser distinguishes an unloaded catalog, a loaded catalog with no creatures, a search with no matches, and a populated list awaiting selection. The active details tab stays open and shows the matching message.
+
+Press Enter in a nonempty Bestiary search to open its single visible match on the current details tab. With zero or multiple matches, the search remains available for refinement or explicit row selection.

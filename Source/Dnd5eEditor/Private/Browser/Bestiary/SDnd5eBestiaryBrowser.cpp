@@ -554,6 +554,7 @@ void SDnd5eBestiaryBrowser::Construct(const FArguments& InArgs)
                 .HintText(LOCTEXT("Search", "Search creatures (e.g. goblin source:MM)"))
                 .ToolTipText(LOCTEXT("SearchHelp", "Use source: followed by an exact publication ID. Separate search terms with spaces."))
                 .OnTextChanged(this, &SDnd5eBestiaryBrowser::HandleSearchChanged)
+                .OnTextCommitted(this, &SDnd5eBestiaryBrowser::HandleSearchCommitted)
             ]
             + SVerticalBox::Slot().FillHeight(1).Padding(6, 0, 6, 6)
             [
@@ -778,6 +779,26 @@ void SDnd5eBestiaryBrowser::HandleSearchChanged(const FText& Text)
 {
     Filter = Text.ToString().TrimStartAndEnd();
     ApplyFilter();
+}
+
+void SDnd5eBestiaryBrowser::HandleSearchCommitted(const FText& Text, ETextCommit::Type CommitType)
+{
+    if (CommitType != ETextCommit::OnEnter) { return; }
+
+    const FString CommittedFilter = Text.ToString().TrimStartAndEnd();
+    if (Filter != CommittedFilter)
+    {
+        HandleSearchChanged(Text);
+    }
+    if (Filter.IsEmpty() || VisibleRows.Num() != 1) { return; }
+
+    const FRowPtr Row = VisibleRows[0];
+    const TArray<FRowPtr> Selection = ListView->GetSelectedItems();
+    if (Selection.Num() != 1 || Selection[0] != Row)
+    {
+        ListView->SetSelection(Row, ESelectInfo::OnKeyPress);
+    }
+    ListView->RequestScrollIntoView(Row);
 }
 
 TSharedRef<ITableRow> SDnd5eBestiaryBrowser::GenerateRow(FRowPtr Row, const TSharedRef<STableViewBase>& OwnerTable)
