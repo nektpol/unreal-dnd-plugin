@@ -8,24 +8,7 @@ namespace Dnd5eJsonReader
 {
 	bool ReadTypedSpellMetadata(const FJsonObject& Object, const FString& Pointer, FDnd5eSpell& Spell, FReadState& State)
 	{
-		struct FMembershipField { const TCHAR* Key; const TCHAR* Id; bool AllowsName; };
-		const FMembershipField Fields[] = {
-			{TEXT("srd"), TEXT("5etools.srd"), true}, {TEXT("srd52"), TEXT("5etools.srd52"), true},
-			{TEXT("basicRules"), TEXT("5etools.basicRules"), false}, {TEXT("basicRules2024"), TEXT("5etools.basicRules2024"), false}
-		};
-		auto& Memberships = Spell.Header.Provenance[0].Memberships; Memberships.Reset();
-		for (const auto& Field : Fields)
-		{
-			const auto Value = FindExactField(Object, Field.Key); if (!Value) { continue; }
-			FDnd5eSourceMembership Membership; Membership.MembershipId = Field.Id;
-			if (Value->Type == EJson::Boolean) { Membership.Inclusion = Value->AsBool() ? EDnd5eSourceInclusion::Included : EDnd5eSourceInclusion::Excluded; }
-			else if (Field.AllowsName && Value->Type == EJson::String && IsValidIdentityText(Value->AsString()))
-			{
-				Membership.Inclusion = EDnd5eSourceInclusion::IncludedWithAlternateName; Membership.AlternateName = Value->AsString();
-			}
-			else { return Fail(State, Codes::InvalidFieldValue, AppendPointer(Pointer, Field.Key), TEXT("Source membership needs a Boolean or a supported nonblank alternate name.")); }
-			Memberships.Add(MoveTemp(Membership));
-		}
+		if (!ReadSourceMemberships(Object, Pointer, Spell.Header.Provenance[0].Memberships, State)) { return false; }
 		auto Hint = [&](const TCHAR* Key, EDnd5eDataAvailability& Out)
 		{
 			Out = EDnd5eDataAvailability::Unknown; const auto Value = FindExactField(Object, Key); if (!Value) { return true; }

@@ -725,6 +725,62 @@ const TArray<FModelContract>& ModelContracts()
 			{ TEXT("Spell"), TEXT("FDnd5eSpell"), TEXT("") },
 			{ TEXT("Diagnostics"), TEXT("TArray<FDnd5eDiagnostic>"), TEXT("") },
 		}, TEXT("/Script/Dnd5eJson") },
+		{ TEXT("FDnd5eActionTiming"), &FDnd5eActionTiming::StaticStruct, {
+			{ TEXT("Time"), TEXT("FDnd5eCastingTime"), TEXT("") },
+			{ TEXT("Special"), TEXT("FString"), TEXT("") },
+		} },
+		{ TEXT("FDnd5eActionDefinitionDetails"), &FDnd5eActionDefinitionDetails::StaticStruct, {
+			{ TEXT("bHasTiming"), TEXT("bool"), TEXT("false") },
+			{ TEXT("Times"), TEXT("TArray<FDnd5eActionTiming>"), TEXT("") },
+			{ TEXT("RelatedActions"), TEXT("TArray<FDnd5eRecordSelector>"), TEXT("") },
+			{ TEXT("bHasVariantRule"), TEXT("bool"), TEXT("false") },
+			{ TEXT("VariantRule"), TEXT("FDnd5eRecordSelector"), TEXT("") },
+		} },
+		{ TEXT("FDnd5eSkillDefinitionDetails"), &FDnd5eSkillDefinitionDetails::StaticStruct, {
+			{ TEXT("Ability"), TEXT("FGameplayTag"), TEXT("") },
+		} },
+		{ TEXT("FDnd5eDiseaseDefinitionDetails"), &FDnd5eDiseaseDefinitionDetails::StaticStruct, {
+			{ TEXT("Type"), TEXT("FString"), TEXT("") },
+		} },
+		{ TEXT("FDnd5eLanguageDefinitionDetails"), &FDnd5eLanguageDefinitionDetails::StaticStruct, {
+			{ TEXT("Type"), TEXT("FString"), TEXT("") },
+			{ TEXT("Script"), TEXT("FString"), TEXT("") },
+			{ TEXT("ScriptSelector"), TEXT("FDnd5eRecordSelector"), TEXT("") },
+			{ TEXT("Origin"), TEXT("TArray<FDnd5eInlineContent>"), TEXT("") },
+			{ TEXT("TypicalSpeakers"), TEXT("TArray<FDnd5eContentBlock>"), TEXT("") },
+			{ TEXT("Dialects"), TEXT("TArray<FString>"), TEXT("") },
+			{ TEXT("Fonts"), TEXT("TArray<FDnd5eMediaReference>"), TEXT("") },
+		} },
+		{ TEXT("FDnd5eLanguageScriptDefinitionDetails"), &FDnd5eLanguageScriptDefinitionDetails::StaticStruct, {
+			{ TEXT("Fonts"), TEXT("TArray<FDnd5eMediaReference>"), TEXT("") },
+		} },
+		{ TEXT("FDnd5eRuleDefinition"), &FDnd5eRuleDefinition::StaticStruct, {
+			{ TEXT("Header"), TEXT("FDnd5eRecordHeader"), TEXT("") },
+			{ TEXT("Description"), TEXT("TArray<FDnd5eContentBlock>"), TEXT("") },
+			{ TEXT("Relationships"), TEXT("TArray<FDnd5eRecordRelationship>"), TEXT("") },
+			{ TEXT("Details"), TEXT("FInstancedStruct"), TEXT("") },
+			{ TEXT("ReprintSelectors"), TEXT("TArray<FDnd5eRecordSelector>"), TEXT("") },
+			{ TEXT("SupplementaryTextHint"), TEXT("EDnd5eDataAvailability"), TEXT("EDnd5eDataAvailability::Unknown") },
+			{ TEXT("SupplementaryImagesHint"), TEXT("EDnd5eDataAvailability"), TEXT("EDnd5eDataAvailability::Unknown") },
+			{ TEXT("OtherSources"), TEXT("TArray<FDnd5eRecordProvenance>"), TEXT("") },
+			{ TEXT("AdditionalSources"), TEXT("TArray<FDnd5eRecordProvenance>"), TEXT("") },
+			{ TEXT("bHasSupplementaryContent"), TEXT("bool"), TEXT("false") },
+			{ TEXT("SupplementaryContent"), TEXT("FDnd5eSupplementaryContent"), TEXT("") },
+			{ TEXT("SourceRecordJson"), TEXT("FString"), TEXT("") },
+		} },
+		{ TEXT("FDnd5eJsonRuleDefinitionReadResult"), &FDnd5eJsonRuleDefinitionReadResult::StaticStruct, {
+			{ TEXT("Status"), TEXT("EDnd5eJsonReadStatus"), TEXT("EDnd5eJsonReadStatus::NotAttempted"), true },
+			{ TEXT("Definitions"), TEXT("TArray<FDnd5eRuleDefinition>"), TEXT(""), true },
+			{ TEXT("Diagnostics"), TEXT("TArray<FDnd5eDiagnostic>"), TEXT(""), true },
+			{ TEXT("AttachedSupplements"), TEXT("int32"), TEXT("0"), true },
+			{ TEXT("UnmatchedSupplements"), TEXT("int32"), TEXT("0"), true },
+		}, TEXT("/Script/Dnd5eJson") },
+		{ TEXT("FDnd5eSubclassFeatureSelector"), &FDnd5eSubclassFeatureSelector::StaticStruct, {
+			{ TEXT("ClassFeature"), TEXT("FDnd5eClassFeatureSelector"), TEXT("") },
+			{ TEXT("SubclassShortName"), TEXT("FString"), TEXT("") },
+			{ TEXT("bHasSubclassSource"), TEXT("bool"), TEXT("false") },
+			{ TEXT("SubclassSourceId"), TEXT("FString"), TEXT("") },
+		} },
 	};
 	return Cases;
 }

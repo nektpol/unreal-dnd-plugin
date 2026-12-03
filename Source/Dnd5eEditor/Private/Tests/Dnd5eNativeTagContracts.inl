@@ -188,3 +188,7 @@
 { &Dnd5e::Category::Language, TEXT("Dnd5e.Category.Language") },
 { &Dnd5e::Category::Object, TEXT("Dnd5e.Category.Object") },
 { &Dnd5e::Category::Deck, TEXT("Dnd5e.Category.Deck") },
+
+{ &Dnd5e::Category::LanguageScript, TEXT("Dnd5e.Category.LanguageScript") },
+
+{ &Dnd5e::Category::SubclassFeature, TEXT("Dnd5e.Category.SubclassFeature") },

@@ -10,7 +10,7 @@ namespace
 	TArray<FTokenCase> Tokens()
 	{
 		TArray<FTokenCase> Cases;
-		for (const TCHAR* Tag : {TEXT("spell"), TEXT("item"), TEXT("creature"), TEXT("condition"), TEXT("status"), TEXT("action"), TEXT("skill"), TEXT("sense"), TEXT("hazard"), TEXT("variantrule"), TEXT("race"), TEXT("feat"), TEXT("background")})
+		for (const TCHAR* Tag : {TEXT("spell"), TEXT("item"), TEXT("creature"), TEXT("condition"), TEXT("status"), TEXT("action"), TEXT("skill"), TEXT("sense"), TEXT("language"), TEXT("disease"), TEXT("class"), TEXT("hazard"), TEXT("variantrule"), TEXT("race"), TEXT("feat"), TEXT("background")})
 		{
 			Cases.Add({FString(Tag) + TEXT("Explicit"), FString(TEXT("{@")) + Tag + TEXT(" Invented|SYN|label}"), TEXT("Reference")});
 			Cases.Add({FString(Tag) + TEXT("Omitted"), FString(TEXT("{@")) + Tag + TEXT(" Invented}"), TEXT("Reference")});
@@ -18,6 +18,10 @@ namespace
 		Cases.Append({
 			{TEXT("Feature"), TEXT("{@classFeature Invented|Invented Class||3}"), TEXT("Reference")},
 			{TEXT("FeatureFull"), TEXT("{@classFeature Invented|Invented Class|CLS|20|SYN|label}"), TEXT("Reference")},
+			{TEXT("SubclassFeature"), TEXT("{@subclassFeature Invented|Invented Class||Invented Subclass||3}"), TEXT("Reference")},
+			{TEXT("SubclassFeatureFull"), TEXT("{@subclassFeature Invented|Invented Class|CLS|Invented Subclass|SUB|20|SYN|label}"), TEXT("Reference")},
+			{TEXT("SubclassFeatureZero"), TEXT("{@subclassFeature Invented|Class||Subclass||0}"), TEXT("Unsupported")},
+			{TEXT("SubclassFeatureExtra"), TEXT("{@subclassFeature Invented|Class||Subclass||3|SYN|label|extra}"), TEXT("Unsupported")},
 			{TEXT("FeatureZero"), TEXT("{@classFeature Invented|Class||0}"), TEXT("Unsupported")},
 			{TEXT("FeatureOver"), TEXT("{@classFeature Invented|Class||21}"), TEXT("Unsupported")},
 			{TEXT("FeatureBraces"), TEXT("{@classFeature Invented|{Class}||3}"), TEXT("Unsupported")},
@@ -53,9 +57,18 @@ bool FDnd5eCoverageTokensTest::RunTest(const FString& Parameters)
 	{
 		const auto& Ref = Value.Payload.Get<FDnd5eReferenceContent>();
 		TestTrue(TEXT("Whole source and typed selector retained"), Ref.bHasTargetSelector && Ref.SourceReference == C->Source && Ref.SourceFormat == TEXT("5etools"));
-		const bool Explicit = C->Name.EndsWith(TEXT("Explicit")) || C->Name == TEXT("FeatureFull");
+		const bool Explicit = C->Name.EndsWith(TEXT("Explicit")) || C->Name == TEXT("FeatureFull") || C->Name == TEXT("SubclassFeatureFull");
 		TestEqual(TEXT("No invented publication"), Ref.TargetSelector.bHasSource, Explicit);
-		TestEqual(TEXT("Only explicit spells receive v1 IDs"), Ref.bHasTargetRecordId, C->Name == TEXT("spellExplicit"));
+		if (C->Name.StartsWith(TEXT("SubclassFeature")))
+		{
+			const auto* Q = Ref.TargetSelector.Qualifier.GetPtr<FDnd5eSubclassFeatureSelector>();
+			TestTrue(TEXT("Subclass qualifiers retain class, subclass, level and explicit source omissions"), Q && Q->ClassFeature.ClassName == TEXT("Invented Class") && Q->SubclassShortName == TEXT("Invented Subclass") &&
+				Q->ClassFeature.Level == (Explicit ? 20 : 3) && Q->ClassFeature.bHasClassSource == Explicit && Q->bHasSubclassSource == Explicit);
+		}
+		const bool RuleId = C->Name == TEXT("conditionExplicit") || C->Name == TEXT("statusExplicit") || C->Name == TEXT("actionExplicit") ||
+			C->Name == TEXT("skillExplicit") || C->Name == TEXT("senseExplicit") || C->Name == TEXT("languageExplicit") || C->Name == TEXT("diseaseExplicit");
+		TestEqual(TEXT("Explicit spells and imported rule domains receive normalized IDs"), Ref.bHasTargetRecordId, C->Name == TEXT("spellExplicit") || RuleId);
+		if (RuleId) { TestEqual(TEXT("Rule identity uses the documented source key"), Ref.TargetRecordId.SourceKey, FString(TEXT("dnd5e:rule:v1:invented|syn"))); }
 		if (C->Name.StartsWith(TEXT("Feature"))) { const auto* Feature = Ref.TargetSelector.Qualifier.GetPtr<FDnd5eClassFeatureSelector>(); TestTrue(TEXT("Typed feature qualifier"), Feature && Feature->Level == (Explicit ? 20 : 3)); }
 	}
 	else if (C->Kind == TEXT("Unsupported")) { TestEqual(TEXT("Whole fallback token"), Value.Payload.Get<FDnd5eUnsupportedContent>().SourceFragment, C->Source); }

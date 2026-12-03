@@ -25,6 +25,16 @@ struct DND5E_API FDnd5eClassFeatureSelector
 };
 
 USTRUCT(BlueprintType)
+struct DND5E_API FDnd5eSubclassFeatureSelector
+{
+ GENERATED_BODY()
+ UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Dnd5e|Selector") FDnd5eClassFeatureSelector ClassFeature;
+ UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Dnd5e|Selector") FString SubclassShortName;
+ UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Dnd5e|Selector") bool bHasSubclassSource = false;
+ UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Dnd5e|Selector") FString SubclassSourceId;
+};
+
+USTRUCT(BlueprintType)
 struct DND5E_API FDnd5eDeitySelector
 {
 	GENERATED_BODY()

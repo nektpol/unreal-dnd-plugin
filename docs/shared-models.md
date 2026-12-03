@@ -10,12 +10,15 @@ The record-header contract below defines the identity, classification, and prove
 
 The implemented Content and supporting value types are a normalized model, not the source JSON schema. [Source-format compatibility](source-format-compatibility.md) records verified mappings and known gaps from 5etools 2.39.0. Structure and field-type compatibility do not establish an implemented importer or full dataset coverage.
 
+Related shared [rule definitions](rule-definitions.md) reuse these identities, provenance, source memberships, timing values, media references and Content. `ValidateContent(Owner, Blocks)` now exposes bounded Content validation independently of spells.
+
 ## Contents
 
 - [Selectors, destinations, and supplementary values](#selectors-destinations-and-supplementary-values)
   - [Item definition selector](#item-definition-selector)
   - [FDnd5eRecordSelector](#fdnd5erecordselector)
   - [FDnd5eClassFeatureSelector](#fdnd5eclassfeatureselector)
+  - [FDnd5eSubclassFeatureSelector](#fdnd5esubclassfeatureselector)
   - [FDnd5eDeitySelector](#fdnd5edeityselector)
   - [FDnd5eSourceMembership](#fdnd5esourcemembership)
   - [FDnd5eSourceEditionAssignment](#fdnd5esourceeditionassignment)
@@ -1230,6 +1233,19 @@ These shared types are exported Blueprint-visible values. Their storage/default/
 
 Deity selectors can carry `FDnd5eDeitySelector` as their qualifier. Its `Pantheon` stores an explicitly authored pantheon independently of source and display text. A missing pantheon remains unspecified. Additional reference categories include Disease, Table, Cult, Deity, Language, Object, and Deck. Category and selector storage describe the requested record and retain source evidence.
 
+
+### FDnd5eSubclassFeatureSelector
+
+A subclass-feature reference qualifier preserves the class, subclass, level, and explicitly omitted publications. It does not import feature definitions or infer upstream publication defaults.
+
+| Field | C++ type and default |
+| --- | --- |
+| ClassFeature | `FDnd5eClassFeatureSelector{}` |
+| SubclassShortName | `FString{}` |
+| bHasSubclassSource | `bool = false` |
+| SubclassSourceId | `FString{}` |
+
+ClassFeature reuses the class name, optional class publication, and level fields. The outer FDnd5eRecordSelector holds the feature name and optional feature publication. Its category is Category::SubclassFeature. The shared reader accepts the source grammar `name|class|classSource|subclassShortName|subclassSource|level|featureSource|display`, with level 1 through 20 and the last two components optional. Class references with name/source/display use Category::Class without a qualifier. Both remain unresolved until their target domain and source context are supplied.
 
 ### FDnd5eDeitySelector
 

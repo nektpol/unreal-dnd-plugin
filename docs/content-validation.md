@@ -8,6 +8,8 @@ bValid is true only after the entire selected Content graph validates. Issues co
 
 Description and HigherLevelDescription are always checked. SupplementaryContent.Entries/Images are checked only when bHasSupplementaryContent is true. All roots share a maximum depth of 64 (root wrapper depth zero) and 10,000 visited Content structs. Invalid limits fail rather than truncate. The validator does not validate every non-Content spell field or perform a catalog lookup.
 
+`ValidateContent(Owner, Blocks)` provides the same bounded structural/value checks for a standalone `TArray<FDnd5eContentBlock>`, independent of the spell model. Its issue paths start at `/Content` and retain the supplied owner ID. Shared rule definition catalogs use this operation for their descriptions and other Content arrays. `ValidateSpellContent` retains its existing spell-specific paths and traversal. Neither operation resolves catalog references or interprets prose mechanics.
+
 ## Checks
 
 | Family | Implemented checks |

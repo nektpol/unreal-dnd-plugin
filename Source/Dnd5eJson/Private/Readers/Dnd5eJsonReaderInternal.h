@@ -103,6 +103,8 @@ namespace Dnd5eJsonReader
 	bool ReadRecordReference(const FString& Tag, const TArray<FString>& Parts, const FString& Token, const FString& Pointer, TArray<FDnd5eInlineContent>& Inlines, FReadState& State, int32 Depth);
 	bool ConsumeContentBudget(const FString& Pointer, FReadState& State);
 	bool ReadDestination(const FString& Tag, const TArray<FString>& Parts, const FString& Token, const FString& Pointer, TArray<FDnd5eInlineContent>& Inlines, FReadState& State, int32 Depth, bool& Handled);
+	bool ReadSourceMemberships(const FJsonObject& Object, const FString& Pointer, TArray<FDnd5eSourceMembership>& Memberships, FReadState& State);
+	bool ReadActivationTimeValue(const TSharedPtr<FJsonValue>& Value, const FString& Pointer, FDnd5eCastingTime& Time, FReadState& State);
 	bool ReadTypedSpellMetadata(const FJsonObject& Object, const FString& Pointer, FDnd5eSpell& Spell, FReadState& State);
 	bool ValidateEditionAssignments(const TArray<FDnd5eSourceEditionAssignment>& Assignments, const FString& PolicyId, FReadState& State);
 	bool ApplyEditionAssignment(const TArray<FDnd5eSourceEditionAssignment>& Assignments, const FString& PolicyId, FDnd5eSpell& Spell, FReadState& State);

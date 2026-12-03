@@ -2,9 +2,9 @@
 
 Runtime APIs and editor integration are tested by Dnd5eEditor under the Dnd5e automation prefix. The suite uses Unreal's C++ automation framework, editor context, product filter, and WITH_DEV_AUTOMATION_TESTS guard. Tests are not part of the packaged runtime module. Runtime models/helpers are exercised across the module boundary; editor settings/session behavior has separate cases.
 
-Current verification: 3 December 2026, Unreal Engine 5.8 on Windows. The Win64 Development Editor target builds. The closure run selects the full Dnd5e prefix with explicitly supplied Bestiary, SRD Bestiary, and local artwork roots. Test counts depend on the enabled supplied-data arguments; the standard synthetic suite requires no external dataset. **All 962 selected cases passed, including 58 Bestiary cases.** The host-only log is `Saved/Logs/BestiaryWorkstreamClosed.log`.
+Current verification: 3 December 2026, Unreal Engine 5.8 on Windows. The Win64 Development Editor target builds. **All 1,008 selected cases passed**, including 58 Bestiary cases and 18 shared-rule cases, with explicit Bestiary, SRD Bestiary, local artwork, and rule-definition roots. Test counts depend on the enabled supplied-data arguments; the standard synthetic suite requires no external dataset. The host-only log is `Saved/Logs/SharedRuleDefinitionsFinal.log`.
 
-The fixed model manifest covers 106 structs and 509 fields; the native tag manifest contains 188 identities. Creature models and loader/browser behaviors also have dedicated Bestiary tests. Schema/default/copy/serialization, Blueprint access and reflected invocation, extraction reset/copy behavior, and domain behavior are checked separately. Do not interpret a storage contract as proof of full D&D rule semantics. Older batch counts later in this document describe historical verification runs.
+The fixed model manifest covers 115 structs and 547 fields; the native tag manifest contains 190 identities. Creature models and loader/browser behaviors also have dedicated Bestiary tests. Schema/default/copy/serialization, Blueprint access and reflected invocation, extraction reset/copy behavior, and domain behavior are checked separately. Do not interpret a storage contract as proof of full D&D rule semantics. Older batch counts later in this document describe historical verification runs.
 
 ## Coverage
 
@@ -83,7 +83,7 @@ The fixed model and tag manifests are compiled test expectations, reviewed again
 
 Storage probes deliberately populate every reflected field, including FName diagnostic codes using controlled test identifiers and inactive optional fields, to detect dropped data. They are serialization probes, not validated D&D definitions. The separately authored synthetic spell exercises contextual composition. Neither probe pretends that an extraction helper validates a rule: correctly typed default payloads remain extractable under the documented contract.
 
-The extraction tests load development-only child tags from temporary INI sources under the host Saved/Automation directory, then delete the generated files. Editor modules cannot declare native gameplay tags, so these fixtures are not native declarations or persistent project-config edits. Their in-memory dictionary nodes may remain until the editor worker exits/restarts. They prove that hierarchical descendants cannot bypass exact discriminator matching. The 188 documented exported native identities belong to the runtime module.
+The extraction tests load development-only child tags from temporary INI sources under the host Saved/Automation directory, then delete the generated files. Editor modules cannot declare native gameplay tags, so these fixtures are not native declarations or persistent project-config edits. Their in-memory dictionary nodes may remain until the editor worker exits/restarts. They prove that hierarchical descendants cannot bypass exact discriminator matching. The 190 documented exported native identities belong to the runtime module.
 
 ## Running the suite
 
@@ -136,7 +136,7 @@ All test sources live under Source/Dnd5eEditor/Private/Tests and are guarded by 
 | Dnd5eScaledRollTests.cpp | Scaling parser matrix, extractor/display/failure behavior, and opt-in raw-source versus typed-output audit |
 | Dnd5eModelTests.cpp | Parameterized model/default/Blueprint-reflection cases, copies/serialization, and 17 enum contracts |
 | Dnd5eExtractionTests.cpp | Parameterized extraction failure matrix, inner dice values, transient child-tag fixture loading, and reflected Blueprint function signatures |
-| Dnd5eNativeTagContracts.inl | Frozen expected symbol/string pairs for all 188 exported native identities |
+| Dnd5eNativeTagContracts.inl | Frozen expected symbol/string pairs for all 190 exported native identities |
 | Dnd5eTagTests.cpp | Native registration, uniqueness, hierarchy/role checks, and configured legacy text-import redirects |
 | Dnd5eJsonContractTests.cpp | Cross-module JSON request/result storage tests, diagnostic codes/locations, and value replacement |
 | Dnd5eJsonSpellReaderTests.cpp | Synthetic reader scenarios, rejected-field matrix, recursive Content/inline conversion, new scaling values, percentile/sentinel bounds, input/conversion budgets, and optional explicit-file/directory audits |
@@ -437,3 +437,11 @@ Enable these local checks alongside the full Dnd5e prefix with:
 The audit writes `Saved/Automation/BestiaryAudit/content-fallbacks.tsv` under the host project. Keep datasets, media, and reports outside the plugin repository. The Bestiary widget case uses the supplied artwork root to check real local decoding, token/page separation, titles/credits, background hints, and selection clearing. Without the root, portable synthetic checks still run.
 
 `Dnd5e.Bestiary.Presentation.SharedHints` checks small caps with nested emphasis and escaping, unchanged plain casing, decimal/Roman/unmarked/hanging lists, large start values without overflow, table cells/ranges/footnotes, and explicit shortening for oversized tables. Existing stat-card/widget cases check six-score layout, footer ordering, authored emphasis, reprints, lore quotes/tables, source records, and stale-selection cleanup. Shared item previews now assert visible table cells instead of a placeholder. Pronunciation references are readable; playback is not implemented.
+
+## Shared rule definitions
+
+The shared rule batch covers primary conditions, diseases, statuses, actions, skills, senses, languages, and language scripts, plus exact supplementary joins. `Dnd5e.Rules` exercises category-specific details, membership presence, textual and numeric timings, source-qualified reprints, cross-category reprint objects, source omissions, copy isolation and reset, atomic replacement, malformed input, font path safety, duplicate selection, local loading, reflected Blueprint retrieval, and reference resolution from actual spell/item/creature reader output.
+
+The local compatibility check takes `-Dnd5eRulesRoot="<absolute-local-data-directory>"`. It explicitly selects the five primary files and two supplementary files and checks 363 imported records (30 conditions, 29 diseases, 5 statuses, 48 actions, 36 skills, 8 senses, 201 languages, 6 scripts), 39 attached supplements, no unmatched supplements, and absence of opaque Content/unmodeled primary fields in the inspected snapshot. References to unread categories or omitted publications remain unresolved data; this is independent of typed Content coverage.
+
+Model contracts include the common envelope, category details, timing alternatives, JSON result, and subclass-feature selector. Inline tests additionally cover class and subclass-feature grammar and explicit-source rule IDs. The source memberships and activation parser are now shared by spells and rule definitions. Identity normalization is shared with item identity helpers. The domain-independent Content validator is exercised by rule catalogs.

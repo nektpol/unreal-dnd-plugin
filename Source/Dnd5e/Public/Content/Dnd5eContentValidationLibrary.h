@@ -30,5 +30,7 @@ class DND5E_API UDnd5eContentValidationLibrary : public UBlueprintFunctionLibrar
 	GENERATED_BODY()
 public:
 	UFUNCTION(BlueprintCallable, Category="Dnd5e|Validation")
+	static FDnd5eContentValidationResult ValidateContent(const FDnd5eRecordId& Owner, const TArray<FDnd5eContentBlock>& Blocks);
+	UFUNCTION(BlueprintCallable, Category="Dnd5e|Validation")
 	static FDnd5eContentValidationResult ValidateSpellContent(const FDnd5eSpell& Spell);
 };

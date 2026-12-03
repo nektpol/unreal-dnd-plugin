@@ -72,6 +72,13 @@ namespace
 			const auto* Deity = Value.Qualifier.GetPtr<FDnd5eDeitySelector>();
 			return Deity && Identity(Deity->Pantheon);
 		}
+		if (Value.Category == Dnd5e::Category::SubclassFeature)
+		{
+			const auto* Subclass = Value.Qualifier.GetPtr<FDnd5eSubclassFeatureSelector>();
+			if (!Subclass || !Identity(Subclass->SubclassShortName) || (Subclass->bHasSubclassSource && !Identity(Subclass->SubclassSourceId))) { return false; }
+			const auto& Feature = Subclass->ClassFeature;
+			return Identity(Feature.ClassName) && (!Feature.bHasClassSource || Identity(Feature.ClassSourceId)) && Feature.Level >= 1 && Feature.Level <= 20;
+		}
 		if (Value.Category != Dnd5e::Category::ClassFeature) { return !Value.Qualifier.IsValid(); }
 		const auto* Feature = Value.Qualifier.GetPtr<FDnd5eClassFeatureSelector>();
 		return Feature && Identity(Feature->ClassName) && (!Feature->bHasClassSource || Identity(Feature->ClassSourceId)) && Feature->Level >= 1 && Feature->Level <= 20;
@@ -311,4 +318,19 @@ FDnd5eContentValidationResult UDnd5eContentValidationLibrary::ValidateSpellConte
 		Result.Issues.Add(MoveTemp(Issue));
 	}
 	return Result;
+}
+
+FDnd5eContentValidationResult UDnd5eContentValidationLibrary::ValidateContent(const FDnd5eRecordId& Owner, const TArray<FDnd5eContentBlock>& Blocks)
+{
+ FDnd5eContentValidationResult Result; FValidationState State{Result, Owner};
+ if (!VisitBlocks(Blocks, TEXT("/Content"), State)) { return Result; }
+ Result.bValid = true;
+ if (State.Opaque > 0)
+ {
+  auto& Issue = Result.Issues.AddDefaulted_GetRef(); Issue.OwnerRecordId = Owner;
+  Issue.Diagnostic.Severity = EDnd5eDiagnosticSeverity::Warning;
+  Issue.Diagnostic.Code = TEXT("Dnd5e.Content.Validation.OpaqueFallback");
+  Issue.Diagnostic.Message = TEXT("Content includes preserved opaque leaves.");
+ }
+ return Result;
 }

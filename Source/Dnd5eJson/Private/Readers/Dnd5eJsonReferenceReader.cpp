@@ -4,6 +4,7 @@
 #include "Readers/Dnd5eJsonReaderInternal.h"
 #include "Dnd5eTags.h"
 #include "Items/Dnd5eItemIdentity.h"
+#include "Rules/Dnd5eRuleDefinition.h"
 
 namespace Dnd5eJsonReader
 {
@@ -32,6 +33,8 @@ namespace Dnd5eJsonReader
 			if (Tag.Equals(TEXT("race"), ESearchCase::CaseSensitive)) { return Dnd5e::Category::Species; }
 			if (Tag.Equals(TEXT("feat"), ESearchCase::CaseSensitive)) { return Dnd5e::Category::Feat; }
 			if (Tag.Equals(TEXT("background"), ESearchCase::CaseSensitive)) { return Dnd5e::Category::Background; }
+			if (Tag.Equals(TEXT("class"), ESearchCase::CaseSensitive)) { return Dnd5e::Category::Class; }
+			if (Tag.Equals(TEXT("subclassFeature"), ESearchCase::CaseSensitive)) { return Dnd5e::Category::SubclassFeature; }
 			if (Tag.Equals(TEXT("classFeature"), ESearchCase::CaseSensitive)) { return Dnd5e::Category::ClassFeature; }
 			if (Tag.Equals(TEXT("itemEntry"), ESearchCase::CaseSensitive)) { return Dnd5e::Category::ItemEntry; }
 			return {};
@@ -45,11 +48,30 @@ namespace Dnd5eJsonReader
 		Selector = {}; Display.Reset();
 		FDnd5eRecordSelector Candidate; Candidate.Category = ReferenceCategory(Tag);
 		const bool Feature = Candidate.Category == Dnd5e::Category::ClassFeature;
+		const bool SubclassFeature = Candidate.Category == Dnd5e::Category::SubclassFeature;
 		const bool Deity = Candidate.Category == Dnd5e::Category::Deity;
-		if (!Candidate.Category.IsValid() || Parts.IsEmpty() || Parts.Num() > (Feature ? 6 : Deity ? 4 : 3) || (Feature && Parts.Num() < 4)) { return false; }
+		if (!Candidate.Category.IsValid() || Parts.IsEmpty() || Parts.Num() > (SubclassFeature ? 8 : Feature ? 6 : Deity ? 4 : 3) || (Feature && Parts.Num() < 4) || (SubclassFeature && Parts.Num() < 6)) { return false; }
 		Candidate.Name = Parts[0].TrimStartAndEnd();
 		if (!IsValidIdentityText(Candidate.Name) || Candidate.Name.Contains(TEXT("{")) || Candidate.Name.Contains(TEXT("}"))) { return false; }
-		if (Feature)
+		if (SubclassFeature)
+		{
+			FDnd5eSubclassFeatureSelector Qualifier;
+			Qualifier.ClassFeature.ClassName = Parts[1].TrimStartAndEnd();
+			Qualifier.ClassFeature.ClassSourceId = Parts[2].TrimStartAndEnd();
+			Qualifier.ClassFeature.bHasClassSource = !Qualifier.ClassFeature.ClassSourceId.IsEmpty();
+			Qualifier.SubclassShortName = Parts[3].TrimStartAndEnd();
+			Qualifier.SubclassSourceId = Parts[4].TrimStartAndEnd();
+			Qualifier.bHasSubclassSource = !Qualifier.SubclassSourceId.IsEmpty();
+			if (!IsValidIdentityText(Qualifier.ClassFeature.ClassName) || !IsValidIdentityText(Qualifier.SubclassShortName) ||
+				(Qualifier.ClassFeature.bHasClassSource && !IsValidIdentityText(Qualifier.ClassFeature.ClassSourceId)) ||
+				(Qualifier.bHasSubclassSource && !IsValidIdentityText(Qualifier.SubclassSourceId)) ||
+				!TryParseBoundedIntegerToken(Parts[5].TrimStartAndEnd(), 1, 20, Qualifier.ClassFeature.Level)) { return false; }
+			for (int32 Index = 1; Index < 5; ++Index) { if (Parts[Index].Contains(TEXT("{")) || Parts[Index].Contains(TEXT("}"))) { return false; } }
+			Candidate.SourceId = Parts.Num() > 6 ? Parts[6].TrimStartAndEnd() : FString{};
+			Candidate.Qualifier = FInstancedStruct::Make<FDnd5eSubclassFeatureSelector>(MoveTemp(Qualifier));
+			Display = Parts.Num() > 7 && !Parts[7].IsEmpty() ? Parts[7] : Candidate.Name;
+		}
+		else if (Feature)
 		{
 			FDnd5eClassFeatureSelector Qualifier;
 			Qualifier.ClassName = Parts[1].TrimStartAndEnd(); Qualifier.ClassSourceId = Parts[2].TrimStartAndEnd();
@@ -98,6 +120,12 @@ namespace Dnd5eJsonReader
 		else if (Reference.TargetSelector.Category == Dnd5e::Category::ItemEntry && Reference.TargetSelector.bHasSource &&
 			Dnd5e::Items::TryMakeEntryTemplateId(State.Context.DatasetNamespace, Reference.TargetSelector.Name,
 			Reference.TargetSelector.SourceId, Reference.TargetRecordId))
+		{
+			Reference.bHasTargetRecordId = true;
+		}
+		else if (Reference.TargetSelector.bHasSource && Dnd5e::Rules::IsDefinitionCategory(Reference.TargetSelector.Category) &&
+			Dnd5e::Rules::TryMakeId(State.Context.DatasetNamespace, Reference.TargetSelector.Category, Reference.TargetSelector.Name,
+				Reference.TargetSelector.SourceId, Reference.TargetRecordId))
 		{
 			Reference.bHasTargetRecordId = true;
 		}

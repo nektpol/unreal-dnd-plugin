@@ -94,12 +94,14 @@ namespace Dnd5e
 		UE_DEFINE_GAMEPLAY_TAG(Cult, "Dnd5e.Category.Cult");
 		UE_DEFINE_GAMEPLAY_TAG(Deity, "Dnd5e.Category.Deity");
 		UE_DEFINE_GAMEPLAY_TAG(Language, "Dnd5e.Category.Language");
+		UE_DEFINE_GAMEPLAY_TAG(LanguageScript, "Dnd5e.Category.LanguageScript");
 		UE_DEFINE_GAMEPLAY_TAG(Object, "Dnd5e.Category.Object");
 		UE_DEFINE_GAMEPLAY_TAG(Deck, "Dnd5e.Category.Deck");
 		UE_DEFINE_GAMEPLAY_TAG(Disease, "Dnd5e.Category.Disease");
 		UE_DEFINE_GAMEPLAY_TAG(Table, "Dnd5e.Category.Table");
 		UE_DEFINE_GAMEPLAY_TAG_COMMENT(Rule, "Dnd5e.Category.Rule", "Rule selector domain");
 		UE_DEFINE_GAMEPLAY_TAG_COMMENT(ClassFeature, "Dnd5e.Category.ClassFeature", "Class-feature selector domain");
+		UE_DEFINE_GAMEPLAY_TAG_COMMENT(SubclassFeature, "Dnd5e.Category.SubclassFeature", "Subclass-feature selector domain");
 		UE_DEFINE_GAMEPLAY_TAG_COMMENT(ItemType, "Dnd5e.Category.ItemType", "Item type definition selector");
 		UE_DEFINE_GAMEPLAY_TAG_COMMENT(ItemProperty, "Dnd5e.Category.ItemProperty", "Item property definition selector");
 		UE_DEFINE_GAMEPLAY_TAG_COMMENT(ItemMastery, "Dnd5e.Category.ItemMastery", "Item mastery definition category");

@@ -528,10 +528,6 @@ namespace Dnd5eJsonReader
 		return Metadata;
 	}
 
-	bool ReadTextBlock(const FString& Text, const FString& Pointer, FDnd5eContentBlock& OutBlock, FReadState& State)
-	{
-		return ReadContent(MakeShared<FJsonValueString>(Text), Pointer, OutBlock, State);
-	}
 	bool ReadTextArray(const TSharedPtr<FJsonValue>& Value, const FString& Pointer, bool bRequireNonempty, TArray<FDnd5eContentBlock>& OutBlocks, FReadState& State)
 	{
 		const TArray<TSharedPtr<FJsonValue>>* Values = nullptr;
@@ -549,33 +545,8 @@ namespace Dnd5eJsonReader
 		for (int32 Index = 0; Index < Values->Num(); ++Index)
 		{
 			const FString EntryPointer = AppendPointer(Pointer, FString::FromInt(Index));
-			TSharedPtr<FJsonObject> Entry;
-			if (!RequireObject((*Values)[Index], EntryPointer, Entry, State)) { return false; }
-			if (!CheckAllowedKeys(*Entry, {TEXT("number"), TEXT("unit"), TEXT("condition"), TEXT("note")}, EntryPointer, State)) { return false; }
 			FDnd5eCastingTime Time;
-			FString Literal;
-			FString Unit;
-			if (!ReadRequiredString(*Entry, TEXT("unit"), EntryPointer, Unit, State)) { return false; }
-			if (!Unit.Equals(TEXT("special"), ESearchCase::CaseSensitive) || FindExactField(*Entry, TEXT("number")).IsValid())
-			{
-				if (!ReadRequiredInteger(*Entry, TEXT("number"), EntryPointer, 1, MAX_int32, Time.Quantity, Literal, State)) { return false; }
-			}
-			if (!ReadMappedTag(Unit, {
-				{TEXT("action"), Dnd5e::Activation::Time::Action}, {TEXT("bonus"), Dnd5e::Activation::Time::BonusAction}, {TEXT("reaction"), Dnd5e::Activation::Time::Reaction},
-				{TEXT("round"), Dnd5e::Activation::Time::Round}, {TEXT("minute"), Dnd5e::Activation::Time::Minute}, {TEXT("hour"), Dnd5e::Activation::Time::Hour}, {TEXT("special"), Dnd5e::Activation::Time::Special}
-			}, AppendPointer(EntryPointer, TEXT("unit")), Time.Unit, State)) { return false; }
-			for (const TCHAR* Field : {TEXT("condition"), TEXT("note")})
-			{
-				if (const TSharedPtr<FJsonValue> Value = FindExactField(*Entry, Field))
-				{
-					FString Text;
-					if (!ReadRequiredString(*Entry, Field, EntryPointer, Text, State)) { return false; }
-					FDnd5eContentBlock Block;
-					if (!ReadTextBlock(Text, AppendPointer(EntryPointer, Field), Block, State)) { return false; }
-					if (FCString::Strcmp(Field, TEXT("condition")) == 0) { Time.Condition.Add(MoveTemp(Block)); }
-					else { Time.Note.Add(MoveTemp(Block)); }
-				}
-			}
+			if (!ReadActivationTimeValue((*Values)[Index], EntryPointer, Time, State)) { return false; }
 			Times.Add(MoveTemp(Time));
 		}
 		Candidate.CastingTimes = MoveTemp(Times);
