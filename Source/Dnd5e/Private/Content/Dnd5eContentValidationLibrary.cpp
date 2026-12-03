@@ -3,6 +3,7 @@
 #include "Content/Dnd5eContentValidationLibrary.h"
 #include "Dnd5eTags.h"
 #include "Values/Dnd5eD20Roll.h"
+#include "Values/Dnd5eRechargeRoll.h"
 #include "Values/Dnd5eScaledRoll.h"
 #include "UObject/UnrealType.h"
 
@@ -66,6 +67,11 @@ namespace
 	bool Selector(const FDnd5eRecordSelector& Value)
 	{
 		if (!Value.Category.IsValid() || !Identity(Value.Name) || (Value.bHasSource && !Identity(Value.SourceId))) { return false; }
+		if (Value.Category == Dnd5e::Category::Deity && Value.Qualifier.IsValid())
+		{
+			const auto* Deity = Value.Qualifier.GetPtr<FDnd5eDeitySelector>();
+			return Deity && Identity(Deity->Pantheon);
+		}
 		if (Value.Category != Dnd5e::Category::ClassFeature) { return !Value.Qualifier.IsValid(); }
 		const auto* Feature = Value.Qualifier.GetPtr<FDnd5eClassFeatureSelector>();
 		return Feature && Identity(Feature->ClassName) && (!Feature->bHasClassSource || Identity(Feature->ClassSourceId)) && Feature->Level >= 1 && Feature->Level <= 20;
@@ -218,12 +224,19 @@ namespace
 		if (X.Kind == DifficultyClass)
 		{
 			const auto* V = X.Value.GetPtr<FDnd5eNumber>();
-			return V && V->Kind == EDnd5eNumberKind::Integer && V->Integer >= 0 ? FDnd5eNumber::StaticStruct() : nullptr;
+			return V && ((V->Kind == EDnd5eNumberKind::Integer && V->Integer >= 0) ||
+				(V->Kind == EDnd5eNumberKind::Literal && Identity(V->SourceLiteral))) ? FDnd5eNumber::StaticStruct() : nullptr;
 		}
-		if (X.Kind == AttackRoll || X.Kind == D20Roll)
+		if (X.Kind == AttackRoll || X.Kind == D20Roll || X.Kind == SkillCheck)
 		{
 			const auto* V = X.Value.GetPtr<FDnd5eD20Roll>();
-			return V && V->DieSides == 20 && Number(V->Modifier) ? FDnd5eD20Roll::StaticStruct() : nullptr;
+			return V && V->DieSides == 20 && Number(V->Modifier) && (X.Kind != SkillCheck || Identity(V->Skill)) ? FDnd5eD20Roll::StaticStruct() : nullptr;
+		}
+		if (X.Kind == RechargeRoll)
+		{
+			const auto* V = X.Value.GetPtr<FDnd5eRechargeRoll>();
+			return V && V->DieSides > 0 && V->Minimum >= 1 && V->Minimum <= V->Maximum &&
+				V->Maximum <= V->DieSides ? FDnd5eRechargeRoll::StaticStruct() : nullptr;
 		}
 		if (X.Kind == PercentChance) { return X.Value.GetScriptStruct() == FDnd5eChanceContentValue::StaticStruct() ? FDnd5eChanceContentValue::StaticStruct() : nullptr; }
 		if (X.Kind == ScaledDiceRoll || X.Kind == ScaledDamageRoll)

@@ -26,6 +26,28 @@ namespace Dnd5eBrowserText
 		}
 	}
 
+    FString FormatTableRoll(const FDnd5eTableRollRange& Range)
+    {
+        const auto FormatBound = [&Range](int32 Value)
+        {
+            const FString Raw = FString::FromInt(Value);
+            const bool bNegative = Value < 0;
+            const FString Digits = bNegative ? Raw.Mid(1) : Raw;
+            const int32 Pad = FMath::Max(0, FMath::Clamp(Range.PadToDigits, 0, 8) - Digits.Len());
+            return (bNegative ? FString(TEXT("-")) : FString()) + FString::ChrN(Pad, TCHAR('0')) + Digits;
+        };
+        if (Range.bMinimumUnbounded && Range.bMaximumUnbounded)
+        {
+            return LOCTEXT("AnyTableRoll", "Any").ToString();
+        }
+
+        const FString Minimum = FormatBound(Range.bHasDisplayMinimum ? Range.DisplayMinimum : Range.Minimum);
+        const FString Maximum = FormatBound(Range.bHasDisplayMaximum ? Range.DisplayMaximum : Range.Maximum);
+        if (Range.bMinimumUnbounded) { return FText::Format(LOCTEXT("TableRollAtMost", "Up to {0}"), FText::FromString(Maximum)).ToString(); }
+        if (Range.bMaximumUnbounded) { return Minimum + TEXT("+"); }
+        return Minimum == Maximum ? Minimum : Minimum + TEXT("\u2013") + Maximum;
+    }
+
 	FString FormatCurrency(EDnd5eCurrency Currency)
 	{
 		switch (Currency)
@@ -90,9 +112,17 @@ namespace Dnd5eBrowserText
 		{
 			bool bBold = false;
 			bool bItalic = false;
+			bool bSmallCaps = false;
 
-			const TCHAR* GetStyle() const
+			const TCHAR* GetStyle(bool bReduced = false) const
 			{
+				if (bReduced)
+				{
+					if (bBold && bItalic) { return TEXT("ContentSmallCapsBoldItalic"); }
+					if (bBold) { return TEXT("ContentSmallCapsBold"); }
+					if (bItalic) { return TEXT("ContentSmallCapsItalic"); }
+					return TEXT("ContentSmallCaps");
+				}
 				if (bBold && bItalic) { return TEXT("ContentBoldItalic"); }
 				if (bBold) { return TEXT("ContentBold"); }
 				if (bItalic) { return TEXT("ContentItalic"); }
@@ -116,6 +146,21 @@ namespace Dnd5eBrowserText
 				Plain += Part;
 				if (!Markup) { return; }
 
+				if (Emphasis.bSmallCaps)
+				{
+					for (int32 Start = 0; Start < Part.Len();)
+					{
+						if (Part[Start] == TEXT('\r') || Part[Start] == TEXT('\n')) { Markup->AppendChar(Part[Start++]); continue; }
+						const bool bReduced = FChar::IsLower(Part[Start]);
+						int32 End = Start + 1;
+						while (End < Part.Len() && Part[End] != TEXT('\r') && Part[End] != TEXT('\n') && FChar::IsLower(Part[End]) == bReduced) { ++End; }
+						const TCHAR* Style = Emphasis.GetStyle(bReduced);
+						const FString Run = EscapeRichText(Part.Mid(Start, End - Start).ToUpper());
+						*Markup += Style ? FString(TEXT("<")) + Style + TEXT(">") + Run + TEXT("</>") : Run;
+						Start = End;
+					}
+					return;
+				}
 				const TCHAR* Style = Emphasis.GetStyle();
 				if (!Style)
 				{
@@ -162,6 +207,7 @@ namespace Dnd5eBrowserText
 					FInlineEmphasis Nested = Emphasis;
 					Nested.bBold |= Formatted.Formatting.HasTagExact(Dnd5e::Content::Formatting::Bold);
 					Nested.bItalic |= Formatted.Formatting.HasTagExact(Dnd5e::Content::Formatting::Italic);
+					Nested.bSmallCaps |= Formatted.Formatting.HasTagExact(Dnd5e::Content::Formatting::SmallCaps);
 					AppendPreviewInlines(Formatted.Inlines, Writer, Depth + 1, Nested);
 				}
 				else if (UDnd5eContentLibrary::TryGetReference(Inline, Reference))
@@ -203,8 +249,28 @@ namespace Dnd5eBrowserText
 			}
 		}
 
+		FString FormatListMarker(EDnd5eListMarkerStyle Style, int64 Number)
+		{
+			if (Style == EDnd5eListMarkerStyle::None) { return {}; }
+			if (Style == EDnd5eListMarkerStyle::Decimal) { return FString::Printf(TEXT("%lld. "), Number); }
+			if (Style == EDnd5eListMarkerStyle::LowerRoman || Style == EDnd5eListMarkerStyle::UpperRoman)
+			{
+				// Use decimal outside the conventional Roman range; never expand unbounded values.
+				if (Number < 1 || Number > 3999) { return FString::Printf(TEXT("%lld. "), Number); }
+				const int32 Values[] = {1000, 900, 500, 400, 100, 90, 50, 40, 10, 9, 5, 4, 1};
+				const TCHAR* Digits[] = {TEXT("M"), TEXT("CM"), TEXT("D"), TEXT("CD"), TEXT("C"), TEXT("XC"), TEXT("L"), TEXT("XL"), TEXT("X"), TEXT("IX"), TEXT("V"), TEXT("IV"), TEXT("I")};
+				FString Roman;
+				for (int32 Index = 0; Index < UE_ARRAY_COUNT(Values); ++Index)
+				{
+					while (Number >= Values[Index]) { Roman += Digits[Index]; Number -= Values[Index]; }
+				}
+				return (Style == EDnd5eListMarkerStyle::LowerRoman ? Roman.ToLower() : Roman) + TEXT(". ");
+			}
+			return TEXT("\u2022 ");
+		}
+
 		void AppendPreviewBlocks(TConstArrayView<FDnd5eContentBlock> Blocks, FPreviewWriter& Writer,
-			int32 Depth, FInlineEmphasis Emphasis = {})
+			int32 Depth, FInlineEmphasis Emphasis = {}, bool bTrailingNewline = true)
 		{
 			if (Depth >= MaxPreviewDepth)
 			{
@@ -219,6 +285,7 @@ namespace Dnd5eBrowserText
 				FDnd5eListContent List;
 				FDnd5eInsetContent Inset;
 				FDnd5eQuoteContent Quote;
+				FDnd5eTableContent Table;
 				FDnd5eUnsupportedContent Unsupported;
 				if (UDnd5eContentLibrary::TryGetParagraph(Block, Paragraph)) { AppendPreviewInlines(Paragraph.Inlines, Writer, Depth + 1, Emphasis); }
 				else if (UDnd5eContentLibrary::TryGetSection(Block, Section))
@@ -231,15 +298,50 @@ namespace Dnd5eBrowserText
 				{
 					AppendPreviewInlines(List.Heading, Writer, Depth + 1, Emphasis);
 					if (!List.Heading.IsEmpty()) { Writer.Append({}, TEXT("\n")); }
+					int64 ItemNumber = List.StartIndex;
 					for (const auto& Entry : List.Items)
 					{
 						if (Writer.IsFull()) { break; }
-						Writer.Append({}, TEXT("\u2022 "));
-						AppendPreviewInlines(Entry.Label, Writer, Depth + 1, Emphasis);
+						Writer.Append({}, FormatListMarker(List.MarkerStyle, ItemNumber++));
+						FInlineEmphasis LabelEmphasis = Emphasis;
+						LabelEmphasis.bBold |= List.Presentation.HasTagExact(Dnd5e::Content::Presentation::HangingList);
+						AppendPreviewInlines(Entry.Label, Writer, Depth + 1, LabelEmphasis);
 						if (!Entry.Label.IsEmpty() && !Entry.Blocks.IsEmpty()) { Writer.Append({}, TEXT(" ")); }
 						AppendPreviewBlocks(Entry.Blocks, Writer, Depth + 1, Emphasis);
 						if (Entry.Blocks.IsEmpty()) { Writer.Append({}, TEXT("\n")); }
 					}
+				}
+				else if (UDnd5eContentLibrary::TryGetTable(Block, Table))
+				{
+					FInlineEmphasis Heading = Emphasis;
+					Heading.bBold = true;
+					AppendPreviewInlines(Table.Caption, Writer, Depth + 1, Heading);
+					if (!Table.Caption.IsEmpty()) { Writer.Append({}, TEXT("\n")); }
+					AppendPreviewBlocks(Table.Intro, Writer, Depth + 1, Emphasis);
+					int32 RemainingRows = 256;
+					bool bShortened = false;
+					const auto AppendRows = [&](const TArray<FDnd5eTableRowContent>& Rows, FInlineEmphasis CellEmphasis)
+					{
+						for (const auto& Row : Rows)
+						{
+							if (Writer.IsFull()) { return; }
+							if (RemainingRows-- <= 0) { bShortened = true; return; }
+							for (int32 Index = 0; Index < FMath::Min(Row.Cells.Num(), 32); ++Index)
+							{
+								if (Index) { Writer.Append({}, TEXT(" | ")); }
+								const auto& Cell = Row.Cells[Index];
+								if (!Cell.Blocks.IsEmpty()) { AppendPreviewBlocks(Cell.Blocks, Writer, Depth + 1, CellEmphasis, false); }
+								else if (Cell.bHasRollRange) { Writer.Append(CellEmphasis, FormatTableRoll(Cell.RollRange)); }
+							}
+							bShortened |= Row.Cells.Num() > 32;
+							Writer.Append({}, TEXT("\n"));
+						}
+					};
+					AppendRows(Table.HeaderRows, Heading);
+					AppendRows(Table.Rows, Emphasis);
+					if (bShortened) { Writer.Append({}, TEXT("[Table preview shortened. See typed details.]\n")); }
+					AppendPreviewBlocks(Table.Footnotes, Writer, Depth + 1, Emphasis);
+					AppendPreviewBlocks(Table.Outro, Writer, Depth + 1, Emphasis);
 				}
 				else if (UDnd5eContentLibrary::TryGetInset(Block, Inset))
 				{
@@ -258,7 +360,7 @@ namespace Dnd5eBrowserText
 					Writer.Append({}, Unsupported.DisplayText);
 				}
 				else { Writer.Append({}, LOCTEXT("BlockFallback", "[See typed details for this block]").ToString()); }
-				Writer.Append({}, TEXT("\n"));
+				if (bTrailingNewline || &Block != &Blocks.Last()) { Writer.Append({}, TEXT("\n")); }
 			}
 		}
 	}

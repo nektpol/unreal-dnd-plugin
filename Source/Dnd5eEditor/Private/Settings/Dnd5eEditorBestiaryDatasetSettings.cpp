@@ -11,5 +11,6 @@ FDnd5eJsonCreatureCatalogLoadRequest UDnd5eEditorBestiaryDatasetSettings::MakeLo
 	Request.TemplateFile = Dnd5eEditorDatasetPaths::ToDatasetRelativePath(TemplateFile.FilePath, DatasetRoot.Path);
 	Request.LoreFile = Dnd5eEditorDatasetPaths::ToDatasetRelativePath(LoreFile.FilePath, DatasetRoot.Path);
 	Request.bUseLoreIndex = bUseLoreIndex;
+	Request.bIncludeVersions = bIncludeVersions;
 	return Request;
 }

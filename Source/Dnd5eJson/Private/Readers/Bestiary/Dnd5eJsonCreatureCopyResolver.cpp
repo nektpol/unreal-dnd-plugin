@@ -182,11 +182,47 @@ namespace
 		return true;
 	}
 
+	bool ApplyCreatureArrayRenames(FJsonObject& Merged, const FString& Field, const FJsonObject& Operation,
+		const FString& Pointer, FReadState& State)
+	{
+		const TArray<TSharedPtr<FJsonValue>>* Original = nullptr;
+		if (!CheckAllowedKeys(Operation, {TEXT("mode"), TEXT("renames")}, Pointer, State) ||
+			!RequireArray(FindExactField(Merged, *Field), AppendPointer(Pointer, Field), Original, State)) { return false; }
+		const auto Renames = FindExactField(Operation, TEXT("renames"));
+		if (!Renames) { return Fail(State, Codes::MissingRequiredField, AppendPointer(Pointer, TEXT("renames")), TEXT("Expected rename selectors.")); }
+		const TArray<TSharedPtr<FJsonValue>> Changes = Renames->Type == EJson::Array ? Renames->AsArray() :
+			TArray<TSharedPtr<FJsonValue>>{Renames};
+		TArray<TSharedPtr<FJsonValue>> Entries = *Original;
+		for (int32 Index = 0; Index < Changes.Num(); ++Index)
+		{
+			const FString Path = AppendPointer(AppendPointer(Pointer, TEXT("renames")), FString::FromInt(Index));
+			TSharedPtr<FJsonObject> Rename;
+			FString Name;
+			FString Replacement;
+			if (!RequireObject(Changes[Index], Path, Rename, State) ||
+				!ReadRequiredString(*Rename, TEXT("rename"), Path, Name, State) ||
+				!ReadRequiredString(*Rename, TEXT("with"), Path, Replacement, State)) { return false; }
+			const int32 Match = FindCreatureArrayEntry(Entries, Name);
+			if (Match == INDEX_NONE || Entries[Match]->Type != EJson::Object)
+			{
+				return Fail(State, Codes::UnresolvedReference, Path, TEXT("Creature entry to rename was not found."));
+			}
+			const auto Edited = MakeShared<FJsonObject>();
+			Edited->Values = Entries[Match]->AsObject()->Values;
+			Edited->SetStringField(TEXT("name"), Replacement);
+			Entries[Match] = MakeShared<FJsonValueObject>(Edited);
+		}
+		Merged.SetArrayField(Field, MoveTemp(Entries));
+		return true;
+	}
+
 	bool ApplyCreatureArrayOperation(FJsonObject& Merged, const FString& Field,
 		const FJsonObject& Operation, const FString& Pointer, const FString& ModPointer, FReadState& State)
 	{
 		FString Mode;
 		if (!ReadRequiredString(Operation, TEXT("mode"), Pointer, Mode, State)) { return false; }
+
+		if (Mode == TEXT("renameArr")) { return ApplyCreatureArrayRenames(Merged, Field, Operation, Pointer, State); }
 
 		const bool bPrepend = Mode.Equals(TEXT("prependArr"), ESearchCase::CaseSensitive);
 		const bool bAppend = Mode.Equals(TEXT("appendArr"), ESearchCase::CaseSensitive);
@@ -1054,7 +1090,7 @@ namespace
 	bool ApplyCreatureAddSpells(FJsonObject& Merged, const FJsonObject& Operation,
 		const FString& Pointer, const FString& ModPointer, FReadState& State)
 	{
-		if (!CheckAllowedKeys(Operation, {TEXT("mode"), TEXT("will"), TEXT("daily"), TEXT("spells")}, Pointer, State))
+		if (!CheckAllowedKeys(Operation, {TEXT("mode"), TEXT("will"), TEXT("daily"), TEXT("spells"), TEXT("rest"), TEXT("restLong"), TEXT("weekly"), TEXT("monthly"), TEXT("yearly"), TEXT("recharge"), TEXT("charges"), TEXT("legendary")}, Pointer, State))
 		{
 			return false;
 		}
@@ -1086,11 +1122,11 @@ namespace
 			}
 		}
 
-		for (const TCHAR* Group : {TEXT("daily"), TEXT("spells")})
+		for (const TCHAR* Group : {TEXT("daily"), TEXT("spells"), TEXT("rest"), TEXT("restLong"), TEXT("weekly"), TEXT("monthly"), TEXT("yearly"), TEXT("recharge"), TEXT("charges"), TEXT("legendary")})
 		{
 			const auto GroupValue = FindExactField(Operation, Group);
 			if (!GroupValue.IsValid()) { continue; }
-			const bool bDaily = FCString::Strcmp(Group, TEXT("daily")) == 0;
+			const bool bDaily = FCString::Strcmp(Group, TEXT("spells")) != 0;
 			const FString GroupPointer = AppendPointer(Pointer, Group);
 			TSharedPtr<FJsonObject> Additions;
 			if (!RequireObject(GroupValue, GroupPointer, Additions, State)) { return false; }
@@ -1617,7 +1653,12 @@ namespace
 		const bool bRoot = Field.Equals(TEXT("_"), ESearchCase::CaseSensitive);
 		const bool bEntryArray = Field.Equals(TEXT("trait"), ESearchCase::CaseSensitive) ||
 			Field.Equals(TEXT("action"), ESearchCase::CaseSensitive) ||
-			Field.Equals(TEXT("bonus"), ESearchCase::CaseSensitive);
+			Field.Equals(TEXT("bonus"), ESearchCase::CaseSensitive) ||
+			Field.Equals(TEXT("reaction"), ESearchCase::CaseSensitive) ||
+			Field.Equals(TEXT("legendary"), ESearchCase::CaseSensitive) ||
+			Field.Equals(TEXT("mythic"), ESearchCase::CaseSensitive) ||
+			Field.Equals(TEXT("spellcasting"), ESearchCase::CaseSensitive) ||
+			Field.Equals(TEXT("variant"), ESearchCase::CaseSensitive);
 		const bool bDefenseArray = Field.Equals(TEXT("resist"), ESearchCase::CaseSensitive) ||
 			Field.Equals(TEXT("immune"), ESearchCase::CaseSensitive) ||
 			Field.Equals(TEXT("conditionImmune"), ESearchCase::CaseSensitive) ||

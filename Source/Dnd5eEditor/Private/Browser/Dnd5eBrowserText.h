@@ -7,6 +7,7 @@ struct FDnd5eContentBlock;
 struct FDnd5eInlineContent;
 struct FDnd5eDistance;
 struct FDnd5eNumber;
+struct FDnd5eTableRollRange;
 struct FDnd5eRecordHeader;
 enum class EDnd5eCurrency : uint8;
 
@@ -15,6 +16,7 @@ namespace Dnd5eBrowserText
 	inline constexpr int32 MaxPreviewChars = 32768;
 
 	FString FormatNumber(const FDnd5eNumber& Number);
+	FString FormatTableRoll(const FDnd5eTableRollRange& Range);
 	FString FormatCurrency(EDnd5eCurrency Currency);
 	FString FormatDistance(const FDnd5eDistance& Distance);
 	FText FormatSource(const FDnd5eRecordHeader& Header);

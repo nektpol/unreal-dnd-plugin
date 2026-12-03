@@ -16,6 +16,7 @@ The implemented Content and supporting value types are a normalized model, not t
   - [Item definition selector](#item-definition-selector)
   - [FDnd5eRecordSelector](#fdnd5erecordselector)
   - [FDnd5eClassFeatureSelector](#fdnd5eclassfeatureselector)
+  - [FDnd5eDeitySelector](#fdnd5edeityselector)
   - [FDnd5eSourceMembership](#fdnd5esourcemembership)
   - [FDnd5eSourceEditionAssignment](#fdnd5esourceeditionassignment)
   - [FDnd5eDocumentLinkContent](#fdnd5edocumentlinkcontent)
@@ -39,6 +40,7 @@ The implemented Content and supporting value types are a normalized model, not t
     - [Armor-class definition](#armor-class-definition)
     - [Dice expression](#dice-expression)
     - [D20 roll](#d20-roll)
+    - [Recharge roll](#recharge-roll)
     - [Scaled roll](#scaled-roll)
     - [Numeric value](#numeric-value)
     - [Media reference](#media-reference)
@@ -299,6 +301,20 @@ Implemented: exported, Blueprint-visible `FDnd5eD20Roll` is declared in [Dnd5eD2
 | RollName | `FString`, empty | Optional source-provided roll label |
 
 The annotation kind distinguishes AttackRoll from D20Roll. The current adapter accepts checked int32 literal modifiers; formula/contextual modifiers remain explicit fallbacks. Signed literals such as `+4` and `-0` are retained without claiming they were JSON numeric tokens. Storage extraction does not roll dice or validate every manually authored field.
+
+Skill-check annotations use the D20 roll's optional `FString Skill`, defaulting to empty for ordinary d20 and attack rolls. It stores the skill independently of the numeric or literal modifier, roll name, and display.
+
+### Recharge roll
+
+`FDnd5eRechargeRoll` is declared in `Values/Dnd5eRechargeRoll.h`. It describes a die and an inclusive success interval. The annotation role is `Content::Annotation::RechargeRoll`.
+
+| Field | C++ type and default | Meaning |
+| --- | --- | --- |
+| DieSides | `int32`, 6 | Number of die faces. |
+| Minimum | `int32`, 6 | Smallest successful result. |
+| Maximum | `int32`, 6 | Largest successful result. |
+
+Validation requires positive die sides and bounds from one through DieSides in ascending order. The 5etools adapter uses 1d6, defaults an omitted threshold to six, and stores the complete source token and display separately. The minimal source flag changes the display parentheses.
 
 ### Scaled roll
 
@@ -991,7 +1007,7 @@ Decision: represent a formatted span with `FDnd5eFormattedContent`.
 
 Store this payload in an inline wrapper whose kind identifies formatted content. The wrapper kind identifies the payload category; the Formatting tags describe presentation of its children. Children can contain literal text, nested formatting, record references, or other supported inline content.
 
-The plugin preserves formatting information; a consuming UI determines its visual rendering. Do not flatten formatted spans into strings or discard embedded reference semantics. The implemented wrapper kind is `Dnd5e.Content.Inline.Formatted`; native formatting tags include `Dnd5e.Content.Formatting.Bold`, `Dnd5e.Content.Formatting.Italic`, and `Dnd5e.Content.Formatting.Note`. Notes carry Note and Italic together. `TryGetFormatted` follows the typed extraction contract. Source tokens are retained; the separate [Content validator](content-validation.md) checks nested wrapper/value consistency without executing content.
+The plugin preserves formatting information; a consuming UI determines its visual rendering. Do not flatten formatted spans into strings or discard embedded reference semantics. The implemented wrapper kind is `Dnd5e.Content.Inline.Formatted`; native formatting tags include `Dnd5e.Content.Formatting.Bold`, `Dnd5e.Content.Formatting.Italic`, and `Dnd5e.Content.Formatting.Note`, and `Dnd5e.Content.Formatting.SmallCaps`. Source notes carry Note and Italic together; footnotes preserve visible text and note content. `TryGetFormatted` follows the typed extraction contract. Source tokens are retained; the separate [Content validator](content-validation.md) checks nested wrapper/value consistency without executing content.
 
 #### Annotation content
 
@@ -1009,14 +1025,15 @@ The implemented enclosing kind is `Dnd5e::Content::Inline::Annotation`, backed b
 
 The two tags describe different levels: the inline kind chooses the content payload, while the annotation kind describes the meaning of its value. Additional annotation families can introduce their own typed values later. Do not encode their fields in JSON strings as a replacement for a future supported type. Unmodeled constructs use the implemented unsupported-content policy rather than pretending to be a supported DiceRoll annotation.
 
-The implemented reader maps `@dice` to DiceRoll and `@damage` to DamageRoll. It stores the first argument as FDnd5eDiceExpression.Expression with Syntax=`5etools`, retains the complete token, and reads the explicit nonempty display argument or the expression into Display. Formula grammar validation and evaluation are not implemented; storing the typed unevaluated expression fulfills its reference-data role. Additional arguments remain in SourceAnnotation until their normalized contracts exist. Literal `@dc`, `@hit`, `@d20`, and `@chance` are typed by the additional-annotation reader. DC carries FDnd5eNumber; attack/generic d20 roles carry FDnd5eD20Roll; percentage/outcomes carry FDnd5eChanceContentValue. `@autodice`, contextual `@dcYourSpellSave`, recharge, ability/check annotations, and legacy dice objects remain outside the implemented annotation subset. Scaled dice/damage now carry FDnd5eScaledRoll. Each needs an appropriate contract and verified mapping; the reader preserves unmodeled tokens as Unsupported with warnings. Never infer a damage type from the DamageRoll kind alone.
+The implemented reader maps `@dice` to DiceRoll and `@damage` to DamageRoll. It stores the first argument as FDnd5eDiceExpression.Expression with Syntax=`5etools`, retains the complete token, and reads the explicit nonempty display argument or the expression into Display. Formula grammar validation and evaluation are not implemented; storing the typed unevaluated expression fulfills its reference-data role. Additional arguments remain in SourceAnnotation until their normalized contracts exist. Literal `@dc`, `@hit`, `@d20`, and `@chance` are typed by the additional-annotation reader. DC carries FDnd5eNumber; attack/generic d20 roles carry FDnd5eD20Roll; percentage/outcomes carry FDnd5eChanceContentValue. Recharge rolls carry `FDnd5eRechargeRoll`, with die sides and inclusive success bounds. Skill checks reuse `FDnd5eD20Roll` with a separate `Skill` name and modifier. Caster-dependent DCs and attack modifiers use literal `FDnd5eNumber` values. Recognized ability-dependent source placeholders retain their literal expression and readable formula. `@autodice`, additional ability/saving-throw/initiative inline roles, and legacy dice objects remain outside the implemented annotation subset. Scaled dice/damage now carry FDnd5eScaledRoll. Each needs an appropriate contract and verified mapping; the reader preserves unmodeled tokens as Unsupported with warnings. Never infer a damage type from the DamageRoll kind alone.
 
 The implemented APIs on `UDnd5eContentLibrary` are:
 
 - `TryGetAnnotation(const FDnd5eInlineContent& InlineContent, FDnd5eAnnotationContent& Annotation)`: check the enclosing Annotation kind and exact payload type, copy out on success, otherwise reset and return false.
 - `TryGetAnnotationDiceExpression(const FDnd5eAnnotationContent& Annotation, FDnd5eDiceExpression& Expression)`: accept exactly the DiceRoll or DamageRoll semantic kind and an exact FDnd5eDiceExpression Value, copy out on success, otherwise reset and return false.
 - `TryGetAnnotationDifficultyClass`: DifficultyClass kind and exact FDnd5eNumber value.
-- `TryGetAnnotationD20Roll`: AttackRoll or D20Roll kind and exact FDnd5eD20Roll value.
+- `TryGetAnnotationD20Roll`: AttackRoll, D20Roll, or SkillCheck kind and exact FDnd5eD20Roll value. Skill checks retain the skill independently of the display label.
+- `TryGetAnnotationRechargeRoll`: RechargeRoll kind and exact FDnd5eRechargeRoll value, with the same copy/reset contract. The default roll is 1d6 and succeeds on 6.
 - `TryGetAnnotationScaledRoll`: ScaledDiceRoll or ScaledDamageRoll kind and exact FDnd5eScaledRoll value.
 - `TryGetAnnotationPercentChance`: PercentChance kind and exact FDnd5eChanceContentValue value. These helpers copy out or completely reset on failure, including DieSides=20 and Percent=-1 defaults.
 
@@ -1210,6 +1227,19 @@ These shared types are exported Blueprint-visible values. Their storage/default/
 | bHasSource | `bool`, false | Whether an explicit publication is present |
 | SourceId | `FString`, empty | Explicit publication, active only when its presence flag is true |
 | Qualifier | `FInstancedStruct`, empty | Domain-specific typed selector value; empty for generic selectors |
+
+Deity selectors can carry `FDnd5eDeitySelector` as their qualifier. Its `Pantheon` stores an explicitly authored pantheon independently of source and display text. A missing pantheon remains unspecified. Additional reference categories include Disease, Table, Cult, Deity, Language, Object, and Deck. Category and selector storage describe the requested record and retain source evidence.
+
+
+### FDnd5eDeitySelector
+
+This optional `FDnd5eRecordSelector.Qualifier` payload stores an explicitly authored pantheon.
+
+| Field | C++ type and default | Meaning |
+| --- | --- | --- |
+| Pantheon | `FString`, empty | Pantheon identity supplied by the source reference. |
+
+The reader assigns this qualifier only when the pantheon is supplied. The publication remains in the selector's SourceId and the display remains in the reference payload.
 
 ### FDnd5eClassFeatureSelector
 

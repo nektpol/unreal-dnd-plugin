@@ -16,4 +16,6 @@ struct DND5E_API FDnd5eD20Roll
 	FDnd5eNumber Modifier;
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Dnd5e|Roll")
 	FString RollName;
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Dnd5e|Roll")
+	FString Skill;
 };

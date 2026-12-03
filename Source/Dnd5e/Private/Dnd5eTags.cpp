@@ -39,6 +39,8 @@ namespace Dnd5e
 		UE_DEFINE_GAMEPLAY_TAG_COMMENT(DifficultyClass, "Dnd5e.Content.Annotation.DifficultyClass", "Annotation content containing a difficulty class roll expression");
 		UE_DEFINE_GAMEPLAY_TAG_COMMENT(AttackRoll, "Dnd5e.Content.Annotation.AttackRoll", "Annotation content containing an attack roll expression");
 		UE_DEFINE_GAMEPLAY_TAG_COMMENT(D20Roll, "Dnd5e.Content.Annotation.D20Roll", "Annotation content containing a d20 roll expression");
+		UE_DEFINE_GAMEPLAY_TAG(SkillCheck, "Dnd5e.Content.Annotation.SkillCheck");
+		UE_DEFINE_GAMEPLAY_TAG(RechargeRoll, "Dnd5e.Content.Annotation.RechargeRoll");
 		UE_DEFINE_GAMEPLAY_TAG_COMMENT(PercentChance, "Dnd5e.Content.Annotation.PercentChance", "Annotation content containing a percent chance roll expression");
 		UE_DEFINE_GAMEPLAY_TAG_COMMENT(ScaledDiceRoll, "Dnd5e.Content.Annotation.ScaledDiceRoll", "Annotation content containing a scaled dice roll expression");
 		UE_DEFINE_GAMEPLAY_TAG_COMMENT(ScaledDamageRoll, "Dnd5e.Content.Annotation.ScaledDamageRoll", "Annotation content containing a scaled damage roll expression");
@@ -50,6 +52,7 @@ namespace Dnd5e
 		UE_DEFINE_GAMEPLAY_TAG_COMMENT(Bold, "Dnd5e.Content.Formatting.Bold", "Tag for bold formatting");
 		UE_DEFINE_GAMEPLAY_TAG_COMMENT(Italic, "Dnd5e.Content.Formatting.Italic", "Tag for italic formatting");
 		UE_DEFINE_GAMEPLAY_TAG_COMMENT(Note, "Dnd5e.Content.Formatting.Note", "Note presentation, distinct from ordinary italic text");
+		UE_DEFINE_GAMEPLAY_TAG(SmallCaps, "Dnd5e.Content.Formatting.SmallCaps");
 	}
 
 	namespace Content::Presentation
@@ -88,6 +91,13 @@ namespace Dnd5e
 		UE_DEFINE_GAMEPLAY_TAG_COMMENT(Skill, "Dnd5e.Category.Skill", "Skill selector domain");
 		UE_DEFINE_GAMEPLAY_TAG_COMMENT(Sense, "Dnd5e.Category.Sense", "Sense selector domain");
 		UE_DEFINE_GAMEPLAY_TAG_COMMENT(Hazard, "Dnd5e.Category.Hazard", "Hazard selector domain");
+		UE_DEFINE_GAMEPLAY_TAG(Cult, "Dnd5e.Category.Cult");
+		UE_DEFINE_GAMEPLAY_TAG(Deity, "Dnd5e.Category.Deity");
+		UE_DEFINE_GAMEPLAY_TAG(Language, "Dnd5e.Category.Language");
+		UE_DEFINE_GAMEPLAY_TAG(Object, "Dnd5e.Category.Object");
+		UE_DEFINE_GAMEPLAY_TAG(Deck, "Dnd5e.Category.Deck");
+		UE_DEFINE_GAMEPLAY_TAG(Disease, "Dnd5e.Category.Disease");
+		UE_DEFINE_GAMEPLAY_TAG(Table, "Dnd5e.Category.Table");
 		UE_DEFINE_GAMEPLAY_TAG_COMMENT(Rule, "Dnd5e.Category.Rule", "Rule selector domain");
 		UE_DEFINE_GAMEPLAY_TAG_COMMENT(ClassFeature, "Dnd5e.Category.ClassFeature", "Class-feature selector domain");
 		UE_DEFINE_GAMEPLAY_TAG_COMMENT(ItemType, "Dnd5e.Category.ItemType", "Item type definition selector");

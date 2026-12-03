@@ -2,6 +2,8 @@
 
 #if WITH_DEV_AUTOMATION_TESTS
 #include "Catalog/Dnd5eCreatureCatalog.h"
+#include "UObject/UnrealType.h"
+#include "Content/Dnd5eContentType.h"
 #include "Dom/JsonObject.h"
 #include "HAL/FileManager.h"
 #include "Misc/AutomationTest.h"
@@ -223,6 +225,7 @@ bool FDnd5eBestiaryImportAudit::RunTest(const FString& Parameters)
 	FDnd5eJsonCreatureCatalogLoadRequest Request;
 	Request.DatasetRoot = FPaths::ConvertRelativePathToFull(Root);
 	Request.DatasetNamespace = TEXT("local-bestiary-audit");
+	Request.bIncludeVersions = false;
 	if (bLoadedTemplates) { Request.TemplateFile = TEXT("template.json"); }
 	FParse::Value(FCommandLine::Get(), TEXT("Dnd5eBestiaryLoreFile="), Request.LoreFile);
 	Request.bUseLoreIndex = FParse::Param(FCommandLine::Get(), TEXT("Dnd5eBestiaryLoreIndex"));
@@ -280,6 +283,123 @@ bool FDnd5eBestiaryImportAudit::RunTest(const FString& Parameters)
 			}
 		}
 	}
+	return !HasAnyErrors();
+}
+
+namespace
+{
+	struct FFallbackSample
+	{
+		int32 Count = 0;
+		FString Example;
+	};
+
+	void AuditContentStruct(const UScriptStruct* Type, const void* Data,
+		TMap<FString, FFallbackSample>& Samples, int32& Remaining, int32 Depth = 0)
+	{
+		if (!Type || !Data) { return; }
+		if (Depth > 256 || --Remaining < 0) { Remaining = -1; return; }
+		if (Type == FDnd5eUnsupportedContent::StaticStruct())
+		{
+			const auto& Unsupported = *static_cast<const FDnd5eUnsupportedContent*>(Data);
+			FString Kind = TEXT("malformed text");
+			if (Unsupported.SourceFragment.StartsWith(TEXT("{@")))
+			{
+				int32 End = 2;
+				while (End < Unsupported.SourceFragment.Len() && !FChar::IsWhitespace(Unsupported.SourceFragment[End]) &&
+					Unsupported.SourceFragment[End] != TEXT('}')) { ++End; }
+				Kind = TEXT("inline ") + Unsupported.SourceFragment.Mid(2, End - 2);
+			}
+			else
+			{
+				TSharedPtr<FJsonObject> Object;
+				const auto Reader = TJsonReaderFactory<>::Create(Unsupported.SourceFragment);
+				if (FJsonSerializer::Deserialize(Reader, Object) && Object)
+				{
+					FString Name;
+					if (Object->TryGetStringField(TEXT("type"), Name)) { Kind = TEXT("block ") + Name; }
+				}
+			}
+			auto& Sample = Samples.FindOrAdd(Kind);
+			++Sample.Count;
+			if (Sample.Example.IsEmpty())
+			{
+				Sample.Example = Unsupported.SourceFragment.Left(2000).Replace(TEXT("\t"), TEXT(" ")).Replace(TEXT("\r"), TEXT(" ")).Replace(TEXT("\n"), TEXT(" "));
+			}
+			return;
+		}
+		if (Type == FInstancedStruct::StaticStruct())
+		{
+			const auto& Value = *static_cast<const FInstancedStruct*>(Data);
+			if (Value.IsValid()) { AuditContentStruct(Value.GetScriptStruct(), Value.GetMemory(), Samples, Remaining, Depth + 1); }
+			return;
+		}
+		for (TFieldIterator<FProperty> It(Type); It; ++It)
+		{
+			if (const auto* Struct = CastField<FStructProperty>(*It))
+			{
+				AuditContentStruct(Struct->Struct, Struct->ContainerPtrToValuePtr<void>(Data), Samples, Remaining, Depth + 1);
+			}
+			else if (const auto* Array = CastField<FArrayProperty>(*It))
+			{
+				const auto* Inner = CastField<FStructProperty>(Array->Inner);
+				if (!Inner) { continue; }
+				FScriptArrayHelper Values(Array, Array->ContainerPtrToValuePtr<void>(Data));
+				for (int32 Index = 0; Index < Values.Num() && Remaining > 0; ++Index)
+				{
+					AuditContentStruct(Inner->Struct, Values.GetRawPtr(Index), Samples, Remaining, Depth + 1);
+				}
+			}
+		}
+	}
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDnd5eBestiaryContentAudit, "Dnd5e.Bestiary.Local.ContentFallbackAudit",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+
+bool FDnd5eBestiaryContentAudit::RunTest(const FString& Parameters)
+{
+	FString Root;
+	if (!FParse::Value(FCommandLine::Get(), TEXT("Dnd5eBestiaryRoot="), Root)) { return true; }
+	FDnd5eJsonCreatureCatalogLoadRequest Request;
+	Request.DatasetRoot = Root;
+	Request.DatasetNamespace = TEXT("content-audit");
+	Request.TemplateFile = TEXT("template.json");
+	Request.bUseLoreIndex = true;
+	FDnd5eCreatureCatalog Catalog;
+	const auto Loaded = FDnd5eJsonCreatureCatalogLoader::LoadCatalog(Request, Catalog);
+	if (!TestTrue(TEXT("Content audit publishes the full dataset with versions and lore"), Loaded.Status == EDnd5eJsonReadStatus::Success)) { return false; }
+	TMap<FString, FFallbackSample> Samples;
+	int32 Count = 0;
+	for (const auto& Id : Catalog.QueryCreatureIds({}))
+	{
+		FDnd5eCreature Creature;
+		if (!Catalog.TryGetCreature(Id, Creature)) { AddError(TEXT("Published creature is unavailable.")); continue; }
+		int32 Remaining = 100000;
+		AuditContentStruct(FDnd5eCreature::StaticStruct(), &Creature, Samples, Remaining);
+		if (Remaining <= 0) { AddError(TEXT("Content inventory exceeded its per-record traversal budget.")); }
+		++Count;
+	}
+	FString Report = TEXT("Count\tKind\tExample\n");
+	TArray<FString> Keys;
+	Samples.GetKeys(Keys);
+	Keys.Sort([&Samples](const auto& Left, const auto& Right)
+	{
+		const int32 LeftCount = Samples[Left].Count;
+		const int32 RightCount = Samples[Right].Count;
+		return LeftCount == RightCount ? Left < Right : LeftCount > RightCount;
+	});
+	int32 Fallbacks = 0;
+	for (const auto& Key : Keys)
+	{
+		const auto& Sample = Samples[Key];
+		Fallbacks += Sample.Count;
+		Report += FString::Printf(TEXT("%d\t%s\t%s\n"), Sample.Count, *Key, *Sample.Example);
+	}
+	const FString Directory = FPaths::Combine(FPaths::ProjectSavedDir(), TEXT("Automation/BestiaryAudit"));
+	IFileManager::Get().MakeDirectory(*Directory, true);
+	TestTrue(TEXT("Content inventory is saved"), FFileHelper::SaveStringToFile(Report, *FPaths::Combine(Directory, TEXT("content-fallbacks.tsv"))));
+	AddInfo(FString::Printf(TEXT("Content inventory: %d creatures, %d preserved fragments, %d distinct forms."), Count, Fallbacks, Samples.Num()));
 	return !HasAnyErrors();
 }
 

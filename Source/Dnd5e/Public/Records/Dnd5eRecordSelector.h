@@ -25,6 +25,15 @@ struct DND5E_API FDnd5eClassFeatureSelector
 };
 
 USTRUCT(BlueprintType)
+struct DND5E_API FDnd5eDeitySelector
+{
+	GENERATED_BODY()
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Dnd5e|Selector")
+	FString Pantheon;
+};
+
+USTRUCT(BlueprintType)
 struct DND5E_API FDnd5eRecordSelector
 {
 	GENERATED_BODY()

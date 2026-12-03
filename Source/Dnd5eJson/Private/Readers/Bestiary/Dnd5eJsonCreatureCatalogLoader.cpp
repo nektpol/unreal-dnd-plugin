@@ -208,7 +208,7 @@ FDnd5eJsonCreatureCatalogLoadResult FDnd5eJsonCreatureCatalogLoader::LoadCatalog
 		return Result;
 	}
 
-	auto Batch = FDnd5eJsonCreatureReader::ReadDocuments(Documents, bHasTemplate ? &Template : nullptr);
+	auto Batch = FDnd5eJsonCreatureReader::ReadDocuments(Documents, bHasTemplate ? &Template : nullptr, Request.bIncludeVersions);
 	Result.Documents = MoveTemp(Batch.Documents);
 	if (Result.Documents.ContainsByPredicate(HasBestiaryReadErrors))
 	{
@@ -249,6 +249,20 @@ FDnd5eJsonCreatureCatalogLoadResult FDnd5eJsonCreatureCatalogLoader::LoadCatalog
 		!Dnd5eJsonCreatureLoreReader::ReadAndAttach(LoreDocuments, Batch.Creatures, Result.Diagnostics))
 	{
 		return Result;
+	}
+	TMap<FDnd5eRecordId, int32> BaseRows;
+	for (int32 CreatureIndex = 0; CreatureIndex < Batch.Creatures.Num(); ++CreatureIndex)
+	{
+		BaseRows.Add(Batch.Creatures[CreatureIndex].Header.RecordId, CreatureIndex);
+	}
+	for (auto& Creature : Batch.Creatures)
+	{
+		if (const int32* Parent = BaseRows.Find(Creature.VersionOf))
+		{
+			const auto& Base = Batch.Creatures[*Parent].SupplementaryContent;
+			if (Creature.SupplementaryContent.Entries.IsEmpty()) { Creature.SupplementaryContent.Entries = Base.Entries; }
+			if (Creature.SupplementaryContent.Images.IsEmpty()) { Creature.SupplementaryContent.Images = Base.Images; }
+		}
 	}
 	TArray<FDnd5eDiagnostic> CatalogDiagnostics;
 	const bool bPublished = Catalog.ReplaceCreatures(MoveTemp(Batch.Creatures), CatalogDiagnostics);

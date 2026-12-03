@@ -228,6 +228,7 @@ bool FDnd5eBlueprintApiTest::RunTest(const FString& Parameters)
     Cases.Add({ TEXT("DiceExpression"), TEXT("TryGetAnnotationDiceExpression"), &FDnd5eAnnotationContent::StaticStruct, &FDnd5eDiceExpression::StaticStruct, nullptr });
     Cases.Add({ TEXT("DifficultyClass"), TEXT("TryGetAnnotationDifficultyClass"), &FDnd5eAnnotationContent::StaticStruct, &FDnd5eNumber::StaticStruct, nullptr });
     Cases.Add({ TEXT("D20Roll"), TEXT("TryGetAnnotationD20Roll"), &FDnd5eAnnotationContent::StaticStruct, &FDnd5eD20Roll::StaticStruct, nullptr });
+    Cases.Add({ TEXT("RechargeRoll"), TEXT("TryGetAnnotationRechargeRoll"), &FDnd5eAnnotationContent::StaticStruct, &FDnd5eRechargeRoll::StaticStruct, nullptr });
     Cases.Add({ TEXT("PercentChance"), TEXT("TryGetAnnotationPercentChance"), &FDnd5eAnnotationContent::StaticStruct, &FDnd5eChanceContentValue::StaticStruct, nullptr });
     Cases.Add({ TEXT("ScaledRoll"), TEXT("TryGetAnnotationScaledRoll"), &FDnd5eAnnotationContent::StaticStruct, &FDnd5eScaledRoll::StaticStruct, nullptr });
     for (const FExtractorCase& Case : Cases)

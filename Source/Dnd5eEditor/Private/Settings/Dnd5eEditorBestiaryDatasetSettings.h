@@ -32,6 +32,9 @@ public:
 	UPROPERTY(Config, EditAnywhere, Category = "Dataset")
 	bool bUseLoreIndex = false;
 
+	UPROPERTY(Config, EditAnywhere, Category = "Dataset")
+	bool bIncludeVersions = true;
+
 	virtual FName GetContainerName() const override { return TEXT("Editor"); }
 	virtual FName GetCategoryName() const override { return TEXT("General"); }
 	virtual FName GetSectionName() const override { return TEXT("Dnd5eBestiaryDataset"); }

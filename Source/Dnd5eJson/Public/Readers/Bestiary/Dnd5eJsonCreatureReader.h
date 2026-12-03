@@ -62,5 +62,5 @@ public:
 	static FDnd5eCreatureDocumentAudit AuditDocument(const FDnd5eJsonDocument& Document);
 	static TArray<FDnd5eCreatureDocumentAudit> AuditDocuments(TArrayView<const FDnd5eJsonDocument> Documents);
 	static TArray<FDnd5eCreatureDocumentAudit> AuditDocuments(TArrayView<const FDnd5eJsonDocument> Documents, const FDnd5eJsonDocument& TemplateDocument);
-	static FDnd5eCreatureBatchReadResult ReadDocuments(TArrayView<const FDnd5eJsonDocument> Documents, const FDnd5eJsonDocument* TemplateDocument = nullptr);
+	static FDnd5eCreatureBatchReadResult ReadDocuments(TArrayView<const FDnd5eJsonDocument> Documents, const FDnd5eJsonDocument* TemplateDocument = nullptr, bool bIncludeVersions = false);
 };

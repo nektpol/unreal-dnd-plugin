@@ -2,11 +2,13 @@
 
 Runtime APIs and editor integration are tested by Dnd5eEditor under the Dnd5e automation prefix. The suite uses Unreal's C++ automation framework, editor context, product filter, and WITH_DEV_AUTOMATION_TESTS guard. Tests are not part of the packaged runtime module. Runtime models/helpers are exercised across the module boundary; editor settings/session behavior has separate cases.
 
-Verification on 2026-11-11, Unreal Engine 5.8.4 on Windows: the Development Editor target builds. The standard suite contains **887 cases**; the standard and explicitly supplied-data checks pass **923 cases**. Frozen schema/default/copy/serialization expectations cover **104 structs (91 Core, 13 JSON), 504 fields, 31 enums, 178 native tags and 25 Content extraction helpers**. Dedicated validation results are BlueprintReadOnly; their access flags and actual reflected invocation are tested. The item definition catalog and its Blueprint wrapper share one lookup contract.
+Current verification: 3 December 2026, Unreal Engine 5.8 on Windows. The Win64 Development Editor target builds. The closure run selects the full Dnd5e prefix with explicitly supplied Bestiary, SRD Bestiary, and local artwork roots. Test counts depend on the enabled supplied-data arguments; the standard synthetic suite requires no external dataset. **All 962 selected cases passed, including 58 Bestiary cases.** The host-only log is `Saved/Logs/BestiaryWorkstreamClosed.log`.
+
+The fixed model manifest covers 106 structs and 509 fields; the native tag manifest contains 188 identities. Creature models and loader/browser behaviors also have dedicated Bestiary tests. Schema/default/copy/serialization, Blueprint access and reflected invocation, extraction reset/copy behavior, and domain behavior are checked separately. Do not interpret a storage contract as proof of full D&D rule semantics. Older batch counts later in this document describe historical verification runs.
 
 ## Coverage
 
-The current verification includes all standard cases plus 25 opt-in spell cases: eighteen primary-file conversions (969 records), availability integration (969 lookup entries / 14,448 associations), explicit file loading, 389 reprint targets, reference collection/reporting, independent scaled-token counts, and the new primary-plus-supplement completion audit. That audit validates all **969 primary / 92 supplementary records and 91 images** and compares raw source openings to typed occurrences for all **27 source-token kinds**. No opaque payloads remain in this inspected primary/supplementary input. Mechanical-description reference collection finds **1,906 occurrences**, with **0 opaque-fallback owners**; 67 original targets resolve, 68 selectors normalize and their normalized targets resolve.
+The historical spell-coverage run includes all standard cases plus 25 opt-in spell cases: eighteen primary-file conversions (969 records), availability integration (969 lookup entries / 14,448 associations), explicit file loading, 389 reprint targets, reference collection/reporting, independent scaled-token counts, and the new primary-plus-supplement completion audit. That audit validates all **969 primary / 92 supplementary records and 91 images** and compares raw source openings to typed occurrences for all **27 source-token kinds**. No opaque payloads remain in this inspected primary/supplementary input. Mechanical-description reference collection finds **1,906 occurrences**, with **0 opaque-fallback owners**; 67 original targets resolve, 68 selectors normalize and their normalized targets resolve.
 
 The primary reader returns **1,847 warning diagnostics** and the primary-plus-supplement build returns **1,849**; these are returned unresolved-reference/preservation data, not automation log warnings or silently discarded content. Typed selectors without imported target domains/publications remain useful unresolved data. Snapshot acceptance does not establish every future/custom form, complete prose-rule semantics, destination navigation, or gameplay execution.
 
@@ -81,7 +83,7 @@ The fixed model and tag manifests are compiled test expectations, reviewed again
 
 Storage probes deliberately populate every reflected field, including FName diagnostic codes using controlled test identifiers and inactive optional fields, to detect dropped data. They are serialization probes, not validated D&D definitions. The separately authored synthetic spell exercises contextual composition. Neither probe pretends that an extraction helper validates a rule: correctly typed default payloads remain extractable under the documented contract.
 
-The extraction tests load development-only child tags from temporary INI sources under the host Saved/Automation directory, then delete the generated files. Editor modules cannot declare native gameplay tags, so these fixtures are not native declarations or persistent project-config edits. Their in-memory dictionary nodes may remain until the editor worker exits/restarts. They prove that hierarchical descendants cannot bypass exact discriminator matching. The 137 documented exported native identities belong to the runtime module.
+The extraction tests load development-only child tags from temporary INI sources under the host Saved/Automation directory, then delete the generated files. Editor modules cannot declare native gameplay tags, so these fixtures are not native declarations or persistent project-config edits. Their in-memory dictionary nodes may remain until the editor worker exits/restarts. They prove that hierarchical descendants cannot bypass exact discriminator matching. The 188 documented exported native identities belong to the runtime module.
 
 ## Running the suite
 
@@ -98,7 +100,7 @@ For an unattended run, invoke the engine's UnrealEditor-Cmd executable with your
 
 Use the actual absolute report directory and quote paths containing spaces. The standard suite runs without external datasets or media; its fixtures and catalog records are original synthetic values. Tests do not download content or open fixture URL/media paths. Optional audits read only explicitly selected external files. Binary archive tests are in-memory round trips, not a new plugin import/export API or a promise of compatibility with future saved formats.
 
-For an optional local compatibility check, select Dnd5e.Json.External and additionally pass `-Dnd5eJsonSmokeFile="<absolute-user-supplied-json-file>" -Dnd5eJsonSmokeIndex=<explicit-index>`. The harness loads the chosen file and passes its text to the supplied-text reader; that reader itself still performs no I/O. This case is discovered only when the file argument is present and is outside the default 746 cases. It checks acceptance, identity presence, and selected-record provenance without logging passages. Keep the file and reports outside the repository.
+For an optional local compatibility check, select Dnd5e.Json.External and additionally pass `-Dnd5eJsonSmokeFile="<absolute-user-supplied-json-file>" -Dnd5eJsonSmokeIndex=<explicit-index>`. The harness loads the chosen file and passes its text to the supplied-text reader; that reader itself still performs no I/O. This case is discovered only when the file argument is present and is outside the standard synthetic cases. It checks acceptance, identity presence, and selected-record provenance without logging passages. Keep the file and reports outside the repository.
 
 To audit every spell in explicitly selected files, pass `-Dnd5eJsonSmokeDirectory="<absolute-user-supplied-spells-directory>"` and select Dnd5e.Json.ExternalDataset, or the full Dnd5e prefix to combine the audit with the standard suite. The harness discovers spells-*.json under that directory and calls ReadSpell with every explicit index. It registers a failing case if the supplied directory has no matching files. Source acceptance includes explicit fallback/reference warnings; it does not establish typed semantics for every retained token. The default suite does not discover/read this directory without that argument.
 
@@ -134,7 +136,7 @@ All test sources live under Source/Dnd5eEditor/Private/Tests and are guarded by 
 | Dnd5eScaledRollTests.cpp | Scaling parser matrix, extractor/display/failure behavior, and opt-in raw-source versus typed-output audit |
 | Dnd5eModelTests.cpp | Parameterized model/default/Blueprint-reflection cases, copies/serialization, and 17 enum contracts |
 | Dnd5eExtractionTests.cpp | Parameterized extraction failure matrix, inner dice values, transient child-tag fixture loading, and reflected Blueprint function signatures |
-| Dnd5eNativeTagContracts.inl | Frozen expected symbol/string pairs for all 137 exported native identities |
+| Dnd5eNativeTagContracts.inl | Frozen expected symbol/string pairs for all 188 exported native identities |
 | Dnd5eTagTests.cpp | Native registration, uniqueness, hierarchy/role checks, and configured legacy text-import redirects |
 | Dnd5eJsonContractTests.cpp | Cross-module JSON request/result storage tests, diagnostic codes/locations, and value replacement |
 | Dnd5eJsonSpellReaderTests.cpp | Synthetic reader scenarios, rejected-field matrix, recursive Content/inline conversion, new scaling values, percentile/sentinel bounds, input/conversion budgets, and optional explicit-file/directory audits |
@@ -159,9 +161,13 @@ To maintain coverage, review/update the model/tag manifests when intentionally c
 
 ## Current limits
 
-Tests cover storage/reflection/extraction, native identities, composed values, spell/Content conversion, availability joins, native catalogs, normalized spell-reference lookup, and Blueprint-facing wrapper behavior. Required known structures are checked; unmodeled Content is retained explicitly. Omitted-source/ambiguous selector normalization, other-domain/general reference resolution, complete typed rule interpretation, full media/document coverage, and effect execution remain pending. ProcessEvent/reflection tests exercise the reflected API but do not compile or run an arbitrary Blueprint asset. The user separately verified the host Blueprint flow with 319 source-marked SRD 5.1 records, queried all IDs, and retrieved a spell; that manual result is distinct from the synthetic automated suite. Tag text-import migration checks do not establish migration of every binary Blueprint asset or parent-tag query. No compatibility with another engine version or a historical binary archive format is implied.
+Tests cover shared model/reflection/extraction, native identities, spell and item conversion/catalogs, creature copies/templates/versions and lore, source preservation, bounded Content validation, Blueprint wrappers, filesystem loading, and editor dataset/browser behavior. The local Bestiary audit inspects assembled records rather than treating a successful file parse as complete Content coverage. Omitted-source references and targets in unread domains may remain unresolved. Complete prose-rule semantics, general document navigation and all future media/source extensions remain incomplete. Gameplay execution belongs to consuming projects.
 
-Dnd5eJson exposes supplied-text readers/building plus the [native/Blueprint file loader](json-spell-file-loader.md). Runtime module hooks remain empty; Dnd5eEditor registers the [settings/menu/results interface and searchable read-only spell browser](editor-dataset-loading.md) without loading datasets at startup. The user verified 319 editor-loaded records with 823 returned diagnostics, settings retained after restart, and successful selection using the corrected object-details view. The earlier host helper remains outside the distributable plugin and runtime suite.
+ProcessEvent tests exercise the reflected API; they do not compile arbitrary Blueprint assets. Slate widget assertions check structure, style data, selection, and lifecycle, not pixel-perfect presentation on every display. No compatibility with another engine release or historical binary archives is implied. Loaders are explicit; the plugin does not fetch or package datasets. User preferences and external data remain outside the distributable plugin repository.
+
+## Historical batch verification
+
+The following dated reports and case counts describe earlier checkpoints. Use the current verification section for the closure result.
 
 ## Spell-coverage verification environment
 
@@ -390,7 +396,7 @@ The synthetic widget case drives the production item and group selection, read-o
 
 ### Readable item details
 
-Two formatter cases cover mixed currency order, absent and explicit-null prices, zero weight and charges, dice charges, nested sections and lists, inline display text, supplementary order, and a placeholder for a table in the plain-text preview. The production widget case additionally checks item and group overviews and their removal on search and refresh. The combined report is under Saved/Automation/Dnd5eItemOverview.
+Two formatter cases cover mixed currency order, absent and explicit-null prices, zero weight and charges, dice charges, nested sections and lists, inline display text, supplementary order, and table cells in the plain-text preview (the closure replaces the earlier table placeholder). The production widget case additionally checks item and group overviews and their removal on search and refresh. The combined report is under Saved/Automation/Dnd5eItemOverview.
 
 ### Item Browser reference navigation
 
@@ -415,3 +421,19 @@ Run the `Dnd5e.Bestiary.Reader` automation filter for the synthetic conversion a
 Run `Dnd5e.Bestiary.Local.GoblinSmoke` with `-Dnd5eBestiaryRoot="<absolute path to the supplied data/bestiary folder>"` to include the optional local check. The check uses the supplied MM and XMM documents. The plugin repository contains only synthetic fixtures.
 
 The portable `Dnd5e.Bestiary.Reader.DocumentAudit` test checks traversal past malformed rows, raw shape capture, identity diagnostics, and copy classification. The opt-in `Dnd5e.Bestiary.Local.SnapshotAudit` uses the same local root argument as the Goblin smoke test. It batches the indexed files for cross-document copy resolution and writes `Saved/Automation/BestiaryAudit/summary.tsv` under the host project. Conversion failures are counted as coverage gaps. File and document-envelope failures fail the audit test.
+
+## Bestiary workstream closure
+
+The full local audit opens 112 indexed files, converts all 4,574 source creature rows (including 1,144 copies), and publishes 4,942 creatures with versions enabled, including 368 generated versions. All 263 legendary-group references resolve. Base-only SRD preview counts are 323 legacy and 336 revised. The recursive `Dnd5e.Bestiary.Local.ContentFallbackAudit` includes lore and parsed headings and reports zero preserved unsupported Content fragments in this snapshot. This does not imply zero reference diagnostics or complete rule semantics.
+
+Enable these local checks alongside the full Dnd5e prefix with:
+
+```text
+-Dnd5eBestiaryRoot="<absolute-local-data/bestiary>"
+-Dnd5eSrdBestiaryRoot="<absolute-local-SrdBestiary-root>"
+-Dnd5eBestiaryArtworkRoot="<absolute-local-image-packet/img>"
+```
+
+The audit writes `Saved/Automation/BestiaryAudit/content-fallbacks.tsv` under the host project. Keep datasets, media, and reports outside the plugin repository. The Bestiary widget case uses the supplied artwork root to check real local decoding, token/page separation, titles/credits, background hints, and selection clearing. Without the root, portable synthetic checks still run.
+
+`Dnd5e.Bestiary.Presentation.SharedHints` checks small caps with nested emphasis and escaping, unchanged plain casing, decimal/Roman/unmarked/hanging lists, large start values without overflow, table cells/ranges/footnotes, and explicit shortening for oversized tables. Existing stat-card/widget cases check six-score layout, footer ordering, authored emphasis, reprints, lore quotes/tables, source records, and stale-selection cleanup. Shared item previews now assert visible table cells instead of a placeholder. Pronunciation references are readable; playback is not implemented.

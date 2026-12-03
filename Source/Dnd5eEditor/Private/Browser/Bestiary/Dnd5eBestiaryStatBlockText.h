@@ -23,6 +23,7 @@ namespace Dnd5eBestiaryStatBlockText
 
 	struct FStatBlock
 	{
+		FText SourceMetadata;
 		FText Classification;
 		FText Vitals;
 		FText VitalsMarkup;

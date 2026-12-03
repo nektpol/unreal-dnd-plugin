@@ -251,7 +251,7 @@ bool UDnd5eContentLibrary::TryGetAnnotationDifficultyClass(const FDnd5eAnnotatio
 bool UDnd5eContentLibrary::TryGetAnnotationD20Roll(const FDnd5eAnnotationContent& Annotation, FDnd5eD20Roll& Value)
 {
 	Value = {};
-	if ((Annotation.Kind != Dnd5e::Content::Annotation::AttackRoll && Annotation.Kind != Dnd5e::Content::Annotation::D20Roll) ||
+	if ((Annotation.Kind != Dnd5e::Content::Annotation::AttackRoll && Annotation.Kind != Dnd5e::Content::Annotation::D20Roll && Annotation.Kind != Dnd5e::Content::Annotation::SkillCheck) ||
 		Annotation.Value.GetScriptStruct() != FDnd5eD20Roll::StaticStruct()) { return false; }
 	Value = Annotation.Value.Get<FDnd5eD20Roll>();
 	return true;
@@ -293,4 +293,13 @@ bool UDnd5eContentLibrary::TryGetQueryLink(const FDnd5eInlineContent& Inline, FD
 	Value = {};
 	if (Inline.Kind != Dnd5e::Content::Inline::QueryLink || Inline.Payload.GetScriptStruct() != FDnd5eQueryLinkContent::StaticStruct()) { return false; }
 	Value = Inline.Payload.Get<FDnd5eQueryLinkContent>(); return true;
+}
+
+bool UDnd5eContentLibrary::TryGetAnnotationRechargeRoll(const FDnd5eAnnotationContent& Annotation, FDnd5eRechargeRoll& Value)
+{
+	Value = {};
+	if (Annotation.Kind != Dnd5e::Content::Annotation::RechargeRoll ||
+		Annotation.Value.GetScriptStruct() != FDnd5eRechargeRoll::StaticStruct()) { return false; }
+	Value = Annotation.Value.Get<FDnd5eRechargeRoll>();
+	return true;
 }

@@ -3,6 +3,7 @@
 #include "Readers/Dnd5eJsonReaderInternal.h"
 #include "Dnd5eTags.h"
 #include "Values/Dnd5eD20Roll.h"
+#include "Values/Dnd5eRechargeRoll.h"
 #include "Values/Dnd5eScaledRoll.h"
 
 namespace Dnd5eJsonReader
@@ -104,6 +105,81 @@ namespace Dnd5eJsonReader
 	bool ReadAdditionalAnnotation(const FString& Tag, const TArray<FString>& Parts, const FString& Token, const FString& Pointer,
 		TArray<FDnd5eInlineContent>& Inlines, FReadState& State, int32 Depth, bool& bHandled)
 	{
+		if (Tag.Equals(TEXT("recharge"), ESearchCase::CaseSensitive))
+		{
+			bHandled = true;
+			int32 Minimum = 6;
+			if (Parts.Num() > 2 || (!Parts[0].IsEmpty() && !TryParseBoundedIntegerToken(Parts[0], 1, 6, Minimum)) ||
+				(Parts.Num() == 2 && !Parts[1].IsEmpty() && !Parts[1].Equals(TEXT("m"), ESearchCase::CaseSensitive)))
+			{
+				UnsupportedInline(Token, Pointer, Inlines, State);
+				return true;
+			}
+			FDnd5eRechargeRoll Roll;
+			Roll.Minimum = Minimum;
+			FDnd5eAnnotationContent Annotation;
+			Annotation.Kind = Dnd5e::Content::Annotation::RechargeRoll;
+			Annotation.SourceFormat = TEXT("5etools");
+			Annotation.SourceAnnotation = Token;
+			Annotation.Value = FInstancedStruct::Make<FDnd5eRechargeRoll>(Roll);
+			const bool bMinimal = Parts.Num() == 2 && Parts[1].Equals(TEXT("m"), ESearchCase::CaseSensitive);
+			const FString Range = Minimum == 6 ? TEXT("6") : FString::Printf(TEXT("%d–6"), Minimum);
+			const FString Display = (bMinimal ? FString() : FString(TEXT("("))) + TEXT("Recharge ") + Range +
+				(bMinimal ? FString() : FString(TEXT(")")));
+			if (!ReadInlines(Display, Pointer, Annotation.Display, State, Depth + 1)) { return false; }
+			AppendAnnotation(MoveTemp(Annotation), Pointer, Inlines, State);
+			return true;
+		}
+		if (Tag.Equals(TEXT("hitYourSpellAttack"), ESearchCase::CaseSensitive) || Tag.Equals(TEXT("dcYourSpellSave"), ESearchCase::CaseSensitive))
+		{
+			bHandled = true;
+			if (Parts.Num() != 1) { UnsupportedInline(Token, Pointer, Inlines, State); return true; }
+			const bool bAttack = Tag.Equals(TEXT("hitYourSpellAttack"), ESearchCase::CaseSensitive);
+			FDnd5eNumber Number;
+			Number.Kind = EDnd5eNumberKind::Literal;
+			Number.SourceLiteral = bAttack ? TEXT("your spell attack modifier") : TEXT("your spell save DC");
+			FDnd5eAnnotationContent Annotation;
+			Annotation.Kind = bAttack ? Dnd5e::Content::Annotation::AttackRoll : Dnd5e::Content::Annotation::DifficultyClass;
+			Annotation.SourceFormat = TEXT("5etools");
+			Annotation.SourceAnnotation = Token;
+			if (bAttack)
+			{
+				FDnd5eD20Roll Roll;
+				Roll.Modifier = Number;
+				Annotation.Value = FInstancedStruct::Make<FDnd5eD20Roll>(Roll);
+			}
+			else { Annotation.Value = FInstancedStruct::Make<FDnd5eNumber>(Number); }
+			if (!ReadInlines(Parts[0].IsEmpty() ? Number.SourceLiteral : Parts[0], Pointer, Annotation.Display, State, Depth + 1)) { return false; }
+			AppendAnnotation(MoveTemp(Annotation), Pointer, Inlines, State);
+			return true;
+		}
+		if (Tag.Equals(TEXT("skillCheck"), ESearchCase::CaseSensitive))
+		{
+			bHandled = true;
+			FString Skill;
+			FString Modifier;
+			int32 Bonus = 0;
+			if (Parts.Num() > 3 || !Parts[0].Split(TEXT(" "), &Skill, &Modifier) ||
+				!IsValidIdentityText(Skill) || !ParseSignedInt32(Modifier, Bonus))
+			{
+				UnsupportedInline(Token, Pointer, Inlines, State);
+				return true;
+			}
+			FDnd5eD20Roll Roll;
+			Roll.Skill = Skill.Replace(TEXT("_"), TEXT(" "));
+			Roll.Modifier = IntegerValue(Bonus, Modifier);
+			if (Parts.Num() == 3) { Roll.RollName = Parts[2]; }
+			FDnd5eAnnotationContent Annotation;
+			Annotation.Kind = Dnd5e::Content::Annotation::SkillCheck;
+			Annotation.SourceFormat = TEXT("5etools");
+			Annotation.SourceAnnotation = Token;
+			Annotation.Value = FInstancedStruct::Make<FDnd5eD20Roll>(Roll);
+			const FString Display = Parts.Num() > 1 && !Parts[1].IsEmpty() ? Parts[1] :
+				FString::Printf(TEXT("%+d"), Bonus);
+			if (!ReadInlines(Display, Pointer, Annotation.Display, State, Depth + 1)) { return false; }
+			AppendAnnotation(MoveTemp(Annotation), Pointer, Inlines, State);
+			return true;
+		}
 		const bool ScaledDice = Tag.Equals(TEXT("scaledice"), ESearchCase::CaseSensitive);
 		const bool ScaledDamage = Tag.Equals(TEXT("scaledamage"), ESearchCase::CaseSensitive);
 		if (ScaledDice || ScaledDamage)
@@ -124,6 +200,45 @@ namespace Dnd5eJsonReader
 			if (!ReadInlines(Display, Pointer, Annotation.Display, State, Depth + 1)) { return false; }
 			AppendAnnotation(MoveTemp(Annotation), Pointer, Inlines, State);
 			return true;
+		}
+		if ((Tag.Equals(TEXT("dc"), ESearchCase::CaseSensitive) || Tag.Equals(TEXT("hit"), ESearchCase::CaseSensitive)) && !Parts.IsEmpty())
+		{
+			const FString Prefix = Tag.Equals(TEXT("dc"), ESearchCase::CaseSensitive) ? TEXT("<$spell_dc__") : TEXT("<$to_hit__");
+			if (Parts[0].StartsWith(Prefix, ESearchCase::CaseSensitive) && Parts[0].EndsWith(TEXT("$>")) &&
+				Parts.Num() <= (Tag.Equals(TEXT("dc"), ESearchCase::CaseSensitive) ? 2 : 3))
+			{
+				const FString Ability = Parts[0].Mid(Prefix.Len(), Parts[0].Len() - Prefix.Len() - 2);
+				static const TMap<FString, FString> Abilities = {
+					{TEXT("str"), TEXT("Strength")}, {TEXT("dex"), TEXT("Dexterity")}, {TEXT("con"), TEXT("Constitution")},
+					{TEXT("int"), TEXT("Intelligence")}, {TEXT("wis"), TEXT("Wisdom")}, {TEXT("cha"), TEXT("Charisma")}
+				};
+				if (const FString* Name = Abilities.Find(Ability))
+				{
+					bHandled = true;
+					FDnd5eNumber Value;
+					Value.Kind = EDnd5eNumberKind::Literal;
+					Value.SourceLiteral = Parts[0];
+					FDnd5eAnnotationContent Annotation;
+					Annotation.Kind = Tag.Equals(TEXT("dc"), ESearchCase::CaseSensitive) ? Dnd5e::Content::Annotation::DifficultyClass : Dnd5e::Content::Annotation::AttackRoll;
+					Annotation.SourceFormat = TEXT("5etools");
+					Annotation.SourceAnnotation = Token;
+					if (Tag.Equals(TEXT("dc"), ESearchCase::CaseSensitive)) { Annotation.Value = FInstancedStruct::Make<FDnd5eNumber>(Value); }
+					else
+					{
+						FDnd5eD20Roll Roll;
+						Roll.Modifier = Value;
+						if (Parts.Num() > 2) { Roll.RollName = Parts[2]; }
+						Annotation.Value = FInstancedStruct::Make<FDnd5eD20Roll>(Roll);
+					}
+					const FString Formula = (Tag.Equals(TEXT("dc"), ESearchCase::CaseSensitive) ? FString(TEXT("8 + ")) : FString()) +
+						TEXT("Proficiency Bonus + ") + *Name + TEXT(" modifier");
+					const FString Label = Parts.Num() > 1 && !Parts[1].IsEmpty() ? Parts[1] : Formula;
+					if (!ReadInlines((Tag.Equals(TEXT("dc"), ESearchCase::CaseSensitive) ? TEXT("DC ") : TEXT("")) + Label,
+						Pointer, Annotation.Display, State, Depth + 1)) { return false; }
+					AppendAnnotation(MoveTemp(Annotation), Pointer, Inlines, State);
+					return true;
+				}
+			}
 		}
 		const bool DC = Tag.Equals(TEXT("dc"), ESearchCase::CaseSensitive);
 		const bool Hit = Tag.Equals(TEXT("hit"), ESearchCase::CaseSensitive);

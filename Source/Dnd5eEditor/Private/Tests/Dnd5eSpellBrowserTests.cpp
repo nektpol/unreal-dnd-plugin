@@ -683,8 +683,8 @@ bool FDnd5eItemOverviewContentTest::RunTest(const FString& Parameters)
 		Description.StartsWith(TEXT("Setup\n")) && Description.Contains(TEXT("Use the switch and roll 1d4.")) &&
 		Description.Find(TEXT("First step")) != INDEX_NONE && Description.Find(TEXT("Second step")) > Description.Find(TEXT("First step")) &&
 		Description.Contains(TEXT("Nested body")) && !Description.Contains(TEXT("{@")));
-	TestTrue(TEXT("Unsupported preview blocks defer to typed details and supplementary entries follow"),
-		Description.Contains(TEXT("[See typed details for this block]")) && Description.EndsWith(TEXT("Supplementary paragraph.")));
+	TestTrue(TEXT("Typed tables display their cells and supplementary entries follow"),
+		Description.Contains(TEXT("Column\nCell")) && !Description.Contains(TEXT("[See typed details for this block]")) && Description.EndsWith(TEXT("Supplementary paragraph.")));
 	return !HasAnyErrors();
 }
 

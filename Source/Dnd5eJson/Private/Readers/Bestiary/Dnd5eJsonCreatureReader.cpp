@@ -4,6 +4,8 @@
 #include "Readers/Dnd5eJsonReaderInternal.h"
 #include "Readers/Bestiary/Dnd5eJsonCreatureCopyResolver.h"
 #include "Algo/Find.h"
+#include "Readers/Bestiary/Dnd5eJsonCreatureVersionReader.h"
+#include "Readers/Bestiary/Dnd5eJsonCreatureMetadataReader.h"
 #include "Dnd5eTags.h"
 
 namespace
@@ -373,7 +375,9 @@ namespace
 			{TEXT("G"), EDnd5eSize::Gargantuan},
 		};
 		TArray<FString> Sizes;
-		if (!ReadStrings(Object, TEXT("size"), Pointer, Sizes, State, true)) { return false; }
+		const auto SizeValue = FindExactField(Object, TEXT("size"));
+		if (SizeValue && SizeValue->Type == EJson::String) { Sizes.Add(SizeValue->AsString()); }
+		else if (!ReadStrings(Object, TEXT("size"), Pointer, Sizes, State, true)) { return false; }
 
 		for (int32 Index = 0; Index < Sizes.Num(); ++Index)
 		{
@@ -1152,6 +1156,7 @@ namespace
 			TSharedPtr<FJsonValue> EntriesValue;
 			if (!RequireObject((*Rows)[Index], RowPointer, Row, State) ||
 				!ReadRequiredString(*Row, TEXT("name"), RowPointer, Entry.Name, State) ||
+				!ReadInlines(Entry.Name, AppendPointer(RowPointer, TEXT("name")), Entry.NameContent, State) ||
 				!ReadRequiredValue(*Row, TEXT("entries"), EJson::Array, RowPointer, EntriesValue, State) ||
 				!ReadBlocks(EntriesValue, AppendPointer(RowPointer, TEXT("entries")), Entry.Entries, State))
 			{
@@ -1361,6 +1366,7 @@ namespace
 
 			FString ChargesItem;
 			if (!ReadText(TEXT("name"), Entry.Name) ||
+				!ReadInlines(Entry.Name, AppendPointer(BlockPointer, TEXT("name")), Entry.NameContent, State) ||
 				!ReadText(TEXT("type"), Entry.SourceType) ||
 				!ReadText(TEXT("ability"), Entry.Ability) ||
 				!ReadText(TEXT("displayAs"), Entry.DisplayAs) ||
@@ -1526,6 +1532,39 @@ namespace
         return true;
     }
 
+
+	bool ReadCreatureMedia(const FJsonObject& Object, const FString& Pointer, FDnd5eCreature& Creature, FReadState& State)
+	{
+		if (!ReadCreatureToken(Object, Pointer, Creature, State)) { return false; }
+		if (const auto Sound = FindExactField(Object, TEXT("soundClip")); Sound && Sound->Type != EJson::Null)
+		{
+			const FString Path = AppendPointer(Pointer, TEXT("soundClip"));
+			TSharedPtr<FJsonObject> Row;
+			FString Kind;
+			FString Location;
+			if (!RequireObject(Sound, Path, Row, State) ||
+				!ReadRequiredString(*Row, TEXT("type"), Path, Kind, State) ||
+				!ReadRequiredString(*Row, Kind == TEXT("external") ? TEXT("url") : TEXT("path"), Path, Location, State)) { return false; }
+			SetCreatureTokenReference(Kind, Location, Path, Creature.SoundClip, State);
+		}
+		if (const auto Art = FindExactField(Object, TEXT("altArt")); Art && Art->Type != EJson::Null)
+		{
+			const TArray<TSharedPtr<FJsonValue>>* Rows = nullptr;
+			const FString Path = AppendPointer(Pointer, TEXT("altArt"));
+			if (!RequireArray(Art, Path, Rows, State)) { return false; }
+			for (int32 Index = 0; Index < Rows->Num(); ++Index)
+			{
+				const auto Selector = MakeShared<FJsonObject>();
+				Selector->SetField(TEXT("token"), (*Rows)[Index]);
+				FDnd5eCreature Alternate;
+				Alternate.Header = Creature.Header;
+				if (!ReadCreatureToken(*Selector, AppendPointer(Path, FString::FromInt(Index)), Alternate, State)) { return false; }
+				Creature.AlternateTokens.Add(MoveTemp(Alternate.Token));
+			}
+		}
+		return true;
+	}
+
 	bool ReadCreatureRelationships(const FJsonObject& Object, const FString& Pointer,
 		TArray<FDnd5eRecordRelationship>& Out, FReadState& State)
 	{
@@ -1657,6 +1696,70 @@ namespace
 		return true;
 	}
 
+	bool ReadCreatureVariants(const FJsonObject& Object, const FString& Pointer,
+		TArray<FDnd5eCreatureVariant>& Out, FReadState& State)
+	{
+		const auto Value = FindExactField(Object, TEXT("variant"));
+		if (!Value || Value->Type == EJson::Null) { return true; }
+
+		const FString ArrayPointer = AppendPointer(Pointer, TEXT("variant"));
+		const TArray<TSharedPtr<FJsonValue>>* Rows = nullptr;
+		if (!RequireArray(Value, ArrayPointer, Rows, State)) { return false; }
+		if (Rows->Num() > 4096)
+		{
+			return Fail(State, Codes::ResourceLimitExceeded, ArrayPointer, TEXT("Too many creature variants."));
+		}
+
+		for (int32 Index = 0; Index < Rows->Num(); ++Index)
+		{
+			const FString RowPointer = AppendPointer(ArrayPointer, FString::FromInt(Index));
+			TSharedPtr<FJsonObject> Row;
+			TSharedPtr<FJsonValue> Entries;
+			FDnd5eCreatureVariant Variant;
+			auto& Origin = Variant.Origin;
+			Origin.RelativeFilePath = State.Context.RelativeFilePath;
+			Origin.JsonPointer = RowPointer;
+			if (!RequireObject((*Rows)[Index], RowPointer, Row, State) ||
+				!ReadRequiredString(*Row, TEXT("type"), RowPointer, Variant.SourceType, State) ||
+				!ReadRequiredString(*Row, TEXT("name"), RowPointer, Variant.Name, State) ||
+				!ReadRequiredValue(*Row, TEXT("entries"), EJson::Array, RowPointer, Entries, State) ||
+				!ReadBlocks(Entries, AppendPointer(RowPointer, TEXT("entries")), Variant.Entries, State))
+			{
+				return false;
+			}
+			if (FindExactField(*Row, TEXT("source")) &&
+				(!ReadRequiredString(*Row, TEXT("source"), RowPointer, Origin.SourceId, State) ||
+				 !ValidateIdentityText(Origin.SourceId, AppendPointer(RowPointer, TEXT("source")), State)))
+			{
+				return false;
+			}
+			if (const auto Page = FindExactField(*Row, TEXT("page")))
+			{
+				FString Literal;
+				const bool bPageZero = Page->Type == EJson::Number && Page->TryGetString(Literal) && Literal == TEXT("0");
+				if (!bPageZero && !ReadPage(Page, AppendPointer(RowPointer, TEXT("page")), Origin.Page, State))
+				{
+					return false;
+				}
+			}
+
+			const auto Metadata = MakeShared<FJsonObject>();
+			for (const auto& Pair : Row->Values)
+			{
+				if (Pair.Key == TEXT("type") || Pair.Key == TEXT("name") || Pair.Key == TEXT("entries") ||
+					Pair.Key == TEXT("source") || Pair.Key == TEXT("page")) { continue; }
+				Metadata->SetField(Pair.Key, Pair.Value);
+			}
+			if (!Metadata->Values.IsEmpty() &&
+				!SerializeValue(MakeShared<FJsonValueObject>(Metadata), Origin.AdditionalMetadataJson, RowPointer, State))
+			{
+				return false;
+			}
+			Out.Add(MoveTemp(Variant));
+		}
+		return true;
+	}
+
 	bool ReadCreatureRow(const FJsonObject& Object, const FString& Pointer,
 		FDnd5eCreature& Creature, FReadState& State)
 	{
@@ -1670,7 +1773,8 @@ namespace
 		return ReadCreatureLegendaryGroupReference(Object, Pointer, Creature.LegendaryGroup, State) &&
 			ReadCreatureRelationships(Object, Pointer, Creature.Relationships, State) &&
 			ReadCreatureGear(Object, Pointer, Creature.Gear, State) &&
-			ReadCreatureToken(Object, Pointer, Creature, State) &&
+			ReadCreatureVariants(Object, Pointer, Creature.Variants, State) &&
+			ReadCreatureMedia(Object, Pointer, Creature, State) &&
 			ReadCreatureClassification(Object, Pointer, Creature, State) &&
 			ReadArmorClasses(Object, Pointer, Creature.ArmorClasses, Creature.ArmorClassPresence, State) &&
 			ReadHitPoints(Object, Pointer, Creature.HitPoints, State) &&
@@ -1683,12 +1787,13 @@ namespace
 			ReadCreatureActionGroup(Object, TEXT("legendary"), TEXT("legendaryHeader"), Pointer, Creature.LegendaryActions, State) &&
 			ReadCreatureActionGroup(Object, TEXT("mythic"), TEXT("mythicHeader"), Pointer, Creature.MythicActions, State) &&
 			ReadCreatureLegendaryActionCounts(Object, Pointer, Creature, State) &&
-			ReadCreatureSpellcasting(Object, Pointer, Creature, State);
+			ReadCreatureSpellcasting(Object, Pointer, Creature, State) &&
+			Dnd5eJsonCreatureMetadataReader::Read(Object, Pointer, Creature, State);
 	}
 
 	void AuditCreatureRows(const FDnd5eJsonDocument& Document,
 		const TArray<TSharedPtr<FJsonValue>>& Rows, const FDnd5eCreatureCopyIndex* CopyIndex,
-		FDnd5eCreatureDocumentAudit& Report, TArray<FDnd5eCreature>* OutCreatures = nullptr)
+		FDnd5eCreatureDocumentAudit& Report, TArray<FDnd5eCreature>* OutCreatures = nullptr, bool bIncludeVersions = false)
 	{
 		Report.Rows.Reserve(Rows.Num());
 		for (int32 Index = 0; Index < Rows.Num(); ++Index)
@@ -1730,7 +1835,39 @@ namespace
 				Row.Status = EDnd5eJsonReadStatus::Success;
 				if (OutCreatures)
 				{
+					TArray<FDnd5eCreature> Versions;
+					bool bVersionsValid = true;
+					if (bIncludeVersions && CopyIndex)
+					{
+						TArray<FDnd5eCreatureCopyRow> Expanded;
+						bVersionsValid = Dnd5eJsonCreatureVersionReader::Expand(
+							{Assembled, Document.Context.RelativeFilePath, Row.JsonPointer}, *CopyIndex, Expanded, RowState);
+						for (const auto& Version : Expanded)
+						{
+							FDnd5eCreature Converted;
+							if (!ReadCreatureRow(*Version.Object, Version.JsonPointer, Converted, RowState))
+							{
+								bVersionsValid = false;
+								break;
+							}
+							Converted.VersionOf = Candidate.Header.RecordId;
+							if (Converted.Token.Kind == EDnd5eMediaReferenceKind::Unspecified) { Converted.Token = Candidate.Token; }
+							Versions.Add(MoveTemp(Converted));
+						}
+					}
+					if (!bVersionsValid)
+					{
+						Row.Status = EDnd5eJsonReadStatus::Failure;
+						continue;
+					}
+					if (OutCreatures->Num() > 100000 - Versions.Num() - 1)
+					{
+						Fail(RowState, Codes::ResourceLimitExceeded, Row.JsonPointer, TEXT("Too many expanded creature records."));
+						Row.Status = EDnd5eJsonReadStatus::Failure;
+						continue;
+					}
 					OutCreatures->Add(MoveTemp(Candidate));
+					OutCreatures->Append(MoveTemp(Versions));
 				}
 			}
 		}
@@ -1833,7 +1970,7 @@ static bool IndexCreatureTemplates(const FDnd5eJsonDocument& Document, const FSt
 }
 
 static TArray<FDnd5eCreatureDocumentAudit> ProcessCreatureDocuments(
-	TArrayView<const FDnd5eJsonDocument> Documents, const FDnd5eJsonDocument* TemplateDocument, TArray<FDnd5eCreature>* OutCreatures)
+	TArrayView<const FDnd5eJsonDocument> Documents, const FDnd5eJsonDocument* TemplateDocument, TArray<FDnd5eCreature>* OutCreatures, bool bIncludeVersions = false)
 {
 	using namespace Dnd5eJsonReader;
 	using FCreatureRows = TArray<TSharedPtr<FJsonValue>>;
@@ -1882,7 +2019,7 @@ static TArray<FDnd5eCreatureDocumentAudit> ProcessCreatureDocuments(
 		if (const FCreatureRows* Rows = RowsByDocument[DocumentIndex])
 		{
 			auto& Report = Reports[DocumentIndex];
-			AuditCreatureRows(Documents[DocumentIndex], *Rows, &CopyIndex, Report, OutCreatures);
+			AuditCreatureRows(Documents[DocumentIndex], *Rows, &CopyIndex, Report, OutCreatures, bIncludeVersions);
 			Report.Status = EDnd5eJsonReadStatus::Success;
 		}
 	}
@@ -1902,9 +2039,9 @@ TArray<FDnd5eCreatureDocumentAudit> FDnd5eJsonCreatureReader::AuditDocuments(
 }
 
 FDnd5eCreatureBatchReadResult FDnd5eJsonCreatureReader::ReadDocuments(
-	TArrayView<const FDnd5eJsonDocument> Documents, const FDnd5eJsonDocument* TemplateDocument)
+	TArrayView<const FDnd5eJsonDocument> Documents, const FDnd5eJsonDocument* TemplateDocument, bool bIncludeVersions)
 {
 	FDnd5eCreatureBatchReadResult Result;
-	Result.Documents = ProcessCreatureDocuments(Documents, TemplateDocument, &Result.Creatures);
+	Result.Documents = ProcessCreatureDocuments(Documents, TemplateDocument, &Result.Creatures, bIncludeVersions);
 	return Result;
 }

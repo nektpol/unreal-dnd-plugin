@@ -27,6 +27,7 @@
 #include "Widgets/Text/SRichTextBlock.h"
 #include "Widgets/Layout/SUniformGridPanel.h"
 #include "Widgets/Layout/SBox.h"
+#include "Widgets/Layout/SBorder.h"
 #include "Widgets/Layout/SGridPanel.h"
 #include "Widgets/Layout/SScrollBox.h"
 #include "Widgets/Layout/SWidgetSwitcher.h"
@@ -122,6 +123,17 @@ bool FDnd5eBestiaryBrowserWidgetTest::RunTest(const FString& Parameters)
 		FDnd5eImageContent Illustration;
 		Illustration.Resource.Kind = EDnd5eMediaReferenceKind::DatasetRelative;
 		Illustration.Resource.RelativePath = TEXT("bestiary/MM/Goblin.webp");
+		Illustration.Presentation.AddTag(Dnd5e::Content::Presentation::ExpectsLightBackground);
+		Illustration.AltText = TEXT("An invented artwork label");
+		FDnd5eTextContent Caption;
+		Caption.Text = TEXT("Invented illustration");
+		FDnd5eInlineContent Title;
+		Title.Kind = Dnd5e::Content::Inline::Text;
+		Title.Payload = FInstancedStruct::Make<FDnd5eTextContent>(Caption);
+		Illustration.Title.Add(Title);
+		Caption.Text = TEXT("Invented artist");
+		Title.Payload = FInstancedStruct::Make<FDnd5eTextContent>(Caption);
+		Illustration.Credit.Add(Title);
 		auto& Block = Second.SupplementaryContent.Images.AddDefaulted_GetRef();
 		Block.Kind = Dnd5e::Content::Block::Image;
 		Block.Payload = FInstancedStruct::Make<FDnd5eImageContent>(Illustration);
@@ -391,6 +403,25 @@ bool FDnd5eBestiaryBrowserWidgetTest::RunTest(const FString& Parameters)
 		Browser->ShowDetailsPage(2);
 		TestTrue(TEXT("Supplementary artwork still appears in Images"),
 			Browser->TokenBox->GetVisibility() == EVisibility::Collapsed && FindWidgetByType(*Browser->ImageBody, TEXT("SImage")));
+		TestTrue(TEXT("Artwork title and credit are visible"), ContainsText(*Browser->ImageBody, TEXT("Invented illustration")) &&
+			ContainsText(*Browser->ImageBody, TEXT("Invented artist")));
+		const auto CheckBackground = [this, &Browser](const FLinearColor& Expected)
+		{
+			auto* Border = static_cast<SBorder*>(FindWidgetByType(*Browser->ImageBody, TEXT("SBorder")));
+			TestTrue(TEXT("The artwork background follows its hints"), Border && Border->GetBorderBackgroundColor().GetSpecifiedColor().Equals(Expected));
+		};
+		CheckBackground(FLinearColor(FColor(240, 240, 240)));
+		auto& Image = Browser->SelectedImages[0].Payload.GetMutable<FDnd5eImageContent>();
+		Image.Presentation.Reset();
+		Image.Presentation.AddTag(Dnd5e::Content::Presentation::ExpectsDarkBackground);
+		Browser->RebuildImages();
+		CheckBackground(FLinearColor(FColor(24, 24, 24)));
+		Image.Presentation.AddTag(Dnd5e::Content::Presentation::ExpectsLightBackground);
+		Browser->RebuildImages();
+		CheckBackground(FLinearColor::Transparent);
+		Image.Presentation.Reset();
+		Browser->RebuildImages();
+		CheckBackground(FLinearColor::Transparent);
 	}
 	Browser->ShowDetailsPage(0);
 	TestTrue(TEXT("Second row retrieves its own record by exact ID"), Browser->CardSource.ToString() == TEXT("SYN-SECOND") &&
@@ -564,6 +595,7 @@ bool FDnd5eBestiarySrdPreviewTest::RunTest(const FString& Parameters)
 	FDnd5eJsonCreatureCatalogLoadRequest Selected;
 	Selected.DatasetRoot = FPaths::Combine(Root, TEXT("srd51"));
 	Selected.DatasetNamespace = TEXT("srd51-local");
+	Selected.bIncludeVersions = false;
 	if (FPaths::FileExists(FPaths::Combine(Selected.DatasetRoot, TEXT("preview-lore.json"))))
 	{
 		Selected.LoreFile = TEXT("preview-lore.json");
@@ -611,6 +643,7 @@ bool FDnd5eBestiarySrdPreviewTest::RunTest(const FString& Parameters)
 	FDnd5eJsonCreatureCatalogLoadRequest Revised;
 	Revised.DatasetRoot = FPaths::Combine(Root, TEXT("srd52"));
 	Revised.DatasetNamespace = TEXT("srd52-local");
+	Revised.bIncludeVersions = false;
 	Verify(Revised, 336, TEXT("Goblin Warrior"), TEXT("XMM"));
 	return !HasAnyErrors();
 }

@@ -6,6 +6,7 @@
 #include "Values/Dnd5eDiceExpression.h"
 #include "Values/Dnd5eValuePresence.h"
 #include "Values/Dnd5eDistance.h"
+#include "Records/Dnd5eRecordHeader.h"
 #include "Dnd5eCreatureTypes.generated.h"
 
 UENUM(BlueprintType)
@@ -16,6 +17,35 @@ enum class EDnd5eCreatureMovementMode : uint8
 	Climb,
 	Fly,
 	Swim,
+};
+
+UENUM(BlueprintType)
+enum class EDnd5eCreatureInitiativeAdvantage : uint8
+{
+	Normal,
+	Advantage,
+	Disadvantage
+};
+
+USTRUCT(BlueprintType)
+struct DND5E_API FDnd5eCreatureInitiative
+{
+	GENERATED_BODY()
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Dnd5e|Creature")
+	EDnd5eValuePresence Presence = EDnd5eValuePresence::Unspecified;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Dnd5e|Creature")
+	bool bHasBonus = false;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Dnd5e|Creature")
+	int32 Bonus = 0;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Dnd5e|Creature")
+	int32 ProficiencyMultiplier = 0;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Dnd5e|Creature")
+	EDnd5eCreatureInitiativeAdvantage Advantage = EDnd5eCreatureInitiativeAdvantage::Normal;
 };
 
 USTRUCT(BlueprintType)
@@ -34,6 +64,24 @@ struct DND5E_API FDnd5eCreatureGearEntry
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Dnd5e|Creature")
 	int32 Quantity = 1;
+};
+
+USTRUCT(BlueprintType)
+struct DND5E_API FDnd5eCreatureVariant
+{
+	GENERATED_BODY()
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Dnd5e|Creature")
+	FString Name;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Dnd5e|Creature")
+	FString SourceType;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Dnd5e|Creature")
+	TArray<FDnd5eContentBlock> Entries;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Dnd5e|Creature")
+	FDnd5eRecordProvenance Origin;
 };
 
 USTRUCT(BlueprintType)
@@ -142,6 +190,9 @@ struct DND5E_API FDnd5eCreatureEntry
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Dnd5e|Creature")
 	FString Name;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Dnd5e|Creature")
+	TArray<FDnd5eInlineContent> NameContent;
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Dnd5e|Creature")
 	TArray<FDnd5eContentBlock> Entries;
@@ -387,6 +438,9 @@ struct DND5E_API FDnd5eCreatureSpellcasting
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Dnd5e|Creature")
 	FString Name;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Dnd5e|Creature")
+	TArray<FDnd5eInlineContent> NameContent;
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Dnd5e|Creature")
 	FString SourceType;

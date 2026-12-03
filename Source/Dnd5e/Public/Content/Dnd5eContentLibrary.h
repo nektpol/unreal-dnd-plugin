@@ -6,6 +6,7 @@
 #include "Dnd5eContentType.h"
 #include "Kismet/BlueprintFunctionLibrary.h"
 #include "Values/Dnd5eD20Roll.h"
+#include "Values/Dnd5eRechargeRoll.h"
 #include "Values/Dnd5eScaledRoll.h"
 #include "Dnd5eContentLibrary.generated.h"
 
@@ -77,6 +78,9 @@ public:
 
 	UFUNCTION(BlueprintCallable, BlueprintPure, Category = "Dnd5e|ContentLibrary")
 	static bool TryGetAnnotationD20Roll(const FDnd5eAnnotationContent& Annotation, FDnd5eD20Roll& Value);
+
+	UFUNCTION(BlueprintPure, Category = "Dnd5e|Content")
+	static bool TryGetAnnotationRechargeRoll(const FDnd5eAnnotationContent& Annotation, FDnd5eRechargeRoll& Value);
 
 	UFUNCTION(BlueprintCallable, BlueprintPure, Category = "Dnd5e|ContentLibrary")
 	static bool TryGetAnnotationPercentChance(const FDnd5eAnnotationContent& Annotation, FDnd5eChanceContentValue& Value);

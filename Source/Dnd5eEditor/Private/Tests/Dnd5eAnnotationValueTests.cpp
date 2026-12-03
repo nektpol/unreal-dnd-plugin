@@ -2,6 +2,8 @@
 #if WITH_DEV_AUTOMATION_TESTS
 
 #include "Dnd5eTestSupport.h"
+#include "Content/Dnd5eContentValidationLibrary.h"
+#include "Browser/Dnd5eBrowserText.h"
 #include "Readers/Spells/Dnd5eJsonSpellReader.h"
 #include "Dom/JsonObject.h"
 #include "Serialization/JsonSerializer.h"
@@ -42,6 +44,12 @@ namespace
 		Add(TEXT("ChanceOutcomes"), TEXT("{@chance 35|a chance|Invented check|Success|Failure}"), Dnd5e::Content::Annotation::PercentChance, 35, TEXT("a chance"));
 		Add(TEXT("ChanceEmptyLabel"), TEXT("{@chance 35||Invented check|Success|Failure}"), Dnd5e::Content::Annotation::PercentChance, 35, TEXT("35"));
 		const TArray<TPair<FString, FString>> Rejected = {
+			{TEXT("RechargeFlagCase"), TEXT("{@recharge 5|M}")},
+			{TEXT("RechargeBounds"), TEXT("{@recharge 7}")}, {TEXT("RechargeFlags"), TEXT("{@recharge 5|x}")},
+			{TEXT("RechargeExtra"), TEXT("{@recharge 5|m|extra}")}, {TEXT("RechargeWrongCase"), TEXT("{@Recharge 5}")},
+			{TEXT("SkillModifier"), TEXT("{@skillCheck stealth nope}")}, {TEXT("SkillMissing"), TEXT("{@skillCheck stealth}")},
+			{TEXT("SymbolicUnknown"), TEXT("{@dc <$spell_dc__invented$>}")}, {TEXT("SymbolicExtra"), TEXT("{@dcYourSpellSave one|two}")},
+			{TEXT("FootnoteMissing"), TEXT("{@footnote visible}")},
 			{TEXT("NegativeDC"), TEXT("{@dc -1}")}, {TEXT("DCOverflow"), TEXT("{@dc 2147483648}")},
 			{TEXT("DCExpression"), TEXT("{@dc 8+PB}")}, {TEXT("DCExtra"), TEXT("{@dc 13|label|extra}")},
 			{TEXT("RollOverflow"), TEXT("{@hit +2147483648}")}, {TEXT("RollUnderflow"), TEXT("{@d20 -2147483649}")},
@@ -130,6 +138,8 @@ bool FDnd5eAnnotationExtractorTest::RunTest(const FString& Parameters)
 	Check(Dnd5e::Content::Annotation::DifficultyClass, &UDnd5eContentLibrary::TryGetAnnotationDifficultyClass);
 	Check(Dnd5e::Content::Annotation::AttackRoll, &UDnd5eContentLibrary::TryGetAnnotationD20Roll);
 	Check(Dnd5e::Content::Annotation::D20Roll, &UDnd5eContentLibrary::TryGetAnnotationD20Roll);
+	Check(Dnd5e::Content::Annotation::SkillCheck, &UDnd5eContentLibrary::TryGetAnnotationD20Roll);
+	Check(Dnd5e::Content::Annotation::RechargeRoll, &UDnd5eContentLibrary::TryGetAnnotationRechargeRoll);
 	Check(Dnd5e::Content::Annotation::PercentChance, &UDnd5eContentLibrary::TryGetAnnotationPercentChance);
 	return !HasAnyErrors();
 }
@@ -151,6 +161,68 @@ bool FDnd5eChanceReferenceTraversalTest::RunTest(const FString& Parameters)
 	FDnd5eAnnotationContent Invalid; Invalid.Kind = Dnd5e::Content::Annotation::PercentChance; Invalid.Value = FInstancedStruct::Make<FDnd5eNumber>();
 	FDnd5eParagraphContent Body; Body.Inlines = {Inline(Dnd5e::Content::Inline::Annotation, Invalid)}; auto Spell = Result.Spell; Spell.Description = {Block(Dnd5e::Content::Block::Paragraph, Body)};
 	TestTrue(TEXT("Mismatched chance value fails atomically"), !UDnd5eSpellContentLibrary::CollectSpellReferences(Spell, Out, Diagnostics) && Out.IsEmpty() && Diagnostics.Num() == 1);
+	return !HasAnyErrors();
+}
+
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDnd5eCreatureRuleAnnotationsTest, "Dnd5e.Json.Annotations.CreatureRules",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+
+bool FDnd5eCreatureRuleAnnotationsTest::RunTest(const FString& Parameters)
+{
+	for (const TCHAR* Token : {TEXT("{@recharge}"), TEXT("{@recharge 5}"), TEXT("{@recharge 4|m}"),
+		TEXT("{@hitYourSpellAttack}"), TEXT("{@dcYourSpellSave}"), TEXT("{@dc <$spell_dc__cha$>}"),
+		TEXT("{@hit <$to_hit__str$>}"), TEXT("{@skillCheck animal_handling -2|label|Handle}"),
+		TEXT("{@footnote visible|A {@b nested} note|Title}"), TEXT("{@style small caps|small-caps}"),
+		TEXT("{@deity Invented God|Invented Pantheon|SYN|The God}"),
+		TEXT("{@cult Invented Cult|SYN}"), TEXT("{@disease Invented Illness|SYN}"),
+		TEXT("{@table Invented Table|SYN}"), TEXT("{@language Invented Language|SYN}"),
+		TEXT("{@reward Invented Charm|SYN}"), TEXT("{@object Invented Object|SYN}"), TEXT("{@deck Invented Deck|SYN}")})
+	{
+		const auto Result = FDnd5eJsonSpellReader::ReadSpell(AnnotationRequest(Token));
+		if (!TestTrue(FString(TEXT("Read ")) + Token, Result.Status == EDnd5eJsonReadStatus::Success)) { continue; }
+		FDnd5eParagraphContent Paragraph;
+		if (!TestTrue(TEXT("One paragraph"), Result.Spell.Description.Num() == 1 &&
+			UDnd5eContentLibrary::TryGetParagraph(Result.Spell.Description[0], Paragraph) && Paragraph.Inlines.Num() == 1)) { continue; }
+		FDnd5eUnsupportedContent Unsupported;
+		TestFalse(TEXT("Known form uses typed Content"), UDnd5eContentLibrary::TryGetUnsupportedInline(Paragraph.Inlines[0], Unsupported));
+		TestTrue(TEXT("Known Content validates"), UDnd5eContentValidationLibrary::ValidateSpellContent(Result.Spell).bValid);
+		const FString Text = Dnd5eBrowserText::FormatDescription(Result.Spell.Description).ToString();
+		TestFalse(TEXT("Preview has no source token markup"), Text.Contains(TEXT("{@")) || Text.Contains(TEXT("<$")));
+		FDnd5eAnnotationContent Annotation;
+		if (UDnd5eContentLibrary::TryGetAnnotation(Paragraph.Inlines[0], Annotation))
+		{
+			TestEqual(TEXT("Exact annotation survives"), Annotation.SourceAnnotation, FString(Token));
+			if (Annotation.Kind == Dnd5e::Content::Annotation::RechargeRoll)
+			{
+				FDnd5eRechargeRoll Value;
+				TestTrue(TEXT("Recharge exposes its roll and success bounds"), UDnd5eContentLibrary::TryGetAnnotationRechargeRoll(Annotation, Value) &&
+					Value.DieSides == 6 && Value.Maximum == 6 && Value.Minimum >= 4);
+				TestEqual(TEXT("Recharge default and minimal flag"), Text,
+					FString(Token).Contains(TEXT("4|m")) ? FString(TEXT("Recharge 4–6")) :
+					FString(Token).Contains(TEXT("5")) ? FString(TEXT("(Recharge 5–6)")) : FString(TEXT("(Recharge 6)")));
+			}
+			if (Annotation.Kind == Dnd5e::Content::Annotation::SkillCheck)
+			{
+				FDnd5eD20Roll Value;
+				TestTrue(TEXT("Skill and modifier stay separate from the display"), UDnd5eContentLibrary::TryGetAnnotationD20Roll(Annotation, Value) &&
+					Value.Skill == TEXT("animal handling") && Value.Modifier.Integer == -2 && Value.RollName == TEXT("Handle") && Text == TEXT("label"));
+			}
+			if (FString(Token).Contains(TEXT("dcYourSpellSave")))
+			{
+				FDnd5eNumber Value;
+				TestTrue(TEXT("Caster-dependent DC is a literal value"), UDnd5eContentLibrary::TryGetAnnotationDifficultyClass(Annotation, Value) &&
+					Value.Kind == EDnd5eNumberKind::Literal && Value.SourceLiteral == TEXT("your spell save DC"));
+			}
+		}
+		FDnd5eReferenceContent Reference;
+		if (UDnd5eContentLibrary::TryGetReference(Paragraph.Inlines[0], Reference) && Reference.TargetSelector.Category == Dnd5e::Category::Deity)
+		{
+			const auto* Pantheon = Reference.TargetSelector.Qualifier.GetPtr<FDnd5eDeitySelector>();
+			TestTrue(TEXT("Deity keeps pantheon, publication and authored display separately"),
+				Pantheon && Pantheon->Pantheon == TEXT("Invented Pantheon") && Reference.TargetSelector.SourceId == TEXT("SYN") && Text == TEXT("The God"));
+		}
+	}
 	return !HasAnyErrors();
 }
 

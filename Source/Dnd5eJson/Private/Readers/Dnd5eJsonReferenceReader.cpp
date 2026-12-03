@@ -19,7 +19,15 @@ namespace Dnd5eJsonReader
 			if (Tag.Equals(TEXT("action"), ESearchCase::CaseSensitive)) { return Dnd5e::Category::Action; }
 			if (Tag.Equals(TEXT("skill"), ESearchCase::CaseSensitive)) { return Dnd5e::Category::Skill; }
 			if (Tag.Equals(TEXT("sense"), ESearchCase::CaseSensitive)) { return Dnd5e::Category::Sense; }
+			if (Tag.Equals(TEXT("cult"), ESearchCase::CaseSensitive)) { return Dnd5e::Category::Cult; }
+			if (Tag.Equals(TEXT("deity"), ESearchCase::CaseSensitive)) { return Dnd5e::Category::Deity; }
+			if (Tag.Equals(TEXT("language"), ESearchCase::CaseSensitive)) { return Dnd5e::Category::Language; }
+			if (Tag.Equals(TEXT("object"), ESearchCase::CaseSensitive)) { return Dnd5e::Category::Object; }
+			if (Tag.Equals(TEXT("deck"), ESearchCase::CaseSensitive)) { return Dnd5e::Category::Deck; }
+			if (Tag.Equals(TEXT("reward"), ESearchCase::CaseSensitive)) { return Dnd5e::Category::Reward; }
 			if (Tag.Equals(TEXT("hazard"), ESearchCase::CaseSensitive)) { return Dnd5e::Category::Hazard; }
+			if (Tag.Equals(TEXT("disease"), ESearchCase::CaseSensitive)) { return Dnd5e::Category::Disease; }
+			if (Tag.Equals(TEXT("table"), ESearchCase::CaseSensitive)) { return Dnd5e::Category::Table; }
 			if (Tag.Equals(TEXT("variantrule"), ESearchCase::CaseSensitive)) { return Dnd5e::Category::Rule; }
 			if (Tag.Equals(TEXT("race"), ESearchCase::CaseSensitive)) { return Dnd5e::Category::Species; }
 			if (Tag.Equals(TEXT("feat"), ESearchCase::CaseSensitive)) { return Dnd5e::Category::Feat; }
@@ -37,7 +45,8 @@ namespace Dnd5eJsonReader
 		Selector = {}; Display.Reset();
 		FDnd5eRecordSelector Candidate; Candidate.Category = ReferenceCategory(Tag);
 		const bool Feature = Candidate.Category == Dnd5e::Category::ClassFeature;
-		if (!Candidate.Category.IsValid() || Parts.IsEmpty() || Parts.Num() > (Feature ? 6 : 3) || (Feature && Parts.Num() < 4)) { return false; }
+		const bool Deity = Candidate.Category == Dnd5e::Category::Deity;
+		if (!Candidate.Category.IsValid() || Parts.IsEmpty() || Parts.Num() > (Feature ? 6 : Deity ? 4 : 3) || (Feature && Parts.Num() < 4)) { return false; }
 		Candidate.Name = Parts[0].TrimStartAndEnd();
 		if (!IsValidIdentityText(Candidate.Name) || Candidate.Name.Contains(TEXT("{")) || Candidate.Name.Contains(TEXT("}"))) { return false; }
 		if (Feature)
@@ -51,6 +60,18 @@ namespace Dnd5eJsonReader
 			Candidate.SourceId = Parts.Num() > 4 ? Parts[4].TrimStartAndEnd() : FString{};
 			Candidate.Qualifier = FInstancedStruct::Make<FDnd5eClassFeatureSelector>(MoveTemp(Qualifier));
 			Display = Parts.Num() > 5 && !Parts[5].IsEmpty() ? Parts[5] : Candidate.Name;
+		}
+		else if (Deity)
+		{
+			if (Parts.Num() > 1 && !Parts[1].IsEmpty())
+			{
+				FDnd5eDeitySelector Qualifier;
+				Qualifier.Pantheon = Parts[1].TrimStartAndEnd();
+				if (!IsValidIdentityText(Qualifier.Pantheon) || Qualifier.Pantheon.Contains(TEXT("{")) || Qualifier.Pantheon.Contains(TEXT("}"))) { return false; }
+				Candidate.Qualifier = FInstancedStruct::Make<FDnd5eDeitySelector>(MoveTemp(Qualifier));
+			}
+			Candidate.SourceId = Parts.Num() > 2 ? Parts[2].TrimStartAndEnd() : FString();
+			Display = Parts.Num() > 3 && !Parts[3].IsEmpty() ? Parts[3] : Candidate.Name;
 		}
 		else
 		{

@@ -27,6 +27,9 @@ struct DND5EJSON_API FDnd5eJsonCreatureCatalogLoadRequest
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Dnd5e|CreatureCatalog")
 	bool bUseLoreIndex = false;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Dnd5e|CreatureCatalog")
+	bool bIncludeVersions = true;
 };
 
 struct DND5EJSON_API FDnd5eJsonCreatureCatalogLoadResult

@@ -266,10 +266,19 @@ const TArray<FModelContract>& ModelContracts()
 			{ TEXT("SourceProgression"), TEXT("FString"), TEXT("") },
 			{ TEXT("SourceRenderMode"), TEXT("FString"), TEXT("") },
 		} },
+		{ TEXT("FDnd5eRechargeRoll"), &FDnd5eRechargeRoll::StaticStruct, {
+			{ TEXT("DieSides"), TEXT("int32"), TEXT("6") },
+			{ TEXT("Minimum"), TEXT("int32"), TEXT("6") },
+			{ TEXT("Maximum"), TEXT("int32"), TEXT("6") },
+		} },
+		{ TEXT("FDnd5eDeitySelector"), &FDnd5eDeitySelector::StaticStruct, {
+			{ TEXT("Pantheon"), TEXT("FString"), TEXT("") },
+		} },
 		{ TEXT("FDnd5eD20Roll"), &FDnd5eD20Roll::StaticStruct, {
 			{ TEXT("DieSides"), TEXT("int32"), TEXT("20") },
 			{ TEXT("Modifier"), TEXT("FDnd5eNumber"), TEXT("") },
 			{ TEXT("RollName"), TEXT("FString"), TEXT("") },
+			{ TEXT("Skill"), TEXT("FString"), TEXT("") },
 		} },
 		{ TEXT("FDnd5eChanceContentValue"), &FDnd5eChanceContentValue::StaticStruct, {
 			{ TEXT("Percent"), TEXT("int32"), TEXT("-1"), false },

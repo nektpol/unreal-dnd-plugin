@@ -143,7 +143,7 @@ namespace
             if (!Label.IsEmpty()) { Types.AddUnique(Label); }
         }
         TArray<FString> Classification;
-        AddText(Classification, FString::Join(Sizes, TEXT(" or ")));
+        AddText(Classification, FString::Join(Sizes, TEXT(" or ")) + (Creature.SizeNote.IsEmpty() ? FString() : TEXT(" ") + Creature.SizeNote));
         AddText(Classification, FString::Join(Types, TEXT(" or ")));
         FString Value = FString::Join(Classification, TEXT(" "));
 
@@ -159,7 +159,7 @@ namespace
             Value += TEXT("(") + FString::Join(Subtypes, TEXT(", ")) + TEXT(")");
         }
 
-        const FString Alignment = FormatAlignment(Creature);
+        const FString Alignment = Creature.AlignmentPrefix + FormatAlignment(Creature);
         if (Value.IsEmpty()) { return Alignment; }
         if (!Alignment.IsEmpty()) { Value += TEXT(", ") + Alignment; }
         return Value;
@@ -366,6 +366,38 @@ namespace
         return Value == INDEX_NONE ? FString() : FString::Printf(TEXT("+%d"), Value < 5 ? 2 : (Value + 3) / 4 + 1);
     }
 
+    FString FormatInitiative(const FDnd5eCreature& Creature)
+    {
+        const auto& Initiative = Creature.Initiative;
+        if (Initiative.Presence != EDnd5eValuePresence::Present) { return FString(); }
+        if (!Initiative.bHasBonus && !Creature.AbilityScores.bHasScores) { return TEXT("Requires Dexterity score"); }
+        const int32 Cr = StandardChallengeInteger(Creature.ChallengeRating.Base);
+        const int32 Pb = IsFractionalChallenge(Creature.ChallengeRating.Base) ? 2 : Cr == INDEX_NONE ? 0 : (Cr < 5 ? 2 : (Cr + 3) / 4 + 1);
+        if (!Initiative.bHasBonus && Initiative.ProficiencyMultiplier && !Pb)
+        {
+            return FString::Printf(TEXT("Dexterity modifier + %d x Proficiency Bonus"), Initiative.ProficiencyMultiplier);
+        }
+        const int64 Bonus = Initiative.bHasBonus ? Initiative.Bonus :
+            FMath::FloorToInt((Creature.AbilityScores.Dexterity - 10) / 2.0) + static_cast<int64>(Initiative.ProficiencyMultiplier) * Pb;
+        const int32 Advantage = Initiative.Advantage == EDnd5eCreatureInitiativeAdvantage::Advantage ? 5 :
+            Initiative.Advantage == EDnd5eCreatureInitiativeAdvantage::Disadvantage ? -5 : 0;
+        const FString Note = Advantage > 0 ? TEXT(", advantage") : Advantage < 0 ? TEXT(", disadvantage") : TEXT("");
+        return FString::Printf(TEXT("%+lld (passive %lld%s)"), static_cast<long long>(Bonus),
+            static_cast<long long>(10 + Bonus + Advantage), *Note);
+    }
+
+    FString FormatCitations(const TArray<FDnd5eRecordProvenance>& Citations)
+    {
+        TArray<FString> Labels;
+        for (const auto& Origin : Citations)
+        {
+            FDnd5eRecordHeader Header;
+            Header.Provenance.Add(Origin);
+            Labels.Add(Dnd5eBrowserText::FormatSource(Header).ToString());
+        }
+        return FString::Join(Labels, TEXT(", "));
+    }
+
     FString FormatChallenge(const FDnd5eCreatureChallengeRating& Rating)
     {
         TArray<FString> Parts;
@@ -414,7 +446,9 @@ namespace
         {
             if (Out.Plain.Len() >= MaxPreviewChars) { break; }
             Out.Append(TEXT("\n"));
-            Out.Append(Block.Name.IsEmpty() ? FString(TEXT("Spellcasting")) : Block.Name, TEXT("EntryName"));
+            FString Name = Block.NameContent.IsEmpty() ? Block.Name : FormatInlines(Block.NameContent);
+            if (Name.IsEmpty()) { Name = TEXT("Spellcasting"); }
+            Out.Append(Name, TEXT("EntryName"));
             Out.Append(TEXT("\n"));
             AppendRichDescription(Block.Header, Out.Plain, Out.Markup);
             AppendStat(Out, TEXT("Spellcasting ability"), Block.Ability);
@@ -442,16 +476,17 @@ namespace
 
     void AddEntrySection(Dnd5eBestiaryStatBlockText::FStatBlock& Card, const TCHAR* Heading,
         const TArray<FDnd5eCreatureEntry>& Entries, const TArray<FDnd5eContentBlock>* Header = nullptr,
-        const FString& Tail = FString())
+        const FString& Tail = FString(), const FString& Note = FString())
     {
         FStyledPreview Body;
+        if (!Note.IsEmpty()) { Body.Append(Note); Body.Append(TEXT("\n")); }
         if (Header) { AppendRichDescription(*Header, Body.Plain, Body.Markup); }
         for (const FDnd5eCreatureEntry& Entry : Entries)
         {
             if (Body.Plain.Len() >= MaxPreviewChars) { break; }
             if (!Entry.Name.IsEmpty())
             {
-                Body.Append(Entry.Name, TEXT("EntryName"));
+                Body.Append(Entry.NameContent.IsEmpty() ? Entry.Name : FormatInlines(Entry.NameContent), TEXT("EntryName"));
                 if (!Entry.Entries.IsEmpty())
                 {
                     const bool bHasPunctuation = Entry.Name.EndsWith(TEXT(".")) ||
@@ -481,6 +516,26 @@ namespace
             Dnd5eBrowserText::AppendPreview(Text, FString::Printf(TEXT(" (%s)"), *Entry.SourceId));
         }
         return Text;
+    }
+
+    void AddCreatureVariantSections(Dnd5eBestiaryStatBlockText::FStatBlock& Card,
+        const TArray<FDnd5eCreatureVariant>& Variants)
+    {
+        for (const FDnd5eCreatureVariant& Variant : Variants)
+        {
+            FStyledPreview Body;
+            FDnd5eRecordHeader CitationHeader;
+            CitationHeader.Provenance.Add(Variant.Origin);
+            const FString Citation = Dnd5eBrowserText::FormatSource(CitationHeader).ToString();
+            if (!Citation.IsEmpty())
+            {
+                Body.Append(Citation);
+                Body.Append(TEXT("\n"));
+            }
+            AppendRichDescription(Variant.Entries, Body.Plain, Body.Markup);
+            const FString Title = TEXT("Variant — ") + Variant.Name;
+            AddSection(Card, *Title, MoveTemp(Body));
+        }
     }
 
     void AddLegendaryGroupSections(Dnd5eBestiaryStatBlockText::FStatBlock& Card, const FDnd5eCreatureLegendaryGroup& Group)
@@ -519,6 +574,7 @@ Dnd5eBestiaryStatBlockText::FStatBlock Dnd5eBestiaryStatBlockText::Build(const F
     AppendStat(Vitals, TEXT("Armor Class"), FormatArmorClass(Creature.ArmorClasses));
     AppendStat(Vitals, TEXT("Hit Points"), FormatHitPoints(Creature.HitPoints));
     AppendStat(Vitals, TEXT("Speed"), FormatMovement(Creature.Movement));
+    AppendStat(Vitals, TEXT("Initiative"), FormatInitiative(Creature));
     Card.VitalsMarkup = Vitals.MakeMarkupText();
     if (!Vitals.Plain.IsEmpty()) { Card.Vitals = FinishPreview(MoveTemp(Vitals.Plain)); }
 
@@ -553,6 +609,20 @@ Dnd5eBestiaryStatBlockText::FStatBlock Dnd5eBestiaryStatBlockText::Build(const F
     AppendStat(Facts, TEXT("Senses"), FString::Join(Senses, TEXT(", ")));
     AppendStat(Facts, TEXT("Languages"), FString::Join(Creature.Languages, TEXT(", ")));
     AppendStat(Facts, TEXT("Gear"), FormatCreatureGear(Creature.Gear));
+    if (Creature.SoundClip.Kind != EDnd5eMediaReferenceKind::Unspecified)
+    {
+        AppendStat(Facts, TEXT("Pronunciation audio"), Creature.SoundClip.Kind == EDnd5eMediaReferenceKind::ExternalUrl ?
+            Creature.SoundClip.Url : Creature.SoundClip.RelativePath);
+    }
+    AppendStat(Facts, TEXT("Treasure"), FString::Join(Creature.Treasure, TEXT(", ")));
+    AppendStat(Facts, TEXT("Groups"), FString::Join(Creature.Groups, TEXT(", ")));
+    AppendStat(Facts, TEXT("Aliases"), FString::Join(Creature.Aliases, TEXT(", ")));
+    AppendStat(Facts, TEXT("Attached items"), FString::Join(Creature.AttachedItems, TEXT(", ")));
+    AppendStat(Facts, TEXT("Summoned by spell"), Creature.SummonedBySpell);
+    AppendStat(Facts, TEXT("Summoned by class"), Creature.SummonedByClass);
+    if (Creature.bHasLevel) { AppendStat(Facts, TEXT("Level"), FString::FromInt(Creature.Level)); }
+    if (Creature.bHasSummonedBySpellLevel) { AppendStat(Facts, TEXT("Summoning spell level"), FString::FromInt(Creature.SummonedBySpellLevel)); }
+    if (Creature.bFamiliar) { AppendStat(Facts, TEXT("Familiar"), TEXT("Yes")); }
     Card.FactsMarkup = Facts.MakeMarkupText();
 
     FStyledPreview Challenge;
@@ -570,9 +640,9 @@ Dnd5eBestiaryStatBlockText::FStatBlock Dnd5eBestiaryStatBlockText::Build(const F
     FStyledPreview Spellcasting;
     AppendSpellcasting(Spellcasting, Creature.Spellcasting);
     AddSection(Card, TEXT("Spellcasting"), MoveTemp(Spellcasting));
-    AddEntrySection(Card, TEXT("Actions"), Creature.Actions);
+    AddEntrySection(Card, TEXT("Actions"), Creature.Actions, nullptr, FString(), Creature.ActionNote);
     AddEntrySection(Card, TEXT("Bonus Actions"), Creature.BonusActions);
-    AddEntrySection(Card, TEXT("Reactions"), Creature.Reactions.Entries, &Creature.Reactions.Header);
+    AddEntrySection(Card, TEXT("Reactions"), Creature.Reactions.Entries, &Creature.Reactions.Header, FString(), Creature.ReactionNote);
 
     FString LegendaryCounts;
     if (Creature.bHasLegendaryActionCount)
@@ -587,12 +657,34 @@ Dnd5eBestiaryStatBlockText::FStatBlock Dnd5eBestiaryStatBlockText::Build(const F
         &Creature.LegendaryActions.Header, LegendaryCounts);
     AddEntrySection(Card, TEXT("Mythic Actions"), Creature.MythicActions.Entries, &Creature.MythicActions.Header);
     AddLegendaryGroupSections(Card, Creature.LegendaryGroup);
+    AddCreatureVariantSections(Card, Creature.Variants);
     FStyledPreview Environment;
     AppendStat(Environment, TEXT("Environment"), FString::Join(Creature.Environments, TEXT(", ")));
     Card.EnvironmentMarkup = Environment.MakeMarkupText();
     if (!Environment.Plain.IsEmpty()) { Card.Environment = FinishPreview(MoveTemp(Environment.Plain)); }
 
     FStyledPreview References;
+    AppendStat(References, TEXT("Additional sources"), FormatCitations(Creature.AdditionalSources));
+    AppendStat(References, TEXT("Other sources"), FormatCitations(Creature.OtherSources));
+    TArray<FString> Memberships;
+    if (!Creature.Header.Provenance.IsEmpty())
+    {
+        for (const auto& Membership : Creature.Header.Provenance[0].Memberships)
+        {
+            if (Membership.Inclusion == EDnd5eSourceInclusion::Included || Membership.Inclusion == EDnd5eSourceInclusion::IncludedWithAlternateName)
+            {
+                FString Name = Membership.MembershipId;
+                if (Name == TEXT("srd")) { Name = TEXT("SRD 5.1"); }
+                else if (Name == TEXT("srd52")) { Name = TEXT("SRD 5.2"); }
+                else if (Name == TEXT("basicRules")) { Name = TEXT("Basic Rules (2014)"); }
+                else if (Name == TEXT("basicRules2024")) { Name = TEXT("Basic Rules (2024)"); }
+                if (!Membership.AlternateName.IsEmpty()) { Name += TEXT(" as ") + Membership.AlternateName; }
+                Memberships.Add(MoveTemp(Name));
+            }
+        }
+        Card.SourceMetadata = FText::FromString(Creature.SourceRecordJson);
+    }
+    AppendStat(References, TEXT("Available in"), FString::Join(Memberships, TEXT(", ")));
     AppendStat(References, TEXT("Referenced in"), FString::Join(Creature.ReferenceSources, TEXT(", ")));
     Card.ReferencesMarkup = References.MakeMarkupText();
     if (!References.Plain.IsEmpty()) { Card.References = FinishPreview(MoveTemp(References.Plain)); }

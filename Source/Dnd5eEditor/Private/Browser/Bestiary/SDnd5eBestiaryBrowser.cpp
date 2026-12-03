@@ -32,6 +32,7 @@
 #include "Widgets/Layout/SBorder.h"
 #include "Widgets/Text/SRichTextBlock.h"
 #include "Widgets/Layout/SGridPanel.h"
+#include "Widgets/Layout/SExpandableArea.h"
 
 #define LOCTEXT_NAMESPACE "Dnd5eBestiaryBrowser"
 
@@ -113,6 +114,16 @@ namespace
             Result->Set(TEXT("ContentItalic"), Italic);
 
             Result->Set(TEXT("ContentBoldItalic"), EntryName);
+            const auto AddSmallCapsStyle = [&Result, &Normal](const TCHAR* Name, const TCHAR* Face)
+            {
+                FTextBlockStyle Reduced = Normal;
+                Reduced.SetFont(FCoreStyle::GetDefaultFontStyle(Face, FMath::Max(1, Normal.Font.Size - 2)));
+                Result->Set(Name, Reduced);
+            };
+            AddSmallCapsStyle(TEXT("ContentSmallCaps"), TEXT("Regular"));
+            AddSmallCapsStyle(TEXT("ContentSmallCapsBold"), TEXT("Bold"));
+            AddSmallCapsStyle(TEXT("ContentSmallCapsItalic"), TEXT("Italic"));
+            AddSmallCapsStyle(TEXT("ContentSmallCapsBoldItalic"), TEXT("BoldItalic"));
             return Result;
         }();
         return *Styles;
@@ -238,28 +249,6 @@ namespace
         return ETextJustify::Left;
     }
 
-    FString FormatInfoTableRoll(const FDnd5eTableRollRange& Range)
-    {
-        const auto FormatBound = [&Range](int32 Value)
-        {
-            const FString Raw = FString::FromInt(Value);
-            const bool bNegative = Value < 0;
-            const FString Digits = bNegative ? Raw.Mid(1) : Raw;
-            const int32 Pad = FMath::Max(0, FMath::Clamp(Range.PadToDigits, 0, 8) - Digits.Len());
-            return (bNegative ? FString(TEXT("-")) : FString()) + FString::ChrN(Pad, TCHAR('0')) + Digits;
-        };
-        if (Range.bMinimumUnbounded && Range.bMaximumUnbounded)
-        {
-            return LOCTEXT("AnyTableRoll", "Any").ToString();
-        }
-
-        const FString Minimum = FormatBound(Range.bHasDisplayMinimum ? Range.DisplayMinimum : Range.Minimum);
-        const FString Maximum = FormatBound(Range.bHasDisplayMaximum ? Range.DisplayMaximum : Range.Maximum);
-        if (Range.bMinimumUnbounded) { return FText::Format(LOCTEXT("TableRollAtMost", "Up to {0}"), FText::FromString(Maximum)).ToString(); }
-        if (Range.bMaximumUnbounded) { return Minimum + TEXT("+"); }
-        return Minimum == Maximum ? Minimum : Minimum + TEXT("\u2013") + Maximum;
-    }
-
     int32 CountInfoTableColumns(const TArray<FDnd5eTableRowContent>& Rows, int32 MaxRows, bool& bShortened)
     {
         bShortened |= Rows.Num() > MaxRows;
@@ -289,7 +278,7 @@ namespace
         if (!Cell.Blocks.IsEmpty()) { return Dnd5eBrowserText::FormatRichDescription(Cell.Blocks); }
         if (Cell.bHasRollRange)
         {
-            return FText::FromString(Dnd5eBrowserText::EscapeRichText(FormatInfoTableRoll(Cell.RollRange)));
+            return FText::FromString(Dnd5eBrowserText::EscapeRichText(Dnd5eBrowserText::FormatTableRoll(Cell.RollRange)));
         }
         return FText::GetEmpty();
     }
@@ -852,6 +841,8 @@ void SDnd5eBestiaryBrowser::HandleSelectionChanged(FRowPtr Row, ESelectInfo::Typ
     CardTitle = FText::GetEmpty();
     CardSource = FText::GetEmpty();
     CardSourceColor = FSlateColor::UseForeground();
+    SelectedTokens.Reset();
+    SelectedTokenIndex = 0;
     TokenBox->SetContent(SNullWidget::NullWidget);
 
     const auto* DatasetSession = Session.Get();
@@ -877,7 +868,11 @@ void SDnd5eBestiaryBrowser::ShowCreature(const FDnd5eCreature& Creature)
     CardTitle = FText::FromString(Creature.Header.DisplayName);
     CardSource = Dnd5eBrowserText::FormatSource(Creature.Header);
     CardSourceColor = GetBestiarySourceColor(Creature.Header);
-    RebuildToken(Creature.Token);
+    SelectedTokens.Reset();
+    if (Creature.Token.Kind != EDnd5eMediaReferenceKind::Unspecified) { SelectedTokens.Add(Creature.Token); }
+    SelectedTokens.Append(Creature.AlternateTokens);
+    SelectedTokenIndex = 0;
+    RebuildToken(SelectedTokens.IsEmpty() ? Creature.Token : SelectedTokens[0]);
     RebuildStatBlock(Dnd5eBestiaryStatBlockText::Build(Creature), Creature.Relationships);
 
     RebuildInfo(Creature.SupplementaryContent.Entries);
@@ -927,7 +922,13 @@ FReply SDnd5eBestiaryBrowser::ShowDetailsPage(int32 PageIndex)
 void SDnd5eBestiaryBrowser::RebuildToken(const FDnd5eMediaReference& Token)
 {
     const FString Root = GetDefault<UDnd5eEditorBestiaryDatasetSettings>()->ArtworkRoot.Path;
-    const auto Artwork = LoadLocalArtwork(Token, Root, 112.0f);
+    auto Artwork = LoadLocalArtwork(Token, Root, 112.0f);
+    const int32 StartingIndex = SelectedTokenIndex;
+    for (int32 Offset = 1; !Artwork && Offset < SelectedTokens.Num(); ++Offset)
+    {
+        SelectedTokenIndex = (StartingIndex + Offset) % SelectedTokens.Num();
+        Artwork = LoadLocalArtwork(SelectedTokens[SelectedTokenIndex], Root, 112.0f);
+    }
     if (!Artwork)
     {
         TokenBox->SetContent(SNullWidget::NullWidget);
@@ -935,10 +936,22 @@ void SDnd5eBestiaryBrowser::RebuildToken(const FDnd5eMediaReference& Token)
     }
 
     TokenBox->SetContent(
-        SNew(SBox)
-        .Padding(FMargin(8, 0, 0, 0))
+        SNew(SVerticalBox)
+        + SVerticalBox::Slot().AutoHeight().Padding(8, 0, 0, 0)
         [
             SNew(SImage).Image_Lambda([Artwork]() { return &Artwork->Brush; })
+        ]
+        + SVerticalBox::Slot().AutoHeight()
+        [
+            SNew(SButton)
+            .Visibility(SelectedTokens.Num() > 1 ? EVisibility::Visible : EVisibility::Collapsed)
+            .Text(LOCTEXT("NextToken", "Next token"))
+            .OnClicked_Lambda([this]()
+            {
+                SelectedTokenIndex = (SelectedTokenIndex + 1) % SelectedTokens.Num();
+                RebuildToken(SelectedTokens[SelectedTokenIndex]);
+                return FReply::Handled();
+            })
         ]);
 }
 
@@ -983,10 +996,32 @@ void SDnd5eBestiaryBrowser::RebuildImages()
         const auto Artwork = LoadLocalArtwork(Image.Resource, Root, 640.0f);
         if (!Artwork) { continue; }
 
-        ImageBody->AddSlot().AutoHeight().HAlign(HAlign_Left).Padding(0, 0, 0, 8)
+        const bool bLight = Image.Presentation.HasTagExact(Dnd5e::Content::Presentation::ExpectsLightBackground);
+        const bool bDark = Image.Presentation.HasTagExact(Dnd5e::Content::Presentation::ExpectsDarkBackground);
+        // Conflicting hints use the neutral editor background.
+        const FLinearColor Background = bLight != bDark
+            ? FLinearColor(bLight ? FColor(240, 240, 240) : FColor(24, 24, 24)) : FLinearColor::Transparent;
+        TSharedRef<SVerticalBox> Illustration = SNew(SVerticalBox);
+        if (!Image.Title.IsEmpty())
+        {
+            Illustration->AddSlot().AutoHeight().Padding(0, 0, 0, 4)
+            [ MakeStatBlockText(Dnd5eBrowserText::FormatRichInlines(Image.Title, true)) ];
+        }
+        Illustration->AddSlot().AutoHeight().HAlign(HAlign_Left)
         [
-            SNew(SImage).Image_Lambda([Artwork]() { return &Artwork->Brush; })
+            SNew(SBorder).BorderImage(FCoreStyle::Get().GetBrush("WhiteBrush"))
+            .BorderBackgroundColor(Background).Padding(4)
+            [
+                SNew(SImage).Image_Lambda([Artwork]() { return &Artwork->Brush; })
+                .ToolTipText(FText::FromString(Image.AltText))
+            ]
         ];
+        if (!Image.Credit.IsEmpty())
+        {
+            Illustration->AddSlot().AutoHeight().Padding(0, 4, 0, 0)
+            [ MakeStatBlockText(Dnd5eBrowserText::FormatRichInlines(Image.Credit)) ];
+        }
+        ImageBody->AddSlot().AutoHeight().Padding(0, 0, 0, 8)[ Illustration ];
         ++Displayed;
     }
 
@@ -1069,6 +1104,22 @@ void SDnd5eBestiaryBrowser::RebuildStatBlock(const Dnd5eBestiaryStatBlockText::F
         ];
         AddRule(*StatBlockBody);
         AddRichText(*StatBlockBody, Section.BodyMarkup, FMargin(0, 0, 0, 4));
+    }
+
+    if (!Card.SourceMetadata.IsEmpty())
+    {
+        StatBlockBody->AddSlot().AutoHeight().Padding(0, 4)
+        [
+            SNew(SExpandableArea).InitiallyCollapsed(true)
+            .HeaderContent()
+            [
+                SNew(STextBlock).Text(LOCTEXT("SourceMetadata", "Source record"))
+            ]
+            .BodyContent()
+            [
+                SNew(STextBlock).Text(Card.SourceMetadata).AutoWrapText(true)
+            ]
+        ];
     }
 
     AddReprintLinks(Relationships);

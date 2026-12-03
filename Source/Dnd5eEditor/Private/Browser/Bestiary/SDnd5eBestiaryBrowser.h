@@ -4,6 +4,7 @@
 
 #include "CoreMinimal.h"
 #include "Records/Dnd5eRecordId.h"
+#include "Values/Dnd5eMediaReference.h"
 #include "Widgets/SCompoundWidget.h"
 #include "Widgets/Views/SListView.h"
 #include "Content/Dnd5eContentType.h"
@@ -83,6 +84,8 @@ private:
 	void SetImagesMessage(const FText& Message);
 	void RebuildImages();
 	void RebuildToken(const FDnd5eMediaReference& Token);
+	TArray<FDnd5eMediaReference> SelectedTokens;
+	int32 SelectedTokenIndex = 0;
 
 	FReply ShowDetailsPage(int32 PageIndex);
 	void SetInfoText(const FText& Text);
