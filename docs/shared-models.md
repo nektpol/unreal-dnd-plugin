@@ -12,6 +12,8 @@ The implemented Content and supporting value types are a normalized model, not t
 
 Related shared [rule definitions](rule-definitions.md) reuse these identities, provenance, source memberships, timing values, media references and Content. `ValidateContent(Owner, Blocks)` now exposes bounded Content validation independently of spells.
 
+Related [class and feature data](class-data.md) reuses these values. The shared Choice block adds optional cardinality and ordered Content options; `TryGetChoice` returns its exact payload or resets output.
+
 ## Contents
 
 - [Selectors, destinations, and supplementary values](#selectors-destinations-and-supplementary-values)
@@ -19,6 +21,7 @@ Related shared [rule definitions](rule-definitions.md) reuse these identities, p
   - [FDnd5eRecordSelector](#fdnd5erecordselector)
   - [FDnd5eClassFeatureSelector](#fdnd5eclassfeatureselector)
   - [FDnd5eSubclassFeatureSelector](#fdnd5esubclassfeatureselector)
+  - [FDnd5eSubclassSelector](#fdnd5esubclassselector)
   - [FDnd5eDeitySelector](#fdnd5edeityselector)
   - [FDnd5eSourceMembership](#fdnd5esourcemembership)
   - [FDnd5eSourceEditionAssignment](#fdnd5esourceeditionassignment)
@@ -38,6 +41,7 @@ Related shared [rule definitions](rule-definitions.md) reuse these identities, p
 - [Diagnostics](#diagnostics)
 - [Reusable values](#reusable-values)
     - [Ability-score minimum](#ability-score-minimum)
+    - [Ability formula](#ability-formula)
     - [Alignment requirement](#alignment-requirement)
     - [Damage expression](#damage-expression)
     - [Armor-class definition](#armor-class-definition)
@@ -47,6 +51,12 @@ Related shared [rule definitions](rule-definitions.md) reuse these identities, p
     - [Scaled roll](#scaled-roll)
     - [Numeric value](#numeric-value)
     - [Media reference](#media-reference)
+- [Grants and requirements](#grants-and-requirements)
+  - [Ability groups and requirements](#ability-groups-and-requirements)
+  - [Proficiency grants](#proficiency-grants)
+  - [Grant progressions](#grant-progressions)
+  - [Equipment grants](#equipment-grants)
+  - [Additional spell grants](#additional-spell-grants)
 - [Measurements and timing](#measurements-and-timing)
     - [Size](#size)
     - [Mass](#mass)
@@ -84,6 +94,7 @@ Related shared [rule definitions](rule-definitions.md) reuse these identities, p
         - [Text, paragraphs, and sections](#text-paragraphs-and-sections)
         - [List items](#list-items)
         - [List container](#list-container)
+        - [Choice blocks](#choice-blocks)
         - [Tables](#tables)
             - [Table-cell base fields](#table-cell-base-fields)
             - [Table field contract](#table-field-contract)
@@ -99,6 +110,8 @@ Related shared [rule definitions](rule-definitions.md) reuse these identities, p
         - [Galleries](#galleries)
     - [Inline content](#inline-content)
         - [Formatted inline content](#formatted-inline-content)
+        - [Tooltip content](#tooltip-content)
+        - [Source page links](#source-page-links)
         - [Annotation content](#annotation-content)
         - [Percent-chance annotation value](#percent-chance-annotation-value)
         - [Numeric content](#numeric-content)
@@ -233,6 +246,21 @@ Values that domain models and content payloads can share without requiring a doc
 | Minimum | `int32 = 0` | Inclusive threshold |
 
 The containing array supplies presence. Construction does not validate the ability identity or threshold, and this value does not inspect a character.
+
+### Ability formula
+
+[FDnd5eAbilityFormula](../Source/Dnd5e/Public/Values/Dnd5eAbilityFormula.h) is an exported BlueprintType value with EditAnywhere/BlueprintReadWrite fields. It describes an unevaluated base plus optional proficiency bonus and one ability modifier.
+
+| Field | C++ type and default | Meaning |
+| --- | --- | --- |
+| Base | `int32 = 0` | Fixed nonnegative base |
+| bAddProficiencyBonus | `bool = false` | Whether proficiency bonus contributes |
+| Abilities | `FGameplayTagContainer{}` | Explicit alternative Ability tags; choose one modifier |
+| bUseSpellcastingAbility | `bool = false` | Uses the actor/provider spellcasting ability instead of an explicit tag |
+
+Exactly one ability source is active: a nonempty set of the six existing Ability tags, or the contextual spellcasting flag. Multiple explicit tags are alternatives, not added together. The class adapter maps abilityDc to Base 8 and abilityAttackMod to Base 0, with proficiency enabled. It keeps the authored label in Annotation.Display and the complete source object in SourceAnnotation. It does not choose an ability, calculate a modifier or evaluate the result.
+
+DifficultyClass and AttackRoll annotations may carry this exact value type. `TryGetAnnotationAbilityFormula` accepts those two roles and copies the formula; every failure resets all fields. Existing numeric DC and d20 extractors retain their exact prior types and return false for a formula value. General Content validation checks the ability source and allowed tags.
 
 ### Alignment requirement
 
@@ -374,6 +402,225 @@ For an image, the resolver context supplies the selected image root. The source'
 Relative paths must remain relative and resolve within the selected root; do not interpret absolute paths or parent traversal as valid dataset-relative resource locations. Path normalization and containment checking are future resolver responsibilities. Preserve source strings when normalization cannot be justified rather than silently opening an unrelated local file. ExternalUrl stores a destination only; it does not authorize or implement a network request.
 
 The inspected renderer supports both internal and external media hrefs. All image hrefs observed in the supplied snapshot were internal. Declaring ExternalUrl support in this value does not establish an external-image loader. Binary media, local absolute roots, and generated textures remain outside the plugin repository under the external-content policy.
+
+## Grants and requirements
+
+[Dnd5eGrantTypes.h](../Source/Dnd5e/Public/Grants/Dnd5eGrantTypes.h) declares shared BlueprintType values with EditAnywhere/BlueprintReadWrite fields. Classes compose them for starting training, multiclassing and level selections. They describe authored declarations; consumers own choice completion, filter evaluation, proficiency application and character state.
+
+### Ability groups and requirements
+
+`FDnd5eAbilityGroup` contains `FGameplayTagContainer Abilities{}`. Every member must be one of the six existing Ability tags. All members of one group apply together; a primary-ability array offers alternatives between groups. Fighter's Strength-or-Dexterity alternatives remain distinct from Monk's Dexterity-and-Wisdom group.
+
+`FDnd5eAbilityMinimumGroup` contains `TArray<FDnd5eAbilityScoreMinimum> Minimums{}`. In `AnyGroups`, each group requires any one of its listed minima. Every group must be satisfied, together with all `AllOf` entries. The source `requirements.or` array is therefore a sequence of OR clauses, not a flattened list of jointly required abilities. Each minimum reuses the shared [ability-score minimum](#ability-score-minimum), with a known Ability tag and a value from 1 to 30. The importer does not invent requirements for revised classes that omit them.
+
+`FDnd5eAbilityRequirements`:
+
+| Field | C++ type and default | Meaning |
+| --- | --- | --- |
+| AllOf | `TArray<FDnd5eAbilityScoreMinimum>{}` | Every listed minimum is required |
+| AnyGroups | `TArray<FDnd5eAbilityMinimumGroup>{}` | Every group requires at least one of its members |
+| Entries | `TArray<FDnd5eContentBlock>{}` | Additional authored requirement text |
+| Metadata | `FDnd5eContentMetadata{}` | Source origin and complete original declaration |
+
+### Proficiency grants
+
+`EDnd5eProficiencyDomain` has Unspecified, Skill, Weapon, Armor and Tool. These are mutually exclusive domain values, independent of the source's individual proficiency identifiers.
+
+`FDnd5eProficiencyChoice`:
+
+| Field | C++ type and default | Meaning |
+| --- | --- | --- |
+| Count | `int32 = 1` | Required selection count; zero when bAll is true |
+| From | `TArray<FString>{}` | Explicit authored choice identifiers |
+| Pool | `FString{}` | Named source pool: any, anyArtisansTool or anyMusicalInstrument |
+| Filter | `FString{}` | Unevaluated source filter expression |
+| bAll | `bool = false` | Grant every matching filter result rather than choose Count |
+
+Exactly one of From, Pool and Filter is active. Counted choices are positive and cannot exceed an explicit From list. An all-matches declaration uses Filter and Count zero. Identifiers, pool names and filters preserve the source vocabulary; they are not silently converted to catalog IDs or evaluated against an assumed dataset.
+
+`FDnd5eProficiencyOption`:
+
+| Field | C++ type and default | Meaning |
+| --- | --- | --- |
+| Fixed | `TArray<FString>{}` | All explicitly granted identifiers in this option |
+| Choices | `TArray<FDnd5eProficiencyChoice>{}` | All choices to complete within this option |
+| Metadata | `FDnd5eContentMetadata{}` | Source origin and original option object |
+
+`FDnd5eProficiencyDisplay`:
+
+| Field | C++ type and default | Meaning |
+| --- | --- | --- |
+| Proficiency | `FString{}` | Original string or explicit proficiency key |
+| Display | `TArray<FDnd5eInlineContent>{}` | Parsed full display text, including references and restrictions |
+| bOptional | `bool = false` | Explicit optional presentation flag |
+| Metadata | `FDnd5eContentMetadata{}` | Source origin and original string/object |
+
+`FDnd5eProficiencyGrant`:
+
+| Field | C++ type and default | Meaning |
+| --- | --- | --- |
+| Domain | `EDnd5eProficiencyDomain = Unspecified` | Skill, weapon, armor or tool domain |
+| Alternatives | `TArray<FDnd5eProficiencyOption>{}` | Choose one option; grants and choices within it apply together |
+| Display | `TArray<FDnd5eProficiencyDisplay>{}` | Ordered authored presentation, separate from structured alternatives |
+| Metadata | `FDnd5eContentMetadata{}` | Source origin and original structured or display array |
+
+Source skills and the structured armorProficiencies, weaponProficiencies and toolProficiencies arrays populate Alternatives. The armor, weapons and tools arrays populate Display. When structured declarations are absent, the presentation remains available without fabricated structured grants. A Druid armor restriction remains in Display, and Monk's two tool options remain alternatives. Reading both structured and presentation forms does not grant training twice. Display-only prose still requires a consumer's interpretation; these values do not claim complete proficiency execution semantics.
+
+### Grant progressions
+
+`FDnd5eGrantProgressionStep`:
+
+| Field | C++ type and default | Meaning |
+| --- | --- | --- |
+| Level | `int32 = 0` | Declared level, 1 to 20 for class imports |
+| Count | `int32 = 0` | Authored count at this step, including explicit zero |
+| Required | `TArray<FDnd5eRecordSelector>{}` | Required selections within that count |
+| Metadata | `FDnd5eContentMetadata{}` | Source location and original count |
+
+`FDnd5eGrantProgression`:
+
+| Field | C++ type and default | Meaning |
+| --- | --- | --- |
+| Category | `FGameplayTag{}` | Existing OptionalFeature, Feat or ItemMastery category |
+| Name | `FString{}` | Authored progression label; absent for source mastery progression |
+| FilterField | `FString{}` | Source featureType/category discriminator; absent for mastery |
+| Filters | `TArray<FString>{}` | Authored allowed feature types or feat categories |
+| bDense | `bool = false` | Source array versus sparse level object |
+| Steps | `TArray<FDnd5eGrantProgressionStep>{}` | Sorted, unique explicit levels |
+| Metadata | `FDnd5eContentMetadata{}` | Source origin and complete original declaration |
+
+Dense arrays map index zero to level one and preserve explicit zero counts. Sparse objects retain only their supplied level entries, sorted numerically. The reader does not carry counts forward, derive gained-versus-total deltas, expand filter results or grant selections automatically. Required name|source selectors preserve an omitted source without defaulting it. Required targets in unread optional-feature/feat catalogs remain declarations rather than resolved records.
+
+The native `Dnd5e::Grants::ValidatePrimaryAbilities`, `ValidateRequirements`, `ValidateProficiencies` and `ValidateProgressions` helpers enforce these structural contracts. Class catalog replacement also validates requirement and proficiency display Content, and remains atomic on failure.
+
+### Equipment grants
+
+[Dnd5eEquipmentGrant.h](../Source/Dnd5e/Public/Grants/Dnd5eEquipmentGrant.h) declares shared equipment choices. `EDnd5eEquipmentGrantKind` has Unspecified, Item, CategoryChoice, Money and Special.
+
+`FDnd5eEquipmentGrant`:
+
+| Field | C++ type and default | Meaning |
+| --- | --- | --- |
+| Kind | `EDnd5eEquipmentGrantKind = Unspecified` | Exactly one active grant kind |
+| Item | `FDnd5eRecordSelector{}` | Item name and explicitly supplied publication |
+| Quantity | `int32 = 1` | Positive number of items/category selections/special grants |
+| EquipmentTypes | `TArray<FString>{}` | Alternative source equipment categories for CategoryChoice |
+| Money | `TArray<FDnd5eMoney>{}` | Currency amounts for Money; source value maps to copper |
+| SpecialText | `FString{}` | Explicit special-equipment description |
+| Metadata | `FDnd5eContentMetadata{}` | Origin and complete original string/object |
+
+Source item strings and item objects populate Item. equipmentType/equipmentTypes populate the category alternatives without expanding them against an assumed catalog. value is a copper amount and does not also carry an equipment quantity. Money remains an array of the existing money value; the adapter does not invent converted coin denominations. special remains an explicitly authored special grant, such as a spellbook with no item UID.
+
+`FDnd5eEquipmentBundle`:
+
+| Field | C++ type and default | Meaning |
+| --- | --- | --- |
+| Label | `FString{}` | Authored alternative label, or underscore for an unconditional bundle |
+| Items | `TArray<FDnd5eEquipmentGrant>{}` | All grants within this bundle apply together |
+| Metadata | `FDnd5eContentMetadata{}` | Origin and original bundle array |
+
+`FDnd5eEquipmentChoice`:
+
+| Field | C++ type and default | Meaning |
+| --- | --- | --- |
+| bChoose | `bool = false` | Choose one complete bundle when true |
+| Options | `TArray<FDnd5eEquipmentBundle>{}` | Alternative bundles, or one unconditional underscore bundle |
+| Metadata | `FDnd5eContentMetadata{}` | Origin and complete source group |
+
+Each defaultData array element becomes one group. An underscore group grants its entire bundle. Other labels offer alternative complete bundles; labels are sorted for deterministic output. An unconditional bundle cannot be mixed with alternatives in the same group. Choosing a bundle containing a sword, a pack and money keeps all three together.
+
+`FDnd5eStartingEquipment`:
+
+| Field | C++ type and default | Meaning |
+| --- | --- | --- |
+| bHasAdditionalFromBackground | `bool = false` | Distinguishes an omitted background-equipment flag |
+| bAdditionalFromBackground | `bool = false` | Explicit flag value, including false |
+| DefaultDescription | `TArray<FDnd5eContentBlock>{}` | Parsed default presentation text |
+| Entries | `TArray<FDnd5eContentBlock>{}` | Parsed additional entries |
+| bHasGoldAlternative | `bool = false` | Whether an alternative gold expression was declared |
+| GoldAlternative | `TArray<FDnd5eInlineContent>{}` | Parsed alternative expression, reusing dice annotations |
+| AlternativeCurrency | `EDnd5eCurrency = Unspecified` | Gold for the source goldAlternative declaration |
+| Choices | `TArray<FDnd5eEquipmentChoice>{}` | All structured groups in source array order |
+| Metadata | `FDnd5eContentMetadata{}` | Origin and complete starting-equipment object |
+
+Descriptions and structured groups are separate representations of the source, not two grants to apply. Readable restrictions that the source does not encode structurally remain in Content. The importer does not choose bundles, spend money or roll starting gold. `Dnd5e::Grants::ValidateEquipment` checks active kinds, quantities, alternative shape and currency values; the class catalog additionally validates the Content.
+
+### Additional spell grants
+
+[Dnd5eSpellGrant.h](../Source/Dnd5e/Public/Grants/Dnd5eSpellGrant.h) provides reusable spell declarations, separate from the spell record itself. It declares these enums:
+
+| Enum | Members |
+| --- | --- |
+| EDnd5eSpellGrantMode | Unspecified, Known, Innate, Prepared, Expanded |
+| EDnd5eSpellGrantUnlock | Unspecified, Level, SpellLevel |
+| EDnd5eSpellGrantUsageKind | Unspecified, AtWill, Ritual, Daily, Rest, Resource, Limited |
+| EDnd5eSpellGrantSelection | Unspecified, Specific, Choose, All |
+
+`FDnd5eGrantedSpell`:
+
+| Field | C++ type and default | Meaning |
+| --- | --- | --- |
+| Selector | `FDnd5eRecordSelector{}` | Spell category, name and explicit publication |
+| SourceUid | `FString{}` | Complete original name/source/cast-level UID |
+| bHasCastLevel | `bool = false` | Whether a casting-level suffix was supplied |
+| CastLevel | `int32 = 0` | Explicit cast level; c maps to cantrip level zero |
+| Metadata | `FDnd5eContentMetadata{}` | Origin and original UID string |
+
+name|source#c retains the publication separately from the cantrip cast-level annotation. Numeric suffixes map to levels zero through nine. Omitting a publication leaves an incomplete selector; the importer does not silently supply PHB or invent a target ID. SourceUid remains unchanged.
+
+`FDnd5eSpellGrantUsage`:
+
+| Field | C++ type and default | Meaning |
+| --- | --- | --- |
+| Kind | `EDnd5eSpellGrantUsageKind = Unspecified` | Frequency, ritual/at-will role, or resource cost |
+| bHasCount | `bool = false` | Whether a fixed numeric count was supplied |
+| Count | `int32 = 0` | Fixed use count, or per-cast cost for Resource |
+| CountAbility | `FGameplayTag{}` | Ability modifier used as the count instead of a fixed integer |
+| bEach | `bool = false` | Explicit e suffix gives the count to each spell |
+| GroupKey | `FString{}` | Identifies one usage group within the owning record and grant set |
+| Metadata | `FDnd5eContentMetadata{}` | Origin and original usage-group array |
+
+Without bEach, grants sharing GroupKey share one usage declaration. The importer does not turn a single shared daily use into one use per spell. Ability-based counts remain Ability tags without computing a modifier. Rest does not silently become short rest or long rest. Resource counts are costs against the enclosing set's ResourceName. GroupKey is a logical declaration key scoped to its owner/set, not a catalog identity.
+
+`FDnd5eSpellGrant`:
+
+| Field | C++ type and default | Meaning |
+| --- | --- | --- |
+| Mode | `EDnd5eSpellGrantMode = Unspecified` | Known, innate, prepared or expanded-list declaration |
+| Unlock | `EDnd5eSpellGrantUnlock = Unspecified` | No threshold, owner progression level or accessible spell level |
+| Level | `int32 = 0` | Declared threshold on the selected axis |
+| Usage | `FDnd5eSpellGrantUsage{}` | Usage group, frequency, count or resource cost |
+| Selection | `EDnd5eSpellGrantSelection = Unspecified` | Specific spell, counted choice or all filter matches |
+| Count | `int32 = 1` | Selection cardinality; zero for All |
+| bHasFilter | `bool = false` | Distinguishes a filter choice from an explicit UID choice list |
+| Filter | `FString{}` | Unevaluated source filter; an explicitly empty filter is unconstrained |
+| Spells | `TArray<FDnd5eGrantedSpell>{}` | One specific spell or explicit choice options |
+| Metadata | `FDnd5eContentMetadata{}` | Origin and original spell-selection entry |
+
+Source numeric level keys map to Level; sN maps to SpellLevel and underscore has no threshold. The Level axis belongs to the provider: classes use class progression levels. Expanded-list access does not automatically prepare or learn a spell. Plain UID entries become Specific, choose strings become filter choices, choose.from becomes an explicit list choice, and all becomes all matching results. Empty choose strings are valid unconstrained queries, distinct from an absent filter. Filters remain source expressions; no results are expanded or guessed.
+
+`FDnd5eSpellGrantSet`:
+
+| Field | C++ type and default | Meaning |
+| --- | --- | --- |
+| Name | `FString{}` | Optional authored block label |
+| Ability | `FGameplayTag{}` | Explicit spellcasting Ability tag |
+| ResourceName | `FString{}` | Authored resource used by Resource declarations |
+| Grants | `TArray<FDnd5eSpellGrant>{}` | Mode/unlock/usage-qualified selections |
+| Metadata | `FDnd5eContentMetadata{}` | Origin and complete original block |
+
+Block boundaries and labels remain available; the importer does not decide which named block applies to a character. A resource declaration requires its resource name. Native validation rejects conflicting counts within the same shared usage group.
+
+`FDnd5eFixedSpellProgression`:
+
+| Field | C++ type and default | Meaning |
+| --- | --- | --- |
+| Level | `int32 = 0` | Owner progression level, one through twenty |
+| SpellLevel | `int32 = 0` | Spell level, zero through nine |
+| Count | `int32 = 0` | Declared count, including zero |
+| Metadata | `FDnd5eContentMetadata{}` | Origin and original matrix count |
+
+spellsKnownProgressionFixedByLevel becomes sorted, unique Level/SpellLevel cells. Counts are preserved without filling missing cells or calculating gains. The class record separately retains explicit presence/value for spellsKnownProgressionFixedAllowLowerLevel, including classes whose fixed progression uses the existing numeric progression array. `Dnd5e::Grants::ValidateSpellGrants` and `ValidateFixedSpells` enforce the structural contracts; learning/casting decisions and gameplay execution remain consumer-owned.
 
 ## Measurements and timing
 
@@ -669,10 +916,11 @@ Unreal provides Blueprint operations for creating and retrieving instanced struc
 
 #### Typed extraction API
 
-The exported UDnd5eContentLibrary in [Dnd5eContentLibrary.h](../Source/Dnd5e/Public/Content/Dnd5eContentLibrary.h) exposes these 18 BlueprintCallable/BlueprintPure static functions. Each returns bool, takes a const input reference, and fills an output reference of the listed type.
+The exported UDnd5eContentLibrary in [Dnd5eContentLibrary.h](../Source/Dnd5e/Public/Content/Dnd5eContentLibrary.h) exposes these 31 BlueprintCallable/BlueprintPure static functions. Each returns bool, takes a const input reference, and fills an independent output reference.
 
 | Function | Input type | Output type |
 | --- | --- | --- |
+| TryGetChoice | `FDnd5eContentBlock` | `FDnd5eChoiceContent` |
 | TryGetSection | `FDnd5eContentBlock` | `FDnd5eSectionContent` |
 | TryGetParagraph | `FDnd5eContentBlock` | `FDnd5eParagraphContent` |
 | TryGetInlineText | `FDnd5eInlineContent` | `FDnd5eTextContent` |
@@ -691,6 +939,18 @@ The exported UDnd5eContentLibrary in [Dnd5eContentLibrary.h](../Source/Dnd5e/Pub
 | TryGetGallery | `FDnd5eContentBlock` | `FDnd5eGalleryContent` |
 | TryGetUnsupportedBlock | `FDnd5eContentBlock` | `FDnd5eUnsupportedContent` |
 | TryGetUnsupportedInline | `FDnd5eInlineContent` | `FDnd5eUnsupportedContent` |
+| TryGetAnnotationDifficultyClass | `FDnd5eAnnotationContent` | `FDnd5eNumber` |
+| TryGetAnnotationD20Roll | `FDnd5eAnnotationContent` | `FDnd5eD20Roll` |
+| TryGetAnnotationRechargeRoll | `FDnd5eAnnotationContent` | `FDnd5eRechargeRoll` |
+| TryGetAnnotationPercentChance | `FDnd5eAnnotationContent` | `FDnd5eChanceContentValue` |
+| TryGetAnnotationScaledRoll | `FDnd5eAnnotationContent` | `FDnd5eScaledRoll` |
+| TryGetDocumentLink | `FDnd5eInlineContent` | `FDnd5eDocumentLinkContent` |
+| TryGetQuickReference | `FDnd5eInlineContent` | `FDnd5eQuickReferenceContent` |
+| TryGetQueryLink | `FDnd5eInlineContent` | `FDnd5eQueryLinkContent` |
+| TryGetTooltip | `FDnd5eInlineContent` | `FDnd5eTooltipContent` |
+| TryGetPageLink | `FDnd5eInlineContent` | `FDnd5ePageLinkContent` |
+| TryGetBlockReference | `FDnd5eContentBlock` | `FDnd5eReferenceContent` |
+| TryGetAnnotationAbilityFormula | `FDnd5eAnnotationContent` | `FDnd5eAbilityFormula` |
 
 Wrapper helpers check the exact native Kind, valid FInstancedStruct storage, and exact UScriptStruct payload type. Success copies the payload into the output and returns true; failure resets the output to its default and returns false. They do not mutate the input, traverse children, log expected extraction failures, resolve references, or validate a payload's rule semantics. TryGetAnnotationDiceExpression instead checks the inner annotation Kind for DiceRoll or DamageRoll and extracts an exact FDnd5eDiceExpression from Annotation.Value with the same copy/reset contract.
 
@@ -703,6 +963,8 @@ Decision: inline items use the same kind-Gameplay-Tag and `FInstancedStruct` pay
 | Text | Literal text |
 | Formatted span | Formatting tags and ordered inline children |
 | Record reference | Display content and target reference, following the inline-reference policy |
+| Tooltip | Parsed display and a literal tooltip title |
+| Source page link | Parsed display, relative source page and optional fragment |
 | External link | Display content and destination URI |
 | Document-local anchor link | Display content and target anchor ID in the owning document |
 | Annotation | Structured information such as a dice expression, preserved without execution |
@@ -717,7 +979,7 @@ Decision: organize content as an ordered tree. A document contains an ordered ar
 
 Ordinary blocks and inline items do not require catalog record IDs. Links to independently identifiable content continue to use the record-reference model. Source-provided anchors are stored in Metadata.AnchorId; document scoping and resolution remain adapter/catalog responsibilities.
 
-The reflected declarations implement an owned ordered tree rather than a graph of shared catalog records. The spell reader checks supported source shapes and enforces Content/inline depth 64 and converted-value budgets during conversion. This does not supply a general validator for arbitrarily authored reflected trees; complete recursive child-kind/semantic validation remains pending.
+The reflected declarations implement an owned ordered tree rather than a graph of shared catalog records. The spell reader checks supported source shapes and enforces Content/inline depth 64 and converted-value budgets during conversion. The [shared validator](content-validation.md) checks arbitrarily authored supported trees with bounded recursive kind/type and local-value checks. It does not interpret every D&D prose rule.
 
 ### Content metadata
 
@@ -768,6 +1030,7 @@ Decision: use distinct supporting types for block content rather than one oversi
 | --- | --- |
 | Paragraph | Ordered inline content |
 | Section | Heading and ordered child blocks |
+| RecordReference | Shared FDnd5eReferenceContent for an embedded record/stat-block request |
 | List | Ordered list items, each containing blocks |
 | Table | Column information, rows, and structured cells |
 | Quote | Content and optional attribution |
@@ -799,6 +1062,18 @@ Decision: use `FDnd5eListItemContent` as a supporting value owned by a list.
 Labels can preserve formatting and references through the shared inline model. A list item does not need its own catalog record ID or wrapper-kind tag. Its containing list owns it as a typed value. The list container's presentation and numbering fields are specified separately.
 
 Label, Blocks, and Metadata are implemented. The adapter must populate Metadata from the source item rather than silently dropping item-level anchors or overrides.
+
+#### Choice blocks
+
+`FDnd5eChoiceContent` represents ordered authored options with an optional count. It is shared across content domains, including class features. It declares choices; it does not select or grant them.
+
+| Field | C++ type and default | Meaning |
+| --- | --- | --- |
+| bHasCount | `bool = false` | Whether the source declares a selection count |
+| Count | `int32 = 0` | Declared count, when present |
+| Options | `TArray<FDnd5eContentBlock>{}` | Ordered options |
+
+The discriminator is `Dnd5e::Content::Block::Choice`. `TryGetChoice` requires the exact tag and struct type, returns an independent copy, and resets output on failure. A supplied count must be positive and no larger than Options.Num(); an omitted count stays unspecified. The JSON options block preserves its original object in metadata, including source presentation hints. The shared text preview displays the supplied count and option bodies.
 
 #### List container
 
@@ -1012,6 +1287,33 @@ Store this payload in an inline wrapper whose kind identifies formatted content.
 
 The plugin preserves formatting information; a consuming UI determines its visual rendering. Do not flatten formatted spans into strings or discard embedded reference semantics. The implemented wrapper kind is `Dnd5e.Content.Inline.Formatted`; native formatting tags include `Dnd5e.Content.Formatting.Bold`, `Dnd5e.Content.Formatting.Italic`, and `Dnd5e.Content.Formatting.Note`, and `Dnd5e.Content.Formatting.SmallCaps`. Source notes carry Note and Italic together; footnotes preserve visible text and note content. `TryGetFormatted` follows the typed extraction contract. Source tokens are retained; the separate [Content validator](content-validation.md) checks nested wrapper/value consistency without executing content.
 
+#### Tooltip content
+
+`Dnd5e::Content::Inline::Tooltip` carries `FDnd5eTooltipContent`. `TryGetTooltip` follows the exact-kind/type, independent-copy and complete-reset contract.
+
+| Field | C++ type and default | Meaning |
+| --- | --- | --- |
+| Display | `TArray<FDnd5eInlineContent>{}` | Parsed visible label |
+| Tooltip | `FString{}` | Literal source title text |
+| SourceFormat | `FString{}` | Source syntax identifier |
+| SourceReference | `FString{}` | Complete original tooltip token |
+
+The source tip renderer treats its title as literal text. Markup-like text inside Tooltip is retained rather than parsed into hidden references. Display remains recursive Content and participates in validation, collection and previews. Plain text previews show the label; this value does not create hover UI automatically.
+
+#### Source page links
+
+`Dnd5e::Content::Inline::PageLink` carries `FDnd5ePageLinkContent`. `TryGetPageLink` follows the same copy/reset contract.
+
+| Field | C++ type and default | Meaning |
+| --- | --- | --- |
+| Display | `TArray<FDnd5eInlineContent>{}` | Parsed visible label |
+| Page | `FString{}` | Relative source HTML page |
+| Fragment | `FString{}` | Optional retained destination fragment |
+| SourceFormat | `FString{}` | Source syntax identifier |
+| SourceReference | `FString{}` | Complete original page-link token |
+
+The 5etools inline form maps to this destination without guessing an external host URL. Page must satisfy the dataset-relative path policy, end in .html and omit query/fragment delimiters; Fragment is separate and bounded. These are source destinations for a consumer to translate or present, not fetched pages or automatically opened links. Label references remain part of the ordinary Content tree.
+
 #### Annotation content
 
 Implemented: exported, Blueprint-visible `FDnd5eAnnotationContent` is declared in `Dnd5eContentType.h`, after the inline wrapper. An annotation adds semantic information to its display content. Its kind selects a typed value, allowing different annotation families without adding unrelated optional fields to one struct. Storage, native tags, typed extraction, copy/reset behavior, serialization, and dice/damage token conversion are covered by the current [automation suite](testing.md). The [reader coverage](json-spell-reader.md#current-annotation-coverage) lists the implemented annotation roles and remaining families.
@@ -1089,18 +1391,19 @@ Implemented: `FDnd5eReferenceContent` is an exported, Blueprint-visible payload 
 | Display | `TArray<FDnd5eInlineContent>`, empty | Label in reading order, preserving formatting |
 | SourceFormat | `FString`, empty | Identifier for interpreting the original reference; use `5etools` for the inspected format |
 | SourceReference | `FString`, empty | Complete original reference token, including its tag name and supplied arguments |
+| TargetFragment | `FString`, empty | Optional intra-record navigation locator; separate from identity |
 | bHasTargetRecordId | `bool = false` | Whether TargetRecordId contains a normalized ID |
 | TargetRecordId | `FDnd5eRecordId`, empty | Normalized record identity, meaningful only when the flag is true |
 | bHasTargetSelector | `bool = false` | Whether a typed selector was parsed/supplied |
 | TargetSelector | `FDnd5eRecordSelector`, default | Requested domain/name/source and optional typed qualifier; independent of a target ID |
 
-The implemented wrapper kind is `Dnd5e::Content::Inline::Reference`, backed by `Dnd5e.Content.Inline.Reference`. The extraction API is `TryGetReference(const FDnd5eInlineContent& InlineContent, FDnd5eReferenceContent& Reference)` on `UDnd5eContentLibrary`, following the existing exact-kind, exact-type, copy-out, and reset-on-failure contract.
+The inline wrapper kind is `Dnd5e::Content::Inline::Reference`, backed by `Dnd5e.Content.Inline.Reference`. The block kind `Dnd5e::Content::Block::RecordReference` uses the same payload for embedded stat-block requests; `TryGetBlockReference` extracts it. Source style/page and the original embedded request remain in wrapper metadata. No target is fetched or expanded automatically. A six-argument class reference preserves its final navigation argument in TargetFragment without changing its class/subclass identity. The extraction API is `TryGetReference(const FDnd5eInlineContent& InlineContent, FDnd5eReferenceContent& Reference)` on `UDnd5eContentLibrary`, following the existing exact-kind, exact-type, copy-out, and reset-on-failure contract.
 
 The target flag means a normalized identity is available; it does not assert that a record exists in the active catalog. Target lookup is a separate operation. A reference whose source token cannot yet be normalized can retain Display and SourceReference with the flag false. If the flag is false, keep TargetRecordId default-constructed; if true, require a complete ID. Changing or replacing a catalog does not turn this value into a live object pointer.
 
 For imported references, retain the full original token and its SourceFormat even after normalization succeeds. The adapter derives usable Display content from an explicit label or the source's supported label rules; it must not require a successful catalog lookup to retain a readable label. Manually authored references need not invent a source token. A supplied SourceReference requires a nonempty SourceFormat. Interpretation of omitted arguments still requires the owning record/document context; a token alone does not settle its target.
 
-Display may contain text and formatted spans. Nested record references or other navigable links inside the label are invalid; a future recursive validator enforces this separately from typed extraction. Keep node provenance on the existing inline wrapper's Metadata. Document-local anchor links and external URLs follow the separate contracts below and are not encoded as fake record IDs. The original storage/accessor batch introduced no parser or resolver. The current reader normalizes supported source-explicit spell tokens, and the separate [spell catalog resolver](spell-catalog.md#spell-reference-resolution) can now look up a declared target ID without mutating this payload. Omitted-source and other-domain normalization remain separate work.
+Display may contain supported nested inline Content, including references and other destinations. The validator and reference collector walk those labels recursively. Keep node provenance on the existing inline wrapper's Metadata. Document-local anchor links and external URLs follow the separate contracts below and are not encoded as fake record IDs. The original storage/accessor batch introduced no parser or resolver. The current reader normalizes supported source-explicit spell tokens, and the separate [spell catalog resolver](spell-catalog.md#spell-reference-resolution) can now look up a declared target ID without mutating this payload. Omitted-source and other-domain normalization remain separate work.
 
 #### Content reference occurrences
 
@@ -1247,6 +1550,18 @@ A subclass-feature reference qualifier preserves the class, subclass, level, and
 
 ClassFeature reuses the class name, optional class publication, and level fields. The outer FDnd5eRecordSelector holds the feature name and optional feature publication. Its category is Category::SubclassFeature. The shared reader accepts the source grammar `name|class|classSource|subclassShortName|subclassSource|level|featureSource|display`, with level 1 through 20 and the last two components optional. Class references with name/source/display use Category::Class without a qualifier. Both remain unresolved until their target domain and source context are supplied.
 
+### FDnd5eSubclassSelector
+
+A subclass qualifier identifies the owning class. The outer `FDnd5eRecordSelector` carries the subclass short name and optional subclass publication. This shared selector can be retained before the class catalog or publication is available.
+
+| Field | C++ type and default |
+| --- | --- |
+| ClassName | `FString{}` |
+| bHasClassSource | `bool = false` |
+| ClassSourceId | `FString{}` |
+
+Declared in Dnd5eClassTypes.h. Category::Subclass requires this qualifier. An omitted class publication stays omitted for ordinary reference matching. The [class data contract](class-data.md) describes qualified IDs, source UID defaults and the separate resolution operations.
+
 ### FDnd5eDeitySelector
 
 This optional `FDnd5eRecordSelector.Qualifier` payload stores an explicitly authored pantheon.
@@ -1373,3 +1688,7 @@ See [supplementary input and metadata](spell-data-inputs.md) and [Content valida
 No default source, owning-item publication, dataset scope or target ID is invented. The definition catalog receives an explicit dataset scope and reports MissingSource when publication is omitted. This is storage, not an implemented parser/validator: construction does not reject incomplete selections or assign categories. See the [item composition](item-model.md) and [test evidence](testing.md).
 
 Type and property requests use this abbreviation selector. The definition records use shared headers and Content. Named mastery references use FDnd5eRecordSelector and Category.ItemMastery instead; a mastery name is not an abbreviation. The definition catalog shares the named mastery selector and the abbreviation selector across its lookup API. [Catalog contract](item-definitions.md#catalog-and-blueprint-api)
+
+### Additional source block normalization
+
+The shared Content reader maps standalone item/itemSub nodes to sections with their label and child Content. Feature-reference objects inside lists retain typed reference children instead of making the whole list opaque. tableGroup maps to an ordered section of table blocks; the source type and complete group evidence remain in Metadata. Table data/genTables fields are generator metadata retained in AdditionalMetadataJson, including inclusion and reprint hints. They do not prevent conversion of captions, headers, rows, cells or nested references. Generator hints are not gameplay rules or automatic catalog-generation commands.

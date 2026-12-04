@@ -10,6 +10,8 @@ Description and HigherLevelDescription are always checked. SupplementaryContent.
 
 `ValidateContent(Owner, Blocks)` provides the same bounded structural/value checks for a standalone `TArray<FDnd5eContentBlock>`, independent of the spell model. Its issue paths start at `/Content` and retain the supplied owner ID. Shared rule definition catalogs use this operation for their descriptions and other Content arrays. `ValidateSpellContent` retains its existing spell-specific paths and traversal. Neither operation resolves catalog references or interprets prose mechanics.
 
+Choice blocks validate optional positive counts against the number of ordered options. Class/subclass feature qualifiers retain their parent and level requirements; a subclass selector additionally declares its owning class and optional class publication.
+
 ## Checks
 
 | Family | Implemented checks |
@@ -17,7 +19,7 @@ Description and HigherLevelDescription are always checked. SupplementaryContent.
 | Wrappers | Known exact kind and exact nonempty payload type; parent/child tag matching is insufficient |
 | Numbers/annotations | Active number kind, finite decimals, nonblank literal/formula evidence, exact role/value types, nonnegative integer DC, d20 sides=20, chance 0–100 and recursive outcomes |
 | Scaling | Nonempty base expressions/increment and syntax, supported axis, positive sorted unique inputs; slot levels at most 9, psi inputs not given a universal spell-slot ceiling; base/input arrays individually at most 10,000 |
-| References | Active selector category/name/source and class-feature qualifier/level; active target ID completeness; paired retained format/token evidence; no inferred target existence |
+| References | Active selector category/name/source and class-feature qualifier/level, bounded separate navigation fragment; active target ID completeness; paired retained format/token evidence; no inferred target existence |
 | Labels | All Display arrays use ordinary recursive inline checks, preserving nested-label compatibility |
 | Lists/tables | Nonnegative list start, positive supplied column count, finite positive supplied weights, spans 1–4096, finite range ordering/nonnegative padding, rows no wider than declared columns; ragged rows accepted |
 | Media | Active relative-path or basic HTTP(S)-locator policy, active thumbnail/dimensions; gallery/supplement image arrays contain Image or Unsupported wrappers |
@@ -31,3 +33,11 @@ Tables permit at most 4096 columns, 10,000 rows across header/body, and 10,000 c
 BuildRequest.bValidateContent and LoadRequest.bValidateContent default false. When true, the builder validates candidates after supplementary joins and before atomic replacement. Result.ContentValidationIssues retains dedicated model issues even on a failed build, while ordinary Diagnostics receives a summary Error. Failure preserves the previous catalog; candidate records and unmatched supplementary rows are not exposed as a partial success. A successful result may carry opaque-content warnings.
 
 These options are available through the existing native/Blueprint request operations. Editor settings currently expose primary/availability selection only and do not silently enable validation. See [automated verification](testing.md) for the tested synthetic and supplied-data boundaries.
+
+## Class Content extensions
+
+Validation recognizes Tooltip and PageLink inline payloads, and RecordReference blocks sharing the reference payload. Tooltip titles remain literal strings, while their Display arrays recurse normally. Source page links require a safe relative .html path and a separate bounded fragment; no external host is inferred.
+
+DifficultyClass/AttackRoll annotations can carry an exact FDnd5eAbilityFormula instead of a numeric/DC or d20 value. Its base must be nonnegative and exactly one ability source must be active: explicit known Ability tags, or contextual spellcasting ability. Multiple explicit tags are alternatives. The validator checks structure without evaluating character statistics.
+
+Choice options, tooltip/page-link displays and embedded reference blocks also participate in the bounded reference collector. The supplied class audit validates all description, level-table, lore/image, equipment and proficiency presentation Content and requires no opaque Content warnings from either walker.

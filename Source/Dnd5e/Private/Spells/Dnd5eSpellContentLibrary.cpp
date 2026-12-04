@@ -28,10 +28,10 @@ namespace
 	bool IsContentStruct(const UScriptStruct* Type)
 	{
 		static const TSet<const UScriptStruct*> Types = {
-			FDnd5eContentBlock::StaticStruct(),				FDnd5eInlineContent::StaticStruct(),		FDnd5eSectionContent::StaticStruct(),		FDnd5eParagraphContent::StaticStruct(),
+			FDnd5eContentBlock::StaticStruct(),				FDnd5eInlineContent::StaticStruct(),		FDnd5eSectionContent::StaticStruct(), FDnd5eChoiceContent::StaticStruct(),		FDnd5eParagraphContent::StaticStruct(),
 			FDnd5eListContent::StaticStruct(),				FDnd5eListItemContent::StaticStruct(),		FDnd5eTableContent::StaticStruct(),			FDnd5eTableColumnContent::StaticStruct(),
 			FDnd5eTableRowContent::StaticStruct(),			FDnd5eTableCellContent::StaticStruct(),		FDnd5eQuoteContent::StaticStruct(),			FDnd5eInsetContent::StaticStruct(),
-			FDnd5eImageContent::StaticStruct(),				FDnd5eGalleryContent::StaticStruct(),		FDnd5eTextContent::StaticStruct(),			FDnd5eFormattedContent::StaticStruct(),
+			FDnd5eImageContent::StaticStruct(),				FDnd5eGalleryContent::StaticStruct(),		FDnd5eTextContent::StaticStruct(),			FDnd5eFormattedContent::StaticStruct(), FDnd5eTooltipContent::StaticStruct(), FDnd5ePageLinkContent::StaticStruct(),
 			FDnd5eReferenceContent::StaticStruct(),			FDnd5eAnnotationContent::StaticStruct(),	FDnd5eChanceContentValue::StaticStruct(),	FDnd5eNumberContent::StaticStruct(),
 			FDnd5eExternalLinkContent::StaticStruct(),		FDnd5eAnchorLinkContent::StaticStruct(),	FDnd5eUnsupportedContent::StaticStruct(),	FDnd5eDocumentLinkContent::StaticStruct(),
 			FDnd5eQuickReferenceContent::StaticStruct(),	FDnd5eQueryLinkContent::StaticStruct(),
@@ -43,6 +43,8 @@ namespace
 	{
 		if (bBlock)
 		{
+			if (Kind == Dnd5e::Content::Block::RecordReference) { return FDnd5eReferenceContent::StaticStruct(); }
+			if (Kind == Dnd5e::Content::Block::Choice) { return FDnd5eChoiceContent::StaticStruct(); }
 			if (Kind == Dnd5e::Content::Block::Section) { return FDnd5eSectionContent::StaticStruct(); }
 			if (Kind == Dnd5e::Content::Block::Paragraph) { return FDnd5eParagraphContent::StaticStruct(); }
 			if (Kind == Dnd5e::Content::Block::List) { return FDnd5eListContent::StaticStruct(); }
@@ -55,6 +57,8 @@ namespace
 		}
 		else
 		{
+			if (Kind == Dnd5e::Content::Inline::Tooltip) { return FDnd5eTooltipContent::StaticStruct(); }
+			if (Kind == Dnd5e::Content::Inline::PageLink) { return FDnd5ePageLinkContent::StaticStruct(); }
 			if (Kind == Dnd5e::Content::Inline::Text) { return FDnd5eTextContent::StaticStruct(); }
 			if (Kind == Dnd5e::Content::Inline::Formatted) { return FDnd5eFormattedContent::StaticStruct(); }
 			if (Kind == Dnd5e::Content::Inline::Reference) { return FDnd5eReferenceContent::StaticStruct(); }

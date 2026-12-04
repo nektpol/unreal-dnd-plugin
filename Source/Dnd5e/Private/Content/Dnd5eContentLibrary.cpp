@@ -303,3 +303,34 @@ bool UDnd5eContentLibrary::TryGetAnnotationRechargeRoll(const FDnd5eAnnotationCo
 	Value = Annotation.Value.Get<FDnd5eRechargeRoll>();
 	return true;
 }
+
+bool UDnd5eContentLibrary::TryGetChoice(const FDnd5eContentBlock& Block, FDnd5eChoiceContent& Choice)
+{
+ Choice = {};
+ if (Block.Kind != Dnd5e::Content::Block::Choice || Block.Payload.GetScriptStruct() != FDnd5eChoiceContent::StaticStruct()) { return false; }
+ Choice = Block.Payload.Get<FDnd5eChoiceContent>(); return true;
+}
+
+bool UDnd5eContentLibrary::TryGetTooltip(const FDnd5eInlineContent& Input, FDnd5eTooltipContent& Value)
+{
+ Value={};if (Input.Kind!=Dnd5e::Content::Inline::Tooltip||Input.Payload.GetScriptStruct()!=FDnd5eTooltipContent::StaticStruct()) { return false; }
+ Value=Input.Payload.Get<FDnd5eTooltipContent>();return true;
+}
+
+bool UDnd5eContentLibrary::TryGetPageLink(const FDnd5eInlineContent& Input, FDnd5ePageLinkContent& Value)
+{
+ Value={};if (Input.Kind!=Dnd5e::Content::Inline::PageLink||Input.Payload.GetScriptStruct()!=FDnd5ePageLinkContent::StaticStruct()) { return false; }
+ Value=Input.Payload.Get<FDnd5ePageLinkContent>();return true;
+}
+
+bool UDnd5eContentLibrary::TryGetBlockReference(const FDnd5eContentBlock& Input, FDnd5eReferenceContent& Value)
+{
+ Value={};if (Input.Kind!=Dnd5e::Content::Block::RecordReference||Input.Payload.GetScriptStruct()!=FDnd5eReferenceContent::StaticStruct()) { return false; }
+ Value=Input.Payload.Get<FDnd5eReferenceContent>();return true;
+}
+
+bool UDnd5eContentLibrary::TryGetAnnotationAbilityFormula(const FDnd5eAnnotationContent& Annotation, FDnd5eAbilityFormula& Value)
+{
+ Value={};if ((Annotation.Kind!=Dnd5e::Content::Annotation::DifficultyClass&&Annotation.Kind!=Dnd5e::Content::Annotation::AttackRoll)||Annotation.Value.GetScriptStruct()!=FDnd5eAbilityFormula::StaticStruct()) { return false; }
+ Value=Annotation.Value.Get<FDnd5eAbilityFormula>();return true;
+}

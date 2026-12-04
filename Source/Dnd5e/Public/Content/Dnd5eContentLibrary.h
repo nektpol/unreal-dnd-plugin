@@ -19,6 +19,8 @@ class DND5E_API UDnd5eContentLibrary : public UBlueprintFunctionLibrary
 {
 	GENERATED_BODY()
 public:
+	UFUNCTION(BlueprintPure, Category="Dnd5e|Content")
+	static bool TryGetChoice(const FDnd5eContentBlock& Block, FDnd5eChoiceContent& Choice);
 	UFUNCTION(BlueprintCallable, BlueprintPure, Category = "Dnd5e|ContentLibrary")
 	static bool TryGetSection(const FDnd5eContentBlock& ContentBlock, FDnd5eSectionContent& Section);
 
@@ -96,4 +98,12 @@ public:
 
 	UFUNCTION(BlueprintCallable, BlueprintPure, Category="Dnd5e|ContentLibrary")
 	static bool TryGetQueryLink(const FDnd5eInlineContent& Inline, FDnd5eQueryLinkContent& Value);
+ UFUNCTION(BlueprintPure, Category="Dnd5e|Content")
+ static bool TryGetTooltip(const FDnd5eInlineContent& Inline, FDnd5eTooltipContent& Value);
+ UFUNCTION(BlueprintPure, Category="Dnd5e|Content")
+ static bool TryGetPageLink(const FDnd5eInlineContent& Inline, FDnd5ePageLinkContent& Value);
+ UFUNCTION(BlueprintPure, Category="Dnd5e|Content")
+ static bool TryGetBlockReference(const FDnd5eContentBlock& Block, FDnd5eReferenceContent& Value);
+ UFUNCTION(BlueprintPure, Category="Dnd5e|Content")
+ static bool TryGetAnnotationAbilityFormula(const FDnd5eAnnotationContent& Annotation, FDnd5eAbilityFormula& Value);
 };

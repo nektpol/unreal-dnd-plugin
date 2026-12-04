@@ -2,6 +2,9 @@
 #if WITH_DEV_AUTOMATION_TESTS
 
 #include "Dnd5eTestSupport.h"
+#include "Grants/Dnd5eGrantTypes.h"
+#include "Grants/Dnd5eEquipmentGrant.h"
+#include "Grants/Dnd5eSpellGrant.h"
 #include "Catalog/Dnd5eItemDefinitionCatalog.h"
 #include "Readers/Spells/Dnd5eJsonSpellReferenceNormalizer.h"
 #include "UObject/Package.h"
@@ -86,6 +89,12 @@ namespace
 		static const TArray<FEnumContract> Cases =
 		{
 			{ TEXT("EDnd5eItemDefinitionMatchStatus"), &StaticEnum<EDnd5eItemDefinitionMatchStatus>, { TEXT("NotAttempted"), TEXT("Matched"), TEXT("MissingSource"), TEXT("InvalidSelector"), TEXT("NoMatch") } },
+			{ TEXT("EDnd5eEquipmentGrantKind"), &StaticEnum<EDnd5eEquipmentGrantKind>, { TEXT("Unspecified"), TEXT("Item"), TEXT("CategoryChoice"), TEXT("Money"), TEXT("Special") } },
+			{ TEXT("EDnd5eSpellGrantMode"), &StaticEnum<EDnd5eSpellGrantMode>, { TEXT("Unspecified"), TEXT("Known"), TEXT("Innate"), TEXT("Prepared"), TEXT("Expanded") } },
+			{ TEXT("EDnd5eSpellGrantUnlock"), &StaticEnum<EDnd5eSpellGrantUnlock>, { TEXT("Unspecified"), TEXT("Level"), TEXT("SpellLevel") } },
+			{ TEXT("EDnd5eSpellGrantUsageKind"), &StaticEnum<EDnd5eSpellGrantUsageKind>, { TEXT("Unspecified"), TEXT("AtWill"), TEXT("Ritual"), TEXT("Daily"), TEXT("Rest"), TEXT("Resource"), TEXT("Limited") } },
+			{ TEXT("EDnd5eSpellGrantSelection"), &StaticEnum<EDnd5eSpellGrantSelection>, { TEXT("Unspecified"), TEXT("Specific"), TEXT("Choose"), TEXT("All") } },
+			{ TEXT("EDnd5eProficiencyDomain"), &StaticEnum<EDnd5eProficiencyDomain>, { TEXT("Unspecified"), TEXT("Skill"), TEXT("Weapon"), TEXT("Armor"), TEXT("Tool") } },
 			{ TEXT("EDnd5eWeaponCategory"), &StaticEnum<EDnd5eWeaponCategory>, { TEXT("Unspecified"), TEXT("Simple"), TEXT("Martial") } },
 			{ TEXT("EDnd5eArmorClassValueKind"), &StaticEnum<EDnd5eArmorClassValueKind>, { TEXT("Unspecified"), TEXT("Base"), TEXT("Bonus") } },
 			{ TEXT("EDnd5eArmorClassDexterityMode"), &StaticEnum<EDnd5eArmorClassDexterityMode>, { TEXT("Unspecified"), TEXT("NotAdded"), TEXT("Uncapped"), TEXT("Capped") } },

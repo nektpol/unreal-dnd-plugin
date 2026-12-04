@@ -5,6 +5,8 @@
 #include "Dnd5eTags.h"
 #include "Items/Dnd5eItemIdentity.h"
 #include "Rules/Dnd5eRuleDefinition.h"
+#include "Classes/Dnd5eClassTypes.h"
+#include "Items/Dnd5eItemDefinitionIdentity.h"
 
 namespace Dnd5eJsonReader
 {
@@ -31,11 +33,15 @@ namespace Dnd5eJsonReader
 			if (Tag.Equals(TEXT("table"), ESearchCase::CaseSensitive)) { return Dnd5e::Category::Table; }
 			if (Tag.Equals(TEXT("variantrule"), ESearchCase::CaseSensitive)) { return Dnd5e::Category::Rule; }
 			if (Tag.Equals(TEXT("race"), ESearchCase::CaseSensitive)) { return Dnd5e::Category::Species; }
+			if (Tag.Equals(TEXT("optfeature"), ESearchCase::CaseSensitive) || Tag.Equals(TEXT("optionalfeature"), ESearchCase::CaseSensitive)) { return Dnd5e::Category::OptionalFeature; }
 			if (Tag.Equals(TEXT("feat"), ESearchCase::CaseSensitive)) { return Dnd5e::Category::Feat; }
 			if (Tag.Equals(TEXT("background"), ESearchCase::CaseSensitive)) { return Dnd5e::Category::Background; }
 			if (Tag.Equals(TEXT("class"), ESearchCase::CaseSensitive)) { return Dnd5e::Category::Class; }
 			if (Tag.Equals(TEXT("subclassFeature"), ESearchCase::CaseSensitive)) { return Dnd5e::Category::SubclassFeature; }
 			if (Tag.Equals(TEXT("classFeature"), ESearchCase::CaseSensitive)) { return Dnd5e::Category::ClassFeature; }
+			if (Tag.Equals(TEXT("subclass"), ESearchCase::CaseSensitive)) { return Dnd5e::Category::Subclass; }
+			if (Tag.Equals(TEXT("itemMastery"), ESearchCase::CaseSensitive)) { return Dnd5e::Category::ItemMastery; }
+			if (Tag.Equals(TEXT("itemProperty"), ESearchCase::CaseSensitive)) { return Dnd5e::Category::ItemProperty; }
 			if (Tag.Equals(TEXT("itemEntry"), ESearchCase::CaseSensitive)) { return Dnd5e::Category::ItemEntry; }
 			return {};
 		}
@@ -49,11 +55,26 @@ namespace Dnd5eJsonReader
 		FDnd5eRecordSelector Candidate; Candidate.Category = ReferenceCategory(Tag);
 		const bool Feature = Candidate.Category == Dnd5e::Category::ClassFeature;
 		const bool SubclassFeature = Candidate.Category == Dnd5e::Category::SubclassFeature;
+		const bool Subclass = Candidate.Category == Dnd5e::Category::Subclass;
+		const bool Class = Candidate.Category == Dnd5e::Category::Class;
 		const bool Deity = Candidate.Category == Dnd5e::Category::Deity;
-		if (!Candidate.Category.IsValid() || Parts.IsEmpty() || Parts.Num() > (SubclassFeature ? 8 : Feature ? 6 : Deity ? 4 : 3) || (Feature && Parts.Num() < 4) || (SubclassFeature && Parts.Num() < 6)) { return false; }
+		if (!Candidate.Category.IsValid() || Parts.IsEmpty() || Parts.Num() > (SubclassFeature ? 8 : Feature ? 6 : Class ? 6 : Subclass ? 5 : Deity ? 4 : 3) || (Feature && Parts.Num() < 4) || (SubclassFeature && Parts.Num() < 6) || (Subclass && Parts.Num() < 4)) { return false; }
 		Candidate.Name = Parts[0].TrimStartAndEnd();
 		if (!IsValidIdentityText(Candidate.Name) || Candidate.Name.Contains(TEXT("{")) || Candidate.Name.Contains(TEXT("}"))) { return false; }
-		if (SubclassFeature)
+		if (Subclass || (Class && Parts.Num()>3 && !Parts[3].IsEmpty()))
+		{
+			FDnd5eSubclassSelector Qualifier; Candidate.Category=Dnd5e::Category::Subclass;
+			Qualifier.ClassName=(Subclass?Parts[1]:Parts[0]).TrimStartAndEnd();
+			Qualifier.ClassSourceId=(Subclass?Parts[2]:Parts.Num()>1?Parts[1]:FString{}).TrimStartAndEnd();
+			Qualifier.bHasClassSource=!Qualifier.ClassSourceId.IsEmpty();
+			if (Class) { Candidate.Name=Parts[3].TrimStartAndEnd(); }
+			Candidate.SourceId=(Subclass?Parts[3]:Parts.Num()>4?Parts[4]:FString{}).TrimStartAndEnd();
+			if (!IsValidIdentityText(Candidate.Name) || !IsValidIdentityText(Qualifier.ClassName) || (Qualifier.bHasClassSource&&!IsValidIdentityText(Qualifier.ClassSourceId))) { return false; }
+			for (const FString* Text : {&Candidate.Name,&Qualifier.ClassName,&Qualifier.ClassSourceId}) { if (Text->Contains(TEXT("{")) || Text->Contains(TEXT("}"))) { return false; } }
+			Candidate.Qualifier=FInstancedStruct::Make<FDnd5eSubclassSelector>(Qualifier);
+			Display=Subclass?(Parts.Num()>4&&!Parts[4].IsEmpty()?Parts[4]:Candidate.Name):(Parts.Num()>2&&!Parts[2].IsEmpty()?Parts[2]:Candidate.Name);
+		}
+		else if (SubclassFeature)
 		{
 			FDnd5eSubclassFeatureSelector Qualifier;
 			Qualifier.ClassFeature.ClassName = Parts[1].TrimStartAndEnd();
@@ -100,6 +121,7 @@ namespace Dnd5eJsonReader
 			Candidate.SourceId = Parts.Num() > 1 ? Parts[1].TrimStartAndEnd() : FString{};
 			Display = Parts.Num() > 2 && !Parts[2].IsEmpty() ? Parts[2] : Candidate.Name;
 		}
+		if (Class && Parts.Num()>5 && (!Parts[5].IsEmpty() && (!IsValidIdentityText(Parts[5]) || Parts[5].Len()>8192))) { return false; }
 		Candidate.bHasSource = !Candidate.SourceId.IsEmpty();
 		if (Candidate.bHasSource && (!IsValidIdentityText(Candidate.SourceId) || Candidate.SourceId.Contains(TEXT("{")) || Candidate.SourceId.Contains(TEXT("}")))) { return false; }
 		Selector = MoveTemp(Candidate); return true;
@@ -110,6 +132,7 @@ namespace Dnd5eJsonReader
 	{
 		FDnd5eReferenceContent Reference; FString Display;
 		if (!TryReadRecordSelector(Tag, Parts, Reference.TargetSelector, Display)) { UnsupportedInline(Token, Pointer, Inlines, State); return true; }
+		if (Tag==TEXT("class")&&Parts.Num()>5) { Reference.TargetFragment=Parts[5]; }
 		Reference.bHasTargetSelector = true; Reference.SourceFormat = TEXT("5etools"); Reference.SourceReference = Token;
 		if (!ReadInlines(Display, Pointer, Reference.Display, State, Depth + 1)) { return false; }
 		if (Reference.TargetSelector.Category == Dnd5e::Category::Spell && Reference.TargetSelector.bHasSource)
@@ -122,6 +145,15 @@ namespace Dnd5eJsonReader
 			Reference.TargetSelector.SourceId, Reference.TargetRecordId))
 		{
 			Reference.bHasTargetRecordId = true;
+		}
+		else if (Dnd5e::Classes::IsCategory(Reference.TargetSelector.Category) && Dnd5e::Classes::TryMakeId(State.Context.DatasetNamespace, Reference.TargetSelector, Reference.TargetRecordId))
+		{
+			Reference.bHasTargetRecordId=true;
+		}
+		else if (Reference.TargetSelector.bHasSource && (Reference.TargetSelector.Category==Dnd5e::Category::ItemMastery || Reference.TargetSelector.Category==Dnd5e::Category::ItemProperty) &&
+			Dnd5e::ItemDefinitions::TryMakeId(State.Context.DatasetNamespace, Reference.TargetSelector.Category, Reference.TargetSelector.Name, Reference.TargetSelector.SourceId, Reference.TargetRecordId))
+		{
+			Reference.bHasTargetRecordId=true;
 		}
 		else if (Reference.TargetSelector.bHasSource && Dnd5e::Rules::IsDefinitionCategory(Reference.TargetSelector.Category) &&
 			Dnd5e::Rules::TryMakeId(State.Context.DatasetNamespace, Reference.TargetSelector.Category, Reference.TargetSelector.Name,

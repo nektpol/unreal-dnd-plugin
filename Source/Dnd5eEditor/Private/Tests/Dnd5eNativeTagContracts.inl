@@ -192,3 +192,11 @@
 { &Dnd5e::Category::LanguageScript, TEXT("Dnd5e.Category.LanguageScript") },
 
 { &Dnd5e::Category::SubclassFeature, TEXT("Dnd5e.Category.SubclassFeature") },
+
+{ &Dnd5e::Content::Block::Choice, TEXT("Dnd5e.Content.Block.Choice") },
+
+{ &Dnd5e::Content::Block::RecordReference, TEXT("Dnd5e.Content.Block.RecordReference") },
+
+{ &Dnd5e::Content::Inline::Tooltip, TEXT("Dnd5e.Content.Inline.Tooltip") },
+
+{ &Dnd5e::Content::Inline::PageLink, TEXT("Dnd5e.Content.Inline.PageLink") },

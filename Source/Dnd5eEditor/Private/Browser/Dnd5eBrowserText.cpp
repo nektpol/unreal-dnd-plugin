@@ -196,6 +196,7 @@ namespace Dnd5eBrowserText
 				if (Writer.IsFull()) { return; }
 				FDnd5eTextContent Text;
 				FDnd5eFormattedContent Formatted;
+                FDnd5eTooltipContent Tooltip; FDnd5ePageLinkContent PageLink;
 				FDnd5eReferenceContent Reference;
 				FDnd5eAnnotationContent Annotation;
 				FDnd5eNumberContent Number;
@@ -210,6 +211,8 @@ namespace Dnd5eBrowserText
 					Nested.bSmallCaps |= Formatted.Formatting.HasTagExact(Dnd5e::Content::Formatting::SmallCaps);
 					AppendPreviewInlines(Formatted.Inlines, Writer, Depth + 1, Nested);
 				}
+				else if (UDnd5eContentLibrary::TryGetTooltip(Inline,Tooltip)) { AppendPreviewInlines(Tooltip.Display,Writer,Depth+1,Emphasis); }
+				else if (UDnd5eContentLibrary::TryGetPageLink(Inline,PageLink)) { AppendPreviewInlines(PageLink.Display,Writer,Depth+1,Emphasis); }
 				else if (UDnd5eContentLibrary::TryGetReference(Inline, Reference))
 				{
 					if (!Reference.Display.IsEmpty()) { AppendPreviewInlines(Reference.Display, Writer, Depth + 1, Emphasis); }
@@ -281,6 +284,7 @@ namespace Dnd5eBrowserText
 			{
 				if (Writer.IsFull()) { return; }
 				FDnd5eParagraphContent Paragraph;
+				FDnd5eChoiceContent Choice; FDnd5eReferenceContent BlockReference;
 				FDnd5eSectionContent Section;
 				FDnd5eListContent List;
 				FDnd5eInsetContent Inset;
@@ -288,6 +292,12 @@ namespace Dnd5eBrowserText
 				FDnd5eTableContent Table;
 				FDnd5eUnsupportedContent Unsupported;
 				if (UDnd5eContentLibrary::TryGetParagraph(Block, Paragraph)) { AppendPreviewInlines(Paragraph.Inlines, Writer, Depth + 1, Emphasis); }
+				else if (UDnd5eContentLibrary::TryGetBlockReference(Block,BlockReference)) { AppendPreviewInlines(BlockReference.Display,Writer,Depth+1,Emphasis); }
+				else if (UDnd5eContentLibrary::TryGetChoice(Block, Choice))
+				{
+					if (Choice.bHasCount) { Writer.Append({}, FString::Printf(TEXT("Choose %d:\n"), Choice.Count)); }
+					AppendPreviewBlocks(Choice.Options, Writer, Depth + 1, Emphasis);
+				}
 				else if (UDnd5eContentLibrary::TryGetSection(Block, Section))
 				{
 					AppendPreviewInlines(Section.Heading, Writer, Depth + 1, Emphasis);

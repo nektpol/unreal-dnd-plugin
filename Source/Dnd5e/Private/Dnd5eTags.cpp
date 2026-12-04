@@ -6,8 +6,10 @@ namespace Dnd5e
 {
 	namespace Content::Block
 	{
+		UE_DEFINE_GAMEPLAY_TAG(RecordReference, "Dnd5e.Content.Block.RecordReference");
 		UE_DEFINE_GAMEPLAY_TAG_COMMENT(Unsupported, "Dnd5e.Content.Block.Unsupported", "Block retaining unsupported source content");
 		UE_DEFINE_GAMEPLAY_TAG_COMMENT(Section, "Dnd5e.Content.Block.Section", "Tag for section content block");
+		UE_DEFINE_GAMEPLAY_TAG(Choice, "Dnd5e.Content.Block.Choice");
 		UE_DEFINE_GAMEPLAY_TAG_COMMENT(Paragraph, "Dnd5e.Content.Block.Paragraph", "Tag for paragraph content block");
 		UE_DEFINE_GAMEPLAY_TAG_COMMENT(List, "Dnd5e.Content.Block.List", "Tag for list content block");
 		UE_DEFINE_GAMEPLAY_TAG_COMMENT(Table, "Dnd5e.Content.Block.Table", "Tag for table content block");
@@ -19,6 +21,8 @@ namespace Dnd5e
 
 	namespace Content::Inline
 	{
+		UE_DEFINE_GAMEPLAY_TAG(PageLink, "Dnd5e.Content.Inline.PageLink");
+		UE_DEFINE_GAMEPLAY_TAG(Tooltip, "Dnd5e.Content.Inline.Tooltip");
 		UE_DEFINE_GAMEPLAY_TAG_COMMENT(Unsupported, "Dnd5e.Content.Inline.Unsupported", "Inline content retaining unsupported source content");
 		UE_DEFINE_GAMEPLAY_TAG_COMMENT(Text, "Dnd5e.Content.Inline.Text", "Tag for inline text content");
 		UE_DEFINE_GAMEPLAY_TAG_COMMENT(Formatted, "Dnd5e.Content.Inline.Formatted", "Inline content containing formatting and child inline items");

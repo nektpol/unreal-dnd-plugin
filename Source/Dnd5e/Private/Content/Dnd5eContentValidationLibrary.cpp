@@ -2,6 +2,7 @@
 
 #include "Content/Dnd5eContentValidationLibrary.h"
 #include "Dnd5eTags.h"
+#include "Classes/Dnd5eClassTypes.h"
 #include "Values/Dnd5eD20Roll.h"
 #include "Values/Dnd5eRechargeRoll.h"
 #include "Values/Dnd5eScaledRoll.h"
@@ -67,6 +68,11 @@ namespace
 	bool Selector(const FDnd5eRecordSelector& Value)
 	{
 		if (!Value.Category.IsValid() || !Identity(Value.Name) || (Value.bHasSource && !Identity(Value.SourceId))) { return false; }
+		if (Value.Category == Dnd5e::Category::Subclass)
+		{
+			const auto* Q = Value.Qualifier.GetPtr<FDnd5eSubclassSelector>();
+			return Q && Identity(Q->ClassName) && (!Q->bHasClassSource || Identity(Q->ClassSourceId));
+		}
 		if (Value.Category == Dnd5e::Category::Deity && Value.Qualifier.IsValid())
 		{
 			const auto* Deity = Value.Qualifier.GetPtr<FDnd5eDeitySelector>();
@@ -91,13 +97,13 @@ namespace
 	{
 		static const TSet<const UScriptStruct*> Types = {
 			FDnd5eContentBlock::StaticStruct(), FDnd5eInlineContent::StaticStruct(),
-			FDnd5eSectionContent::StaticStruct(), FDnd5eParagraphContent::StaticStruct(),
+			FDnd5eSectionContent::StaticStruct(), FDnd5eParagraphContent::StaticStruct(), FDnd5eChoiceContent::StaticStruct(),
 			FDnd5eListContent::StaticStruct(), FDnd5eListItemContent::StaticStruct(),
 			FDnd5eTableContent::StaticStruct(), FDnd5eTableColumnContent::StaticStruct(),
 			FDnd5eTableRowContent::StaticStruct(), FDnd5eTableCellContent::StaticStruct(),
 			FDnd5eQuoteContent::StaticStruct(), FDnd5eInsetContent::StaticStruct(),
 			FDnd5eImageContent::StaticStruct(), FDnd5eGalleryContent::StaticStruct(),
-			FDnd5eTextContent::StaticStruct(), FDnd5eFormattedContent::StaticStruct(),
+			FDnd5eTextContent::StaticStruct(), FDnd5eFormattedContent::StaticStruct(), FDnd5eTooltipContent::StaticStruct(), FDnd5ePageLinkContent::StaticStruct(),
 			FDnd5eReferenceContent::StaticStruct(), FDnd5eAnnotationContent::StaticStruct(),
 			FDnd5eChanceContentValue::StaticStruct(),
 			FDnd5eDocumentLinkContent::StaticStruct(), FDnd5eQuickReferenceContent::StaticStruct(), FDnd5eQueryLinkContent::StaticStruct(),
@@ -111,6 +117,8 @@ namespace
 	{
 		if (bBlock)
 		{
+			if (Kind == Dnd5e::Content::Block::Choice) { return FDnd5eChoiceContent::StaticStruct(); }
+			if (Kind == Dnd5e::Content::Block::RecordReference) { return FDnd5eReferenceContent::StaticStruct(); }
 			if (Kind == Dnd5e::Content::Block::Section) { return FDnd5eSectionContent::StaticStruct(); }
 			if (Kind == Dnd5e::Content::Block::Paragraph) { return FDnd5eParagraphContent::StaticStruct(); }
 			if (Kind == Dnd5e::Content::Block::List) { return FDnd5eListContent::StaticStruct(); }
@@ -123,6 +131,8 @@ namespace
 		}
 		else
 		{
+			if (Kind == Dnd5e::Content::Inline::Tooltip) { return FDnd5eTooltipContent::StaticStruct(); }
+			if (Kind == Dnd5e::Content::Inline::PageLink) { return FDnd5ePageLinkContent::StaticStruct(); }
 			if (Kind == Dnd5e::Content::Inline::Text) { return FDnd5eTextContent::StaticStruct(); }
 			if (Kind == Dnd5e::Content::Inline::Formatted) { return FDnd5eFormattedContent::StaticStruct(); }
 			if (Kind == Dnd5e::Content::Inline::Reference) { return FDnd5eReferenceContent::StaticStruct(); }
@@ -148,13 +158,17 @@ namespace
 		}
 		if (const auto* X = As<FDnd5eReferenceContent>(Type, Data))
 		{
-			if (!SourcePair(X->SourceFormat, X->SourceReference) || (X->bHasTargetSelector && !Selector(X->TargetSelector))) { return Reject(TEXT("Invalid reference evidence or selector.")); }
+			if ((!X->TargetFragment.IsEmpty()&&(!Identity(X->TargetFragment)||X->TargetFragment.Len()>8192)) || !SourcePair(X->SourceFormat, X->SourceReference) || (X->bHasTargetSelector && !Selector(X->TargetSelector))) { return Reject(TEXT("Invalid reference evidence or selector.")); }
 			if (X->bHasTargetRecordId && (!Identity(X->TargetRecordId.DatasetNamespace) || !X->TargetRecordId.Category.IsValid() || !Identity(X->TargetRecordId.SourceKey))) { return Reject(TEXT("Active reference target ID is incomplete.")); }
 		}
 		if (const auto* X = As<FDnd5eFormattedContent>(Type, Data))
 		{
 			if (!SourcePair(X->SourceFormat, X->SourceReference)) { return Reject(TEXT("Formatting evidence is incomplete.")); }
 		}
+		if (const auto* X = As<FDnd5eTooltipContent>(Type, Data))
+  { if (X->Tooltip.IsEmpty()||!SourcePair(X->SourceFormat,X->SourceReference)) { return Reject(TEXT("Invalid tooltip text or evidence.")); } }
+  if (const auto* X = As<FDnd5ePageLinkContent>(Type, Data))
+  { if (!Dnd5eMedia::IsDatasetRelativePath(X->Page)||!X->Page.EndsWith(TEXT(".html"),ESearchCase::CaseSensitive)||X->Page.Contains(TEXT("?"))||X->Page.Contains(TEXT("#"))||(!X->Fragment.IsEmpty()&&(!Identity(X->Fragment)||X->Fragment.Len()>8192))||!SourcePair(X->SourceFormat,X->SourceReference)) { return Reject(TEXT("Invalid source page destination.")); } }
 		if (const auto* X = As<FDnd5eExternalLinkContent>(Type, Data))
 		{
 			if (!HttpUrl(X->Url) || !SourcePair(X->SourceFormat, X->SourceReference)) { return Reject(TEXT("Invalid external link or evidence.")); }
@@ -165,6 +179,8 @@ namespace
 		}
 		if (const auto* X = As<FDnd5eNumberContent>(Type, Data)) { if (!Number(X->Value)) { return Reject(TEXT("Invalid number kind or active value.")); } }
 		if (const auto* X = As<FDnd5eChanceContentValue>(Type, Data)) { if (X->Percent < 0 || X->Percent > 100) { return Reject(TEXT("Percent must be between zero and one hundred.")); } }
+		if (const auto* X = As<FDnd5eChoiceContent>(Type, Data))
+		{ if (X->bHasCount && (X->Count < 1 || X->Count > X->Options.Num())) { return Reject(TEXT("Invalid choice count.")); } }
 		if (const auto* X = As<FDnd5eListContent>(Type, Data))
 		{
 			if (X->StartIndex < 0 || (X->bHasColumnCount && X->ColumnCount <= 0)) { return Reject(TEXT("Invalid list start or supplied column count.")); }
@@ -223,6 +239,14 @@ namespace
 	{
 		using namespace Dnd5e::Content::Annotation;
 		if (!SourcePair(X.SourceFormat, X.SourceAnnotation)) { return nullptr; }
+  if ((X.Kind==DifficultyClass||X.Kind==AttackRoll)&&X.Value.GetScriptStruct()==FDnd5eAbilityFormula::StaticStruct())
+  {
+   const auto& V=X.Value.Get<FDnd5eAbilityFormula>();
+   if (V.Base<0||V.bUseSpellcastingAbility==!V.Abilities.IsEmpty()) { return nullptr; }
+   for (const auto& A:V.Abilities)
+   { if (A!=Dnd5e::Ability::Strength&&A!=Dnd5e::Ability::Dexterity&&A!=Dnd5e::Ability::Constitution&&A!=Dnd5e::Ability::Intelligence&&A!=Dnd5e::Ability::Wisdom&&A!=Dnd5e::Ability::Charisma) { return nullptr; } }
+   return FDnd5eAbilityFormula::StaticStruct();
+  }
 		if (X.Kind == DiceRoll || X.Kind == DamageRoll)
 		{
 			const auto* V = X.Value.GetPtr<FDnd5eDiceExpression>();

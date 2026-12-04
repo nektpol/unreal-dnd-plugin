@@ -2,7 +2,9 @@
 #include "Readers/Dnd5eJsonReaderInternal.h"
 
 #include "Dnd5eTags.h"
+#include "Classes/Dnd5eClassTypes.h"
 #include "String/LexFromString.h"
+#include "Algo/Find.h"
 #include "Serialization/JsonSerializer.h"
 #include "Serialization/JsonWriter.h"
 
@@ -21,6 +23,14 @@ namespace Dnd5eJsonReader
 	bool SerializeValue(const TSharedPtr<FJsonValue>& Value, FString& OutJson, const FString& Pointer, FReadState& State)
 	{
 		FString Json;
+		if (Value.IsValid() && Value->Type != EJson::Object && Value->Type != EJson::Array)
+		{
+			// UE's writer expects a document container. Unwrap one serialized array element.
+			const TArray<TSharedPtr<FJsonValue>> Wrapper{Value};
+			if (!FJsonSerializer::Serialize(Wrapper, TJsonWriterFactory<>::Create(&Json)))
+			{ return Fail(State, Codes::SerializationFailure, Pointer, TEXT("Could not retain a scalar JSON value.")); }
+			Json.TrimStartAndEndInline(); OutJson = Json.Mid(1, Json.Len() - 2).TrimStartAndEnd(); return true;
+		}
 		if (!FJsonSerializer::Serialize(Value, TEXT(""), TJsonWriterFactory<>::Create(&Json)))
 		{
 			return Fail(State, Codes::SerializationFailure, Pointer, TEXT("Could not retain the complete unsupported JSON value."));
@@ -489,7 +499,7 @@ namespace Dnd5eJsonReader
 		const bool bSection = TypeValue && TypeValue->TryGetString(ContentType) &&
 			(ContentType.Equals(TEXT("entries"), ESearchCase::CaseSensitive) ||
 			 ContentType.Equals(TEXT("section"), ESearchCase::CaseSensitive));
-		if (!Object || bSection)
+		if (!Object || bSection || ContentType.Equals(TEXT("bonus"), ESearchCase::CaseSensitive) || ContentType.Equals(TEXT("bonusSpeed"), ESearchCase::CaseSensitive) || ContentType.Equals(TEXT("dice"), ESearchCase::CaseSensitive))
 		{
 			FDnd5eContentBlock Block;
 			if (!ReadContent(Value, Pointer, Block, State, Depth + 1)) { return false; }
@@ -586,6 +596,8 @@ namespace Dnd5eJsonReader
 
 	bool ReadTable(const FJsonObject& Object, const FString& Pointer, FDnd5eContentBlock& OutBlock, FDnd5eContentMetadata Metadata, FReadState& State, int32 Depth)
 	{
+  if (const auto Data=FindExactField(Object,TEXT("data")))
+  { TSharedPtr<FJsonObject> Hints;if (!RequireObject(Data,AppendPointer(Pointer,TEXT("data")),Hints,State)||!SerializeValue(MakeShared<FJsonValueObject>(MakeShared<FJsonObject>(Object)),Metadata.AdditionalMetadataJson,Pointer,State)) { return false; } }
 		FDnd5eTableContent Table;
 		if (!ReadInlineField(Object, TEXT("caption"), Pointer, Table.Caption, State, Depth)) { return false; }
 		if (!ReadBlockField(Object, TEXT("intro"), Pointer, Table.Intro, State, Depth) || !ReadBlockField(Object, TEXT("footnotes"), Pointer, Table.Footnotes, State, Depth) || !ReadBlockField(Object, TEXT("outro"), Pointer, Table.Outro, State, Depth)) { return false; }
@@ -834,6 +846,76 @@ namespace Dnd5eJsonReader
 		else if (FindExactField(*Object, TEXT("entries")).IsValid()) { Type = TEXT("entries"); }
 		else { return UnsupportedBlock(Value, Pointer, OutBlock, State); }
 		Metadata.SourceType = FindExactField(*Object, TEXT("type")).IsValid() ? Type : FString{};
+		if (Type.Equals(TEXT("bonus"), ESearchCase::CaseSensitive) || Type.Equals(TEXT("bonusSpeed"), ESearchCase::CaseSensitive))
+		{
+			if (!HasOnlyKeys(*Object,{TEXT("type"),TEXT("value")})) { return UnsupportedBlock(Value,Pointer,OutBlock,State); }
+			FDnd5eNumberContent Number; const auto Amount=FindExactField(*Object,TEXT("value"));
+			if (!Amount || !ReadNumberValue(Amount,AppendPointer(Pointer,TEXT("value")),Number.Value,State) || Number.Value.Kind!=EDnd5eNumberKind::Integer) { return Fail(State,Codes::InvalidFieldValue,Pointer,TEXT("Bonus needs an integer value.")); }
+			FString Display=FString::Printf(TEXT("%+d"),Number.Value.Integer);
+			if (Type.Equals(TEXT("bonusSpeed"), ESearchCase::CaseSensitive)) { Display=Number.Value.Integer==0?TEXT("\u2014"):Display+TEXT(" ft."); }
+			if (!ReadInlines(Display,Pointer,Number.Display,State,Depth+1) || !SerializeValue(Value,Metadata.AdditionalMetadataJson,Pointer,State)) { return false; }
+			FDnd5eParagraphContent Paragraph; Paragraph.Inlines.Add(MakeInline(Dnd5e::Content::Inline::Number,Number,Metadata));
+			OutBlock=MakeBlock(Dnd5e::Content::Block::Paragraph,Paragraph,Metadata); return true;
+		}
+		if (Type.Equals(TEXT("dice"), ESearchCase::CaseSensitive))
+		{
+			if (!HasOnlyKeys(*Object,{TEXT("type"),TEXT("toRoll"),TEXT("rollable")})) { return UnsupportedBlock(Value,Pointer,OutBlock,State); }
+			bool Rollable=false; if (!ReadOptionalBool(*Object,TEXT("rollable"),Pointer,Rollable,State)) { return false; }
+			const TArray<TSharedPtr<FJsonValue>>* Terms=nullptr;
+			if (!ReadRequiredArray(*Object,TEXT("toRoll"),Pointer,Terms,State)) { return false; }
+			if (Terms->IsEmpty() || Terms->Num()>100) { return Fail(State,Codes::ResourceLimitExceeded,Pointer,TEXT("Invalid dice term count.")); }
+			TArray<FString> Parts;
+			for (int32 Index=0;Index<Terms->Num();++Index)
+			{
+				TSharedPtr<FJsonObject> Term; int32 Number=0,Faces=0; FString Literal; const FString At=AppendPointer(AppendPointer(Pointer,TEXT("toRoll")),FString::FromInt(Index));
+				if (!RequireObject((*Terms)[Index],At,Term,State) || !ReadRequiredInteger(*Term,TEXT("number"),At,1,MAX_int32,Number,Literal,State) || !ReadRequiredInteger(*Term,TEXT("faces"),At,2,MAX_int32,Faces,Literal,State)) { return false; }
+				if (!HasOnlyKeys(*Term,{TEXT("number"),TEXT("faces")})) { return UnsupportedBlock(Value,Pointer,OutBlock,State); }
+				Parts.Add(FString::Printf(TEXT("%dd%d"),Number,Faces));
+			}
+			FDnd5eDiceExpression Dice; Dice.Expression=FString::Join(Parts,TEXT(" + ")); Dice.Syntax=TEXT("5etools");
+			FDnd5eAnnotationContent Annotation; Annotation.Kind=Dnd5e::Content::Annotation::DiceRoll;
+			Annotation.Value=FInstancedStruct::Make<FDnd5eDiceExpression>(Dice); Annotation.SourceFormat=TEXT("5etools");
+			if (!SerializeValue(Value,Annotation.SourceAnnotation,Pointer,State) || !ReadInlines(Dice.Expression,Pointer,Annotation.Display,State,Depth+1)) { return false; }
+			FDnd5eParagraphContent Paragraph; Paragraph.Inlines.Add(MakeInline(Dnd5e::Content::Inline::Annotation,Annotation,Metadata));
+			OutBlock=MakeBlock(Dnd5e::Content::Block::Paragraph,Paragraph,Metadata); return true;
+		}
+		if (Type.Equals(TEXT("options"), ESearchCase::CaseSensitive))
+		{
+			if (!HasOnlyKeys(*Object, {TEXT("type"), TEXT("entries"), TEXT("count"), TEXT("style")})) { return UnsupportedBlock(Value, Pointer, OutBlock, State); }
+			FDnd5eChoiceContent Choice; FString Literal; TSharedPtr<FJsonValue> Entries;
+			if (FindExactField(*Object, TEXT("count")))
+			{
+				Choice.bHasCount = true;
+				if (!ReadRequiredInteger(*Object, TEXT("count"), Pointer, 1, MAX_int32, Choice.Count, Literal, State)) { return false; }
+			}
+			if (!ReadRequiredValue(*Object, TEXT("entries"), EJson::Array, Pointer, Entries, State) || !ReadBlocks(Entries, AppendPointer(Pointer, TEXT("entries")), Choice.Options, State, Depth + 1)) { return false; }
+			if (Choice.bHasCount && Choice.Count>Choice.Options.Num()) { return Fail(State,Codes::InvalidFieldValue,Pointer,TEXT("Choice count exceeds the available options.")); }
+			if (!SerializeValue(Value, Metadata.AdditionalMetadataJson, Pointer, State)) { return false; }
+			OutBlock = MakeBlock(Dnd5e::Content::Block::Choice, Choice, Metadata); return true;
+		}
+		if (Type.Equals(TEXT("refClassFeature"), ESearchCase::CaseSensitive) || Type.Equals(TEXT("refSubclassFeature"), ESearchCase::CaseSensitive) ||
+			Type.Equals(TEXT("refOptionalfeature"), ESearchCase::CaseSensitive) || Type.Equals(TEXT("refFeat"), ESearchCase::CaseSensitive))
+		{
+			const bool CF = Type.Equals(TEXT("refClassFeature"), ESearchCase::CaseSensitive), SF = Type.Equals(TEXT("refSubclassFeature"), ESearchCase::CaseSensitive);
+			const TCHAR* Field = CF ? TEXT("classFeature") : SF ? TEXT("subclassFeature") : Type.Equals(TEXT("refFeat"), ESearchCase::CaseSensitive) ? TEXT("feat") : TEXT("optionalfeature");
+			FString Uid; if (!ReadRequiredString(*Object, Field, Pointer, Uid, State)) { return false; }
+			FDnd5eReferenceContent Reference; Reference.SourceFormat = TEXT("5etools"); Reference.bHasTargetSelector = true;
+			if (CF || SF)
+			{
+				if (!Dnd5e::Classes::ParseFeatureUid(Uid, CF ? Dnd5e::Category::ClassFeature : Dnd5e::Category::SubclassFeature, true, Reference.TargetSelector)) { return UnsupportedBlock(Value, Pointer, OutBlock, State); }
+				Reference.bHasTargetRecordId = Dnd5e::Classes::TryMakeId(State.Context.DatasetNamespace, Reference.TargetSelector, Reference.TargetRecordId);
+			}
+			else
+			{
+				TArray<FString> Parts; Uid.ParseIntoArray(Parts, TEXT("|"), false); FString Display;
+				if (!TryReadRecordSelector(Field, Parts, Reference.TargetSelector, Display)) { return UnsupportedBlock(Value, Pointer, OutBlock, State); }
+			}
+			if (!SerializeValue(Value, Reference.SourceReference, Pointer, State) || !ReadInlines(Reference.TargetSelector.Name, Pointer, Reference.Display, State, Depth + 1)) { return false; }
+			FDnd5eInlineContent Inline; Inline.Kind = Dnd5e::Content::Inline::Reference; Inline.Metadata = Metadata;
+			Inline.Payload = FInstancedStruct::Make<FDnd5eReferenceContent>(Reference);
+			FDnd5eParagraphContent Paragraph; Paragraph.Inlines.Add(MoveTemp(Inline));
+			OutBlock = MakeBlock(Dnd5e::Content::Block::Paragraph, Paragraph, Metadata); return true;
+		}
 		if (Type.Equals(TEXT("refItemEntry"), ESearchCase::CaseSensitive))
 		{
 			const auto ValueUid = FindExactField(*Object, TEXT("itemEntry"));
@@ -850,6 +932,66 @@ namespace Dnd5eJsonReader
 		FReadState ChildState = State;
 		ChildState.SourceId = Metadata.SourceId;
 		ChildState.bUseFieldSourceId = State.bUseFieldSourceId && !FindExactField(*Object, TEXT("source")).IsValid();
+  if (Type==TEXT("abilityDc")||Type==TEXT("abilityAttackMod"))
+  {
+   if (!HasOnlyKeys(*Object,{TEXT("type"),TEXT("name"),TEXT("attributes"),TEXT("source"),TEXT("page"),TEXT("id")})) { return UnsupportedBlock(Value,Pointer,OutBlock,State); }
+   FString Name;const TArray<TSharedPtr<FJsonValue>>* Attributes=nullptr;
+   if (!ReadRequiredString(*Object,TEXT("name"),Pointer,Name,ChildState)||!ReadRequiredArray(*Object,TEXT("attributes"),Pointer,Attributes,ChildState)) { return false; }
+   if (Attributes->IsEmpty()||Attributes->Num()>6) { return Fail(State,Codes::InvalidFieldValue,Pointer,TEXT("Formula needs one to six ability alternatives.")); }
+   FDnd5eAbilityFormula Formula;Formula.Base=Type==TEXT("abilityDc")?8:0;Formula.bAddProficiencyBonus=true;TArray<FString> Names;
+   const struct { const TCHAR* Key;FGameplayTag Tag;const TCHAR* Name; } Abilities[]={{TEXT("str"),Dnd5e::Ability::Strength,TEXT("Strength")},{TEXT("dex"),Dnd5e::Ability::Dexterity,TEXT("Dexterity")},{TEXT("con"),Dnd5e::Ability::Constitution,TEXT("Constitution")},{TEXT("int"),Dnd5e::Ability::Intelligence,TEXT("Intelligence")},{TEXT("wis"),Dnd5e::Ability::Wisdom,TEXT("Wisdom")},{TEXT("cha"),Dnd5e::Ability::Charisma,TEXT("Charisma")}};
+   for (int32 I=0;I<Attributes->Num();++I)
+   {
+    const auto& A=(*Attributes)[I];const FString At=AppendPointer(AppendPointer(Pointer,TEXT("attributes")),FString::FromInt(I));
+    if (A->Type!=EJson::String) { return Fail(State,Codes::InvalidFieldValue,At,TEXT("Formula attribute must be a string.")); }
+    if (A->AsString()==TEXT("spellcasting")) { if (Attributes->Num()!=1) { return Fail(State,Codes::InvalidFieldValue,At,TEXT("Contextual spellcasting ability cannot be mixed with fixed abilities.")); } Formula.bUseSpellcastingAbility=true;Names.Add(TEXT("spellcasting ability"));continue; }
+    const auto* Found=Algo::FindByPredicate(Abilities,[&](const auto& X){return A->AsString()==X.Key;});
+    if (!Found||Formula.Abilities.HasTagExact(Found->Tag)) { return Fail(State,Codes::UnsupportedRequiredValue,At,TEXT("Unknown or duplicate formula ability.")); }
+    Formula.Abilities.AddTag(Found->Tag);Names.Add(Found->Name);
+   }
+   FDnd5eAnnotationContent Annotation;Annotation.Kind=Type==TEXT("abilityDc")?Dnd5e::Content::Annotation::DifficultyClass:Dnd5e::Content::Annotation::AttackRoll;
+   Annotation.Value=FInstancedStruct::Make<FDnd5eAbilityFormula>(Formula);Annotation.SourceFormat=TEXT("5etools");
+   const FString Display=Name+(Type==TEXT("abilityDc")?TEXT(" save DC = 8 + "):TEXT(" attack modifier = "))+TEXT("Proficiency Bonus + ")+FString::Join(Names,TEXT(" or "))+TEXT(" modifier")+(Names.Num()>1?TEXT(" (your choice)"):TEXT(""));
+   if (!SerializeValue(Value,Annotation.SourceAnnotation,Pointer,State)||!ReadInlines(Display,Pointer,Annotation.Display,ChildState,Depth+1)) { return false; }
+   FDnd5eParagraphContent P;P.Inlines.Add(MakeInline(Dnd5e::Content::Inline::Annotation,Annotation,Metadata));OutBlock=MakeBlock(Dnd5e::Content::Block::Paragraph,P,Metadata);return true;
+  }
+  if (Type==TEXT("statblock"))
+  {
+   if (!HasOnlyKeys(*Object,{TEXT("type"),TEXT("tag"),TEXT("name"),TEXT("source"),TEXT("page"),TEXT("style"),TEXT("id")})) { return UnsupportedBlock(Value,Pointer,OutBlock,State); }
+   FString Tag,Name,Source;
+   if (!ReadRequiredString(*Object,TEXT("tag"),Pointer,Tag,State)||!ReadRequiredString(*Object,TEXT("name"),Pointer,Name,State)) { return false; }
+   if (FindExactField(*Object,TEXT("source"))&&!ReadRequiredString(*Object,TEXT("source"),Pointer,Source,State)) { return false; }
+   FDnd5eReferenceContent Ref;FString Display;
+   if (!TryReadRecordSelector(Tag,{Name,Source},Ref.TargetSelector,Display)) { return UnsupportedBlock(Value,Pointer,OutBlock,State); }
+   Ref.bHasTargetSelector=true;Ref.SourceFormat=TEXT("5etools");
+   if (const auto Style=FindExactField(*Object,TEXT("style"));Style&&Style->Type!=EJson::String) { return Fail(State,Codes::InvalidFieldValue,Pointer,TEXT("Stat block style must be a string.")); }
+   if (!SerializeValue(Value,Ref.SourceReference,Pointer,State)||!SerializeValue(Value,Metadata.AdditionalMetadataJson,Pointer,State)||!ReadInlines(Display,Pointer,Ref.Display,ChildState,Depth+1)) { return false; }
+   OutBlock=MakeBlock(Dnd5e::Content::Block::RecordReference,Ref,Metadata);return true;
+  }
+  if (Type==TEXT("tableGroup"))
+  {
+   if (!HasOnlyKeys(*Object,{TEXT("type"),TEXT("name"),TEXT("tables"),TEXT("data"),TEXT("source"),TEXT("page"),TEXT("id")})) { return UnsupportedBlock(Value,Pointer,OutBlock,State); }
+   FDnd5eSectionContent Group;const TArray<TSharedPtr<FJsonValue>>* Tables=nullptr;
+   if (!ReadInlineField(*Object,TEXT("name"),Pointer,Group.Heading,ChildState,Depth)||!ReadRequiredArray(*Object,TEXT("tables"),Pointer,Tables,ChildState)) { return false; }
+   if (const auto Data=FindExactField(*Object,TEXT("data"));Data&&Data->Type!=EJson::Object) { return Fail(State,Codes::InvalidFieldValue,Pointer,TEXT("Table group generator metadata must be an object.")); }
+   for (int32 I=0;I<Tables->Num();++I)
+   {
+    const auto& T=(*Tables)[I];const FString At=AppendPointer(AppendPointer(Pointer,TEXT("tables")),FString::FromInt(I));
+    if (T->Type!=EJson::Object||!FindExactField(*T->AsObject(),TEXT("type"))||FindExactField(*T->AsObject(),TEXT("type"))->Type!=EJson::String||FindExactField(*T->AsObject(),TEXT("type"))->AsString()!=TEXT("table")) { return Fail(State,Codes::InvalidFieldValue,At,TEXT("Table group children must be tables.")); }
+    FDnd5eContentBlock Block;if (!ReadContent(T,At,Block,ChildState,Depth+1)) { return false; } Group.Blocks.Add(MoveTemp(Block));
+   }
+   if (!SerializeValue(Value,Metadata.AdditionalMetadataJson,Pointer,State)) { return false; } OutBlock=MakeBlock(Dnd5e::Content::Block::Section,Group,Metadata);return true;
+  }
+  if (Type==TEXT("item")||Type==TEXT("itemSub"))
+  {
+   if (!HasOnlyKeys(*Object,{TEXT("type"),TEXT("name"),TEXT("entry"),TEXT("entries"),TEXT("source"),TEXT("page"),TEXT("id")})) { return UnsupportedBlock(Value,Pointer,OutBlock,State); }
+   FDnd5eSectionContent Item;const auto Entry=FindExactField(*Object,TEXT("entry")),Entries=FindExactField(*Object,TEXT("entries"));
+   if (Entry.IsValid()==Entries.IsValid()) { return Fail(State,Codes::InvalidFieldValue,Pointer,TEXT("Standalone item needs exactly one entry or entries field.")); }
+   if (!ReadInlineField(*Object,TEXT("name"),Pointer,Item.Heading,ChildState,Depth)) { return false; }
+   if (Entries) { if (!ReadBlocks(Entries,AppendPointer(Pointer,TEXT("entries")),Item.Blocks,ChildState,Depth+1)) { return false; } }
+   else { FDnd5eContentBlock Block;if (!ReadContent(Entry,AppendPointer(Pointer,TEXT("entry")),Block,ChildState,Depth+1)) { return false; } Item.Blocks.Add(MoveTemp(Block)); }
+   OutBlock=MakeBlock(Dnd5e::Content::Block::Section,Item,Metadata);return true;
+  }
 		if (Type.Equals(TEXT("entries"), ESearchCase::CaseSensitive) || Type.Equals(TEXT("section"), ESearchCase::CaseSensitive) || Type.Equals(TEXT("variantInner"), ESearchCase::CaseSensitive) || Type.Equals(TEXT("variantSub"), ESearchCase::CaseSensitive))
 		{
 			if (!HasOnlyKeys(*Object, {TEXT("type"), TEXT("entries"), TEXT("name"), TEXT("source"), TEXT("page"), TEXT("id")})) { return UnsupportedBlock(Value, Pointer, OutBlock, State); }
@@ -904,7 +1046,7 @@ namespace Dnd5eJsonReader
 				FDnd5eListItemContent Item;
 				Item.Metadata = MakeContentMetadata(ItemPointer, ChildState);
 				const auto NestedType = ItemValue->Type == EJson::Object ? FindExactField(*ItemValue->AsObject(), TEXT("type")) : nullptr;
-				if (NestedType.IsValid() && NestedType->Type == EJson::String && NestedType->AsString().Equals(TEXT("list"), ESearchCase::CaseSensitive))
+				if (NestedType.IsValid() && NestedType->Type == EJson::String && (NestedType->AsString().Equals(TEXT("list"), ESearchCase::CaseSensitive)||NestedType->AsString()==TEXT("refClassFeature")||NestedType->AsString()==TEXT("refSubclassFeature")||NestedType->AsString()==TEXT("refOptionalfeature")||NestedType->AsString()==TEXT("refFeat")))
 				{
 					FDnd5eContentBlock NestedList;
 					if (!ReadContent(ItemValue, ItemPointer, NestedList, ChildState, Depth + 1)) { return false; }
@@ -949,7 +1091,7 @@ namespace Dnd5eJsonReader
 		}
 		else if (Type.Equals(TEXT("table"), ESearchCase::CaseSensitive))
 		{
-			if (!HasOnlyKeys(*Object, {TEXT("type"), TEXT("caption"), TEXT("colLabels"), TEXT("colLabelRows"), TEXT("colStyles"), TEXT("rows"), TEXT("intro"), TEXT("footnotes"), TEXT("outro"), TEXT("isStriped"), TEXT("isNameGenerator"), TEXT("source"), TEXT("page"), TEXT("id")})) { return UnsupportedBlock(Value, Pointer, OutBlock, State); }
+			if (!HasOnlyKeys(*Object, {TEXT("type"), TEXT("caption"), TEXT("colLabels"), TEXT("colLabelRows"), TEXT("colStyles"), TEXT("rows"), TEXT("intro"), TEXT("footnotes"), TEXT("outro"), TEXT("isStriped"), TEXT("isNameGenerator"), TEXT("source"), TEXT("page"), TEXT("id"), TEXT("data")})) { return UnsupportedBlock(Value, Pointer, OutBlock, State); }
 			return ReadTable(*Object, Pointer, OutBlock, Metadata, ChildState, Depth);
 		}
 		else if (Type.Equals(TEXT("inset"), ESearchCase::CaseSensitive) || Type.Equals(TEXT("insetReadaloud"), ESearchCase::CaseSensitive))

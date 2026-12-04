@@ -18,7 +18,7 @@ Collection is depth-first preorder: a reference is recorded before references in
 
 ## Traversal vocabulary
 
-Every block/inline wrapper must have an exact supported Kind and exact valid payload type. The approved payloads are Section, Paragraph, List, Table, Quote, Inset, Image, Gallery, Text, Formatted, Reference, Annotation, Number, ExternalLink, AnchorLink, and the appropriate Unsupported fallback. ListItem, TableColumn, TableRow, and TableCell are approved structural array elements.
+Every block/inline wrapper must have an exact supported Kind and exact valid payload type. The approved payloads are Section, Choice, Paragraph, List, Table, Quote, Inset, Image, Gallery, Text, Formatted, Reference, Annotation, Number, ExternalLink, AnchorLink, DocumentLink, QuickReference, QueryLink, Tooltip, PageLink and the appropriate Unsupported fallback. RecordReference blocks share the Reference payload. Tooltip titles remain literal strings; only their parsed Display is traversed. ListItem, TableColumn, TableRow, and TableCell are approved structural array elements.
 
 The visitor opens wrapper Payload explicitly, then visits arrays of approved Content structs. This includes section/list/inset/gallery headings; paragraph/formatted inlines; list item labels/blocks; table caption, header/body rows and cell blocks, intro/footnotes/outro; quote blocks/attribution/source; image title/credit; gallery images; and reference/annotation/number/link Display arrays. Table columns are visited but contain no Content children in the current schema.
 

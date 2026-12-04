@@ -23,6 +23,23 @@ namespace Dnd5eJsonReader
 	bool ReadDestination(const FString& Tag, const TArray<FString>& Parts, const FString& Token, const FString& Pointer,
 		TArray<FDnd5eInlineContent>& Inlines, FReadState& State, int32 Depth, bool& Handled)
 	{
+  if (Tag==TEXT("tip"))
+  {
+   Handled=true;if (Parts.Num()!=2||Parts[0].IsEmpty()||Parts[1].IsEmpty()) { UnsupportedInline(Token,Pointer,Inlines,State);return true; }
+   FDnd5eTooltipContent T;T.Tooltip=Parts[1];T.SourceFormat=TEXT("5etools");T.SourceReference=Token;
+   if (!ReadInlines(Parts[0],Pointer,T.Display,State,Depth+1)) { return false; }
+   AppendDestination(Dnd5e::Content::Inline::Tooltip,MoveTemp(T),Pointer,Inlines,State);return true;
+  }
+  if (Tag==TEXT("5etools"))
+  {
+   Handled=true;
+   if (Parts.Num()<2||Parts.Num()>3||Parts[0].IsEmpty()||!Dnd5eMedia::IsDatasetRelativePath(Parts[1])||!Parts[1].EndsWith(TEXT(".html"),ESearchCase::CaseSensitive)||Parts[1].Contains(TEXT("?"))||Parts[1].Contains(TEXT("#"))) { UnsupportedInline(Token,Pointer,Inlines,State);return true; }
+   FDnd5ePageLinkContent Link;Link.Page=Parts[1];Link.Fragment=Parts.Num()>2?Parts[2]:FString{};
+   if (!Link.Fragment.IsEmpty()&&(!IsValidIdentityText(Link.Fragment)||Link.Fragment.Len()>8192)) { UnsupportedInline(Token,Pointer,Inlines,State);return true; }
+   Link.SourceFormat=TEXT("5etools");Link.SourceReference=Token;
+   if (!ReadInlines(Parts[0],Pointer,Link.Display,State,Depth+1)) { return false; }
+   AppendDestination(Dnd5e::Content::Inline::PageLink,MoveTemp(Link),Pointer,Inlines,State);return true;
+  }
 		const bool Book = Tag.Equals(TEXT("book"), ESearchCase::CaseSensitive);
 		const bool Adventure = Tag.Equals(TEXT("adventure"), ESearchCase::CaseSensitive);
 		const bool Quick = Tag.Equals(TEXT("quickref"), ESearchCase::CaseSensitive);

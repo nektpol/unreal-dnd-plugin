@@ -8,6 +8,7 @@
 #include "Records/Dnd5eRecordId.h"
 #include "Records/Dnd5eRecordSelector.h"
 #include "Values/Dnd5eDiceExpression.h"
+#include "Values/Dnd5eAbilityFormula.h"
 #include "Values/Dnd5eNumber.h"
 #include "Values/Dnd5eMediaReference.h"
 #include "Dnd5eContentType.generated.h"
@@ -174,6 +175,8 @@ struct DND5E_API FDnd5eReferenceContent
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Dnd5e|ReferenceContent")
 	FString SourceReference;
 
+ UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Dnd5e|Reference") FString TargetFragment;
+
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Dnd5e|ReferenceContent")
 	bool bHasTargetRecordId = false;
 
@@ -186,6 +189,27 @@ struct DND5E_API FDnd5eReferenceContent
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Dnd5e|ReferenceContent", meta=(EditCondition="bHasTargetSelector"))
 	FDnd5eRecordSelector TargetSelector;
 
+};
+
+USTRUCT(BlueprintType)
+struct DND5E_API FDnd5eTooltipContent
+{
+ GENERATED_BODY()
+ UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Dnd5e|Content") TArray<FDnd5eInlineContent> Display;
+ UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Dnd5e|Content") FString Tooltip;
+ UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Dnd5e|Content") FString SourceFormat;
+ UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Dnd5e|Content") FString SourceReference;
+};
+
+USTRUCT(BlueprintType)
+struct DND5E_API FDnd5ePageLinkContent
+{
+ GENERATED_BODY()
+ UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Dnd5e|Content") TArray<FDnd5eInlineContent> Display;
+ UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Dnd5e|Content") FString Page;
+ UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Dnd5e|Content") FString Fragment;
+ UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Dnd5e|Content") FString SourceFormat;
+ UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Dnd5e|Content") FString SourceReference;
 };
 
 USTRUCT(BlueprintType)
@@ -255,6 +279,15 @@ struct DND5E_API FDnd5eContentBlock
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Dnd5e|ContentMetadata")
 	FDnd5eContentMetadata Metadata;
+};
+
+USTRUCT(BlueprintType)
+struct DND5E_API FDnd5eChoiceContent
+{
+ GENERATED_BODY()
+ UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Dnd5e|Content") bool bHasCount = false;
+ UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Dnd5e|Content") int32 Count = 0;
+ UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Dnd5e|Content") TArray<FDnd5eContentBlock> Options;
 };
 
 USTRUCT(BlueprintType)

@@ -75,6 +75,7 @@ namespace Dnd5eJsonReader
 	FString EscapeIdentityComponent(const FString& Text);
 	FDnd5eRecordId MakeSpellRecordId(const FString& Name, const FString& Source, const FString& DatasetNamespace);
 	bool TryNormalizeSpellUid(const FString& Uid, const FString& DatasetNamespace, FDnd5eRecordId& RecordId);
+	bool ReadSourceCitations(const FJsonObject& Object, const TCHAR* Field, const FString& Pointer, TArray<FDnd5eRecordProvenance>& Out, FReadState& State);
 	bool ReadPage(const TSharedPtr<FJsonValue>& Value, const FString& Pointer, FDnd5ePageReference& OutPage, FReadState& State);
 	FDnd5eContentMetadata MakeContentMetadata(const FString& Pointer, const FReadState& State);
 	bool ReadNumberValue(const TSharedPtr<FJsonValue>& Value, const FString& Pointer, FDnd5eNumber& OutNumber, FReadState& State);

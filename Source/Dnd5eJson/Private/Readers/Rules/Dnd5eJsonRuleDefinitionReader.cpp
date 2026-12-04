@@ -52,25 +52,6 @@ namespace
   return true;
  }
 
- bool ReadCitations(const FJsonObject& Object, const TCHAR* Field, const FString& Pointer, TArray<FDnd5eRecordProvenance>& Out, FReadState& State)
- {
-  const auto Value = FindExactField(Object, Field); if (!Value) { return true; }
-  const TArray<TSharedPtr<FJsonValue>>* Rows = nullptr;
-  if (!RequireArray(Value, AppendPointer(Pointer, Field), Rows, State)) { return false; }
-  for (int32 Index = 0; Index < Rows->Num(); ++Index)
-  {
-   const FString RowPointer = AppendPointer(AppendPointer(Pointer, Field), FString::FromInt(Index));
-   TSharedPtr<FJsonObject> Citation; FDnd5eRecordProvenance Origin;
-   if (!RequireObject((*Rows)[Index], RowPointer, Citation, State) || !ReadRequiredString(*Citation, TEXT("source"), RowPointer, Origin.SourceId, State) ||
-    !ValidateIdentityText(Origin.SourceId, AppendPointer(RowPointer, TEXT("source")), State)) { return false; }
-   if (const auto Page = FindExactField(*Citation, TEXT("page"))) { if (!ReadPage(Page, AppendPointer(RowPointer, TEXT("page")), Origin.Page, State)) { return false; } }
-   Origin.RelativeFilePath = State.Context.RelativeFilePath; Origin.JsonPointer = RowPointer;
-   if (!SerializeValue((*Rows)[Index], Origin.AdditionalMetadataJson, RowPointer, State)) { return false; }
-   Out.Add(MoveTemp(Origin));
-  }
-  return true;
- }
-
  bool ReadDetails(const FJsonObject& Object, const FString& Pointer, FDnd5eRuleDefinition& Record, FReadState& State)
  {
   const auto Category = Record.Header.RecordId.Category;
@@ -190,8 +171,8 @@ namespace
    { if (!ReadSupplementaryImages(Images, AppendPointer(Pointer, TEXT("images")), Record.SupplementaryContent.Images, State)) { return false; } }
    return CheckAllowedKeys(*Object, {TEXT("name"), TEXT("source"), TEXT("page"), TEXT("entries"), TEXT("images")}, Pointer, State);
   }
-  if (!ReadDetails(*Object, Pointer, Record, State) || !ReadCitations(*Object, TEXT("otherSources"), Pointer, Record.OtherSources, State) ||
-   !ReadCitations(*Object, TEXT("additionalSources"), Pointer, Record.AdditionalSources, State)) { return false; }
+  if (!ReadDetails(*Object, Pointer, Record, State) || !ReadSourceCitations(*Object, TEXT("otherSources"), Pointer, Record.OtherSources, State) ||
+   !ReadSourceCitations(*Object, TEXT("additionalSources"), Pointer, Record.AdditionalSources, State)) { return false; }
   if (const auto Reprints = FindExactField(*Object, TEXT("reprintedAs")))
   {
    const TArray<TSharedPtr<FJsonValue>>* Rows = nullptr;

@@ -89,6 +89,12 @@ namespace
 		AddInline(TEXT("ExternalLinkDisplay"), Inline(Dnd5e::Content::Inline::ExternalLink, External), TEXT("Display"));
 		FDnd5eAnchorLinkContent Anchor; Anchor.Display = {Reference};
 		AddInline(TEXT("AnchorLinkDisplay"), Inline(Dnd5e::Content::Inline::AnchorLink, Anchor), TEXT("Display"));
+  FDnd5eTooltipContent Tooltip;Tooltip.Display={Reference};Tooltip.Tooltip=TEXT("Literal tooltip text");
+  AddInline(TEXT("TooltipDisplay"),Inline(Dnd5e::Content::Inline::Tooltip,Tooltip),TEXT("Display"));
+  FDnd5ePageLinkContent PageLink;PageLink.Display={Reference};
+  AddInline(TEXT("PageLinkDisplay"),Inline(Dnd5e::Content::Inline::PageLink,PageLink),TEXT("Display"));
+  FDnd5eChoiceContent Choice;Choice.Options={Paragraph};
+  Add(TEXT("ChoiceOptions"),Block(Dnd5e::Content::Block::Choice,Choice),TEXT("/Options/0/Payload/Inlines/0/Payload"));
 		return Cases;
 	}
 }
