@@ -24,6 +24,9 @@
 #include "Settings/Dnd5eEditorBestiaryDatasetSettings.h"
 #include "Subsystems/Dnd5eEditorBestiaryDatasetSubsystem.h"
 #include "Browser/Bestiary/SDnd5eBestiaryBrowser.h"
+#include "Browser/Classes/SDnd5eClassBrowser.h"
+#include "Settings/Classes/Dnd5eEditorClassDatasetSettings.h"
+#include "Subsystems/Classes/Dnd5eEditorClassDatasetSubsystem.h"
 
 #define LOCTEXT_NAMESPACE "Dnd5eEditor"
 
@@ -33,6 +36,7 @@ namespace
     const FName SpellBrowserTabName(TEXT("Dnd5eSpellBrowser"));
     const FName ItemBrowserTabName(TEXT("Dnd5eItemBrowser"));
     const FName BestiaryBrowserTabName(TEXT("Dnd5eBestiaryBrowser"));
+    const FName ClassBrowserTabName(TEXT("Dnd5eClassBrowser"));
 
     void WriteDatasetDiagnostics(FMessageLog& Log, const TArray<FDnd5eDiagnostic>& Diagnostics)
     {
@@ -64,6 +68,8 @@ void FDnd5eEditorModule::StartupModule()
         FOnSpawnTab::CreateRaw(this, &FDnd5eEditorModule::SpawnBestiaryBrowser))
         .SetDisplayName(LOCTEXT("BestiaryBrowserTitle", "Dnd5e Bestiary Browser"))
         .SetMenuType(ETabSpawnerMenuType::Hidden);
+    FGlobalTabmanager::Get()->RegisterNomadTabSpawner(ClassBrowserTabName,FOnSpawnTab::CreateRaw(this,&FDnd5eEditorModule::SpawnClassBrowser))
+        .SetDisplayName(LOCTEXT("ClassBrowserTitle","Dnd5e Class Browser")).SetMenuType(ETabSpawnerMenuType::Hidden);
     FMessageLogInitializationOptions Options;
     Options.bShowPages = true;
     Options.bAllowClear = true;
@@ -97,7 +103,10 @@ void FDnd5eEditorModule::ShutdownModule()
             Tab->RequestCloseTab();
         }
         FGlobalTabmanager::Get()->UnregisterNomadTabSpawner(BestiaryBrowserTabName);
+        if (TSharedPtr<SDockTab> Tab=ClassBrowserTab.Pin()) { Tab->SetContent(SNullWidget::NullWidget);Tab->RequestCloseTab(); }
+        FGlobalTabmanager::Get()->UnregisterNomadTabSpawner(ClassBrowserTabName);
     }
+    ClassBrowserTab.Reset();
     BestiaryBrowserTab.Reset();
     SpellBrowserTab.Reset();
     SpellBrowserWidget.Reset();
@@ -119,6 +128,9 @@ void FDnd5eEditorModule::RegisterMenus()
     FToolMenuOwnerScoped Owner(this);
     UToolMenu* Menu = UToolMenus::Get()->ExtendMenu("LevelEditor.MainMenu.Tools");
     FToolMenuSection& Section = Menu->FindOrAddSection("Dnd5e");
+    Section.AddMenuEntry("Dnd5eClassDatasetSettings",LOCTEXT("ClassSettings","Dnd5e Class Dataset Settings"),LOCTEXT("ClassSettingsTip","Choose a local class directory and publication namespace."),FSlateIcon(),FUIAction(FExecuteAction::CreateRaw(this,&FDnd5eEditorModule::OpenClassDatasetSettings)));
+    Section.AddMenuEntry("Dnd5eLoadClassDataset",LOCTEXT("LoadClasses","Load Dnd5e Class Dataset"),LOCTEXT("LoadClassesTip","Load the selected class index and optional lore."),FSlateIcon(),FUIAction(FExecuteAction::CreateRaw(this,&FDnd5eEditorModule::LoadClassDataset)));
+    Section.AddMenuEntry("Dnd5eClassBrowser",LOCTEXT("ClassBrowser","Dnd5e Class Browser"),LOCTEXT("ClassBrowserTip","Inspect classes, subclasses, progression tables and features."),FSlateIcon(),FUIAction(FExecuteAction::CreateRaw(this,&FDnd5eEditorModule::OpenClassBrowser)));
     Section.AddMenuEntry("Dnd5eDatasetSettings",
         LOCTEXT("Settings", "Dnd5e Dataset Settings"),
         LOCTEXT("SettingsTip", "Choose external dataset files and remember this local selection."),
@@ -323,6 +335,29 @@ TSharedRef<SDockTab> FDnd5eEditorModule::SpawnBestiaryBrowser(const FSpawnTabArg
     ];
     BestiaryBrowserTab = Tab;
     return Tab;
+}
+
+void FDnd5eEditorModule::OpenClassDatasetSettings()
+{
+ const auto* Settings=GetDefault<UDnd5eEditorClassDatasetSettings>();
+ FModuleManager::LoadModuleChecked<ISettingsModule>(TEXT("Settings")).ShowViewer(Settings->GetContainerName(),Settings->GetCategoryName(),Settings->GetSectionName());
+}
+void FDnd5eEditorModule::LoadClassDataset()
+{
+ FMessageLog Log(DatasetLogName);Log.SuppressLoggingToOutputLog();Log.NewPage(LOCTEXT("ClassLoadPage","Class dataset load"));
+ auto* Session=GEditor?GEditor->GetEditorSubsystem<UDnd5eEditorClassDatasetSubsystem>():nullptr;
+ if (!Session) { Log.Error(LOCTEXT("ClassSessionUnavailable","The editor class dataset service is unavailable."));Log.Open(EMessageSeverity::Info,true);return; }
+ auto* Settings=GetMutableDefault<UDnd5eEditorClassDatasetSettings>();Settings->SaveConfig();
+ const auto& Result=Session->LoadSelection(Settings->DatasetRoot.Path,Settings->DatasetNamespace,Settings->bIncludeSupplementary);
+ if (Result.Status==EDnd5eJsonReadStatus::Success)
+ { Log.Info(FText::Format(LOCTEXT("ClassesLoaded","Loaded {0} class, subclass and feature records with {1} diagnostics."),FText::AsNumber(Result.RecordCount),FText::AsNumber(Result.Diagnostics.Num()))); }
+ else { Log.Error(FText::Format(LOCTEXT("ClassLoadFailure","Load failed. The active class catalog still contains {0} records."),FText::AsNumber(Session->GetRecordCount()))); }
+ WriteDatasetDiagnostics(Log,Result.Diagnostics);Log.Open(EMessageSeverity::Info,true);
+}
+void FDnd5eEditorModule::OpenClassBrowser() { FGlobalTabmanager::Get()->TryInvokeTab(ClassBrowserTabName); }
+TSharedRef<SDockTab> FDnd5eEditorModule::SpawnClassBrowser(const FSpawnTabArgs& Args)
+{
+ TSharedRef<SDockTab> Tab=SNew(SDockTab).TabRole(ETabRole::NomadTab)[SNew(SDnd5eClassBrowser)];ClassBrowserTab=Tab;return Tab;
 }
 
 IMPLEMENT_MODULE(FDnd5eEditorModule, Dnd5eEditor)

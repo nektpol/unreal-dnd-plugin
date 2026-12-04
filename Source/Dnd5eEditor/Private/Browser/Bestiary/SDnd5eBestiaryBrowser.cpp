@@ -31,6 +31,7 @@
 #include "Styling/SlateStyle.h"
 #include "Widgets/Layout/SBorder.h"
 #include "Widgets/Text/SRichTextBlock.h"
+#include "Browser/Dnd5eBrowserStyles.h"
 #include "Widgets/Layout/SGridPanel.h"
 #include "Widgets/Layout/SExpandableArea.h"
 
@@ -92,42 +93,7 @@ namespace
             .ColorAndOpacity(FSlateColor(FLinearColor(FColor(204, 158, 76))));
     }
 
-    const FSlateStyleSet& GetStatBlockTextStyles()
-    {
-        static const TUniquePtr<FSlateStyleSet> Styles = []
-        {
-            auto Result = MakeUnique<FSlateStyleSet>(TEXT("Dnd5eBestiaryStatBlockText"));
-            const FTextBlockStyle& Normal = FAppStyle::Get().GetWidgetStyle<FTextBlockStyle>("NormalText");
-
-            FTextBlockStyle StatLabel = Normal;
-            StatLabel.SetFont(FCoreStyle::GetDefaultFontStyle(TEXT("Bold"), Normal.Font.Size));
-            Result->Set(TEXT("StatLabel"), StatLabel);
-
-            FTextBlockStyle EntryName = Normal;
-            EntryName.SetFont(FCoreStyle::GetDefaultFontStyle(TEXT("BoldItalic"), Normal.Font.Size));
-            Result->Set(TEXT("EntryName"), EntryName);
-
-            Result->Set(TEXT("ContentBold"), StatLabel);
-
-            FTextBlockStyle Italic = Normal;
-            Italic.SetFont(FCoreStyle::GetDefaultFontStyle(TEXT("Italic"), Normal.Font.Size));
-            Result->Set(TEXT("ContentItalic"), Italic);
-
-            Result->Set(TEXT("ContentBoldItalic"), EntryName);
-            const auto AddSmallCapsStyle = [&Result, &Normal](const TCHAR* Name, const TCHAR* Face)
-            {
-                FTextBlockStyle Reduced = Normal;
-                Reduced.SetFont(FCoreStyle::GetDefaultFontStyle(Face, FMath::Max(1, Normal.Font.Size - 2)));
-                Result->Set(Name, Reduced);
-            };
-            AddSmallCapsStyle(TEXT("ContentSmallCaps"), TEXT("Regular"));
-            AddSmallCapsStyle(TEXT("ContentSmallCapsBold"), TEXT("Bold"));
-            AddSmallCapsStyle(TEXT("ContentSmallCapsItalic"), TEXT("Italic"));
-            AddSmallCapsStyle(TEXT("ContentSmallCapsBoldItalic"), TEXT("BoldItalic"));
-            return Result;
-        }();
-        return *Styles;
-    }
+    const FSlateStyleSet& GetStatBlockTextStyles() { return Dnd5eBrowserStyles::GetContentTextStyles(); }
 
     TSharedRef<SWidget> MakeStatBlockText(const FText& Markup, ETextJustify::Type Justification = ETextJustify::Left)
     {

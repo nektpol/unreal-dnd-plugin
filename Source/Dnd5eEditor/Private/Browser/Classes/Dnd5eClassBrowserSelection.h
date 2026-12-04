@@ -1,0 +1,16 @@
+// Developed by Neko Creative Technologies
+#pragma once
+#include "CoreMinimal.h"
+#include "Classes/Dnd5eClassRecord.h"
+#include "UObject/Object.h"
+#include "Dnd5eClassBrowserSelection.generated.h"
+
+UCLASS(Transient)
+class UDnd5eClassBrowserSelection : public UObject
+{
+ GENERATED_BODY()
+public:
+ UPROPERTY(VisibleAnywhere, Transient, Category="Class") FDnd5eClassRecord Class;
+ UPROPERTY(VisibleAnywhere, Transient, Category="Subclass") FDnd5eClassRecord Subclass;
+ UPROPERTY(VisibleAnywhere, Transient, Category="Feature") FDnd5eClassRecord Feature;
+};

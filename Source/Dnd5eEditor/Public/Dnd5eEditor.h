@@ -15,6 +15,8 @@ public:
 	virtual void StartupModule() override;
 	virtual void ShutdownModule() override;
 	bool OpenSpellById(const FDnd5eRecordId& Id);
+ void LoadClassDataset();
+ void OpenClassDatasetSettings();
 
 private:
 	void RegisterMenus();
@@ -31,6 +33,9 @@ private:
 	void OpenItemBrowser();
 	TSharedRef<SDockTab> SpawnItemBrowser(const FSpawnTabArgs& Args);
 	TWeakPtr<SDockTab> ItemBrowserTab;
+	void OpenClassBrowser();
+ TSharedRef<SDockTab> SpawnClassBrowser(const FSpawnTabArgs& Args);
+ TWeakPtr<SDockTab> ClassBrowserTab;
 	bool bEditorUiRegistered = false;
 	void OpenBestiaryBrowser();
 	TSharedRef<SDockTab> SpawnBestiaryBrowser(const FSpawnTabArgs& Args);
