@@ -1,0 +1,75 @@
+#include "Browser/Options/Dnd5eOptionBrowserDetails.h"
+#include "Browser/Classes/Dnd5eClassBrowserDetails.h"
+#include "Browser/Dnd5eBrowserText.h"
+#include "Dnd5eTags.h"
+#include "Browser/Dnd5eBrowserLabels.h"
+namespace
+{
+ FString Selector(const FDnd5eRecordSelector& S)
+ { return S.Name+(S.bHasSource?TEXT(" | ")+S.SourceId:TEXT(" (source omitted)")); }
+ FString Abilities(const FGameplayTagContainer& Values)
+ { TArray<FString> V;for (const auto& A:Values) { V.Add(Dnd5eClassBrowserDetails::Ability(A)); }return FString::Join(V,TEXT(" or ")); }
+ FString Options(const TArray<FDnd5eProficiencyOption>& Values)
+ {
+  TArray<FString> Alternatives;for (const auto& O:Values)
+  {
+   TArray<FString> Parts=O.Fixed;for (const auto& C:O.Choices)
+   { const FString Pool=!C.From.IsEmpty()?FString::Join(C.From,TEXT(", ")):!C.Pool.IsEmpty()?C.Pool:C.Filter;Parts.Add(FString::Printf(TEXT("choose %d from [%s]"),C.Count,*Pool)); }Alternatives.Add(TEXT("(")+FString::Join(Parts,TEXT(" and "))+TEXT(")"));
+  }return FString::Join(Alternatives,TEXT(" OR "));
+ }
+ FString Requirement(const FDnd5eOptionRequirement& R)
+ {
+  using K=EDnd5eOptionRequirementKind;
+  if (R.Kind==K::Level)
+  { FString T=FString::Printf(TEXT("Level %d+"),R.Level);if (!R.Class.Name.IsEmpty()) { T+=TEXT(" in ")+Selector(R.Class); }if (!R.Subclass.Name.IsEmpty()) { T+=TEXT(" / ")+Selector(R.Subclass); }return T; }
+  if (R.Kind==K::Ability)
+  {
+   TArray<FString> Groups;for (const auto& G:R.AbilityAlternatives) { TArray<FString> All;for (const auto& A:G.Minimums) { All.Add(Dnd5eClassBrowserDetails::Ability(A.Ability)+FString::Printf(TEXT(" %d+"),A.Minimum)); }Groups.Add(TEXT("(")+FString::Join(All,TEXT(" and "))+TEXT(")")); }return FString::Join(Groups,TEXT(" OR "));
+  }
+  if (R.Kind==K::Spellcasting) { return R.bFlag?TEXT("Ability to cast at least one spell"):TEXT("Spellcasting predicate: false"); }
+  if (R.Kind==K::Spellcasting2020) { return R.bFlag?TEXT("Spellcasting or Pact Magic feature"):TEXT("Spellcasting/Pact Magic predicate: false"); }
+  if (R.Kind==K::SpellcastingFeature) { return R.bFlag?TEXT("Spellcasting feature"):TEXT("Spellcasting feature predicate: false"); }
+  if (!R.Display.IsEmpty()) { return Dnd5eBrowserText::FormatInlines(R.Display); }
+  if (!R.ProficiencyAlternatives.IsEmpty())
+  { TArray<FString> Alts;for (const auto& Alt:R.ProficiencyAlternatives) { TArray<FString> All;for (const auto& Pred:Alt.AllOf) { All.Add(Pred.Domain+TEXT(": ")+Pred.Value); }Alts.Add(TEXT("(")+FString::Join(All,TEXT(" and "))+TEXT(")")); }return TEXT("Proficiency: ")+FString::Join(Alts,TEXT(" OR ")); }
+  FString Prefix;
+  switch (R.Kind)
+  {
+   case K::Feat:Prefix=TEXT("Feat: ");break;case K::OptionalFeature:Prefix=TEXT("Optional feature: ");break;case K::Species:Prefix=TEXT("Species: ");break;case K::Background:Prefix=TEXT("Background: ");break;case K::Spell:Prefix=TEXT("Spell: ");break;
+   case K::Campaign:Prefix=TEXT("Campaign: ");break;case K::Feature:Prefix=TEXT("Feature: ");break;case K::Item:Prefix=TEXT("Item: ");break;case K::Pact:Prefix=TEXT("Pact: ");break;case K::FeatCategory:Prefix=TEXT("Any feat category: ");break;case K::ExclusiveFeatCategory:Prefix=TEXT("Cannot have another feat in category: ");break;default:break;
+  }
+  TArray<FString> Values=R.Values;if (R.Kind==K::FeatCategory||R.Kind==K::ExclusiveFeatCategory) { for (auto& V:Values) { V=Dnd5eBrowserLabels::OptionType(V,true); } }
+  for (const auto& C:R.Choices)
+  {
+   FString V=!C.Display.IsEmpty()?Dnd5eBrowserText::FormatInlines(C.Display):!C.Filter.IsEmpty()?TEXT("Choose matching [")+C.Filter+TEXT("]"):Selector(C.Selector);
+   if (!C.Subspecies.IsEmpty()) { V+=TEXT(" (")+C.Subspecies+TEXT(")"); }
+   if (C.SpellSuffix==TEXT("c")) { V+=TEXT(" cantrip"); }else if (C.SpellSuffix==TEXT("x")) { V+=TEXT(" or a Warlock feature that curses"); }else if (!C.SpellSuffix.IsEmpty()) { V+=TEXT(" [")+C.SpellSuffix+TEXT("]"); }Values.Add(MoveTemp(V));
+  }return Prefix+FString::Join(Values,TEXT(" OR "));
+ }
+}
+FText Dnd5eOptionBrowserDetails::Summary(const FDnd5eCharacterOption& R)
+{
+ FString T=R.Identity.Category==Dnd5e::Category::Feat?TEXT("Feat"):TEXT("Optional feature");if (!R.FeatCategory.IsEmpty()) { T+=TEXT(" | Category: ")+Dnd5eBrowserLabels::OptionType(R.FeatCategory,true); }if (!R.FeatureTypes.IsEmpty()) { TArray<FString> Labels;for (const auto& V:R.FeatureTypes) { Labels.Add(Dnd5eBrowserLabels::OptionType(V,false)); }T+=TEXT(" | Types: ")+FString::Join(Labels,TEXT(", ")); }
+ if (R.bHasRepeatable) { T+=R.bRepeatable?TEXT(" | Repeatable"):TEXT(" | Not repeatable"); }if (R.bIsVariantFeature) { T+=TEXT(" | Variant feature"); }if (R.bIsGeneratedVersion) { T+=TEXT(" | Authored version"); }
+ if (!R.ConsumedResource.IsEmpty()) { T+=TEXT("\nConsumes: ")+R.ConsumedResource;if (R.bHasResourceAmount) { T+=FString::Printf(TEXT(" x %d"),R.ResourceAmount); }if (R.bHasResourceRange) { T+=FString::Printf(TEXT(" (%d-%d)"),R.ResourceMinimum,R.ResourceMaximum); } }
+ if (!R.TraitLabels.IsEmpty()) { T+=TEXT("\nTraits: ")+FString::Join(R.TraitLabels,TEXT(", ")); }return FText::FromString(T);
+}
+FText Dnd5eOptionBrowserDetails::Prerequisites(const FDnd5eCharacterOption& R)
+{
+ TArray<FString> Groups;for (const auto& G:R.Prerequisites) { TArray<FString> Parts;for (const auto& Q:G.AllOf) { Parts.Add(Requirement(Q)); }Groups.Add(TEXT("(")+FString::Join(Parts,TEXT(" AND "))+TEXT(")")); }
+ return FText::FromString(Groups.IsEmpty()?TEXT("No prerequisite declaration supplied."):TEXT("Prerequisites: ")+FString::Join(Groups,TEXT("\nOR ")));
+}
+FText Dnd5eOptionBrowserDetails::Grants(const FDnd5eCharacterOption& R)
+{
+ FString T;TArray<FString> Ab;
+ for (const auto& G:R.AbilityIncreases)
+ {
+  TArray<FString> Parts;for (const auto& F:G.Fixed) { Parts.Add(Dnd5eClassBrowserDetails::Ability(F.Ability)+FString::Printf(TEXT(" +%d"),F.Amount)); }
+  if (!G.ChooseFrom.IsEmpty()) { Parts.Add(FString::Printf(TEXT("choose %d (%s), +%d each"),G.Count,*Abilities(G.ChooseFrom),G.Amount)); }
+  FString Value=TEXT("(")+FString::Join(Parts,TEXT(" and "))+FString::Printf(TEXT("; maximum %d)"),G.Maximum);if (G.bHidden) { Value+=TEXT(" [presentation hidden]"); }if (!G.Display.IsEmpty()) { Value+=TEXT(" ")+Dnd5eBrowserText::FormatInlines(G.Display); }Ab.Add(MoveTemp(Value));
+ }
+ if (!Ab.IsEmpty()) { T+=TEXT("Ability increases: ")+FString::Join(Ab,TEXT(" OR "))+TEXT("\n"); }
+ for (const auto& G:R.Grants) { T+=Dnd5eBrowserLabels::Grant(G.Field)+TEXT(": ")+Options(G.Alternatives)+TEXT("\n"); }
+ for (const auto& S:R.Senses) { T+=(S.bIsBonus?TEXT("Increase "):TEXT("Sense: "))+S.Sense+TEXT(" ")+Dnd5eBrowserText::FormatNumber(S.Distance.Amount)+TEXT(" ft\n"); }
+ FDnd5eClassRecord Proxy;Proxy.AdditionalSpells=R.AdditionalSpells;Proxy.GrantProgressions=R.GrantProgressions;T+=Dnd5eClassBrowserDetails::SpellGrants(Proxy).ToString()+TEXT("\n")+Dnd5eClassBrowserDetails::ProgressionChoices(Proxy).ToString();return FText::FromString(T.TrimStartAndEnd());
+}

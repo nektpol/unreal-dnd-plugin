@@ -17,6 +17,8 @@ namespace Dnd5e::Grants
   if (Values.Num()>1024) { return false; }
   for (const auto& Set:Values)
   {
+   if ((Set.Ability.IsValid()+!Set.AbilityChoices.IsEmpty()+Set.bInheritAbility)>1) { return false; }
+   for (const auto& A:Set.AbilityChoices) { if (!IsAbility(A)) { return false; } }
    if ((Set.Ability.IsValid()&&!IsAbility(Set.Ability))||Set.Grants.Num()>65536) { return false; }
    TMap<FString,FDnd5eSpellGrantUsage> Pools;
    for (const auto& G:Set.Grants)

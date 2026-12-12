@@ -39,6 +39,7 @@ struct DND5E_API FDnd5eProficiencyChoice
  GENERATED_BODY()
  UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Dnd5e|Grant") int32 Count = 1;
  UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Dnd5e|Grant") TArray<FString> From;
+ UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Dnd5e|Grant") bool bFromPools = false;
  UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Dnd5e|Grant") FString Pool;
  UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Dnd5e|Grant") FString Filter;
  UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Dnd5e|Grant") bool bAll = false;
@@ -92,6 +93,8 @@ struct DND5E_API FDnd5eGrantProgression
  UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Dnd5e|Grant") FString FilterField;
  UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Dnd5e|Grant") TArray<FString> Filters;
  UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Dnd5e|Grant") bool bDense = false;
+ UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Dnd5e|Grant") bool bHasWildcardCount = false;
+ UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Dnd5e|Grant") int32 WildcardCount = 0;
  UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Dnd5e|Grant") TArray<FDnd5eGrantProgressionStep> Steps;
  UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Dnd5e|Grant") FDnd5eContentMetadata Metadata;
 };

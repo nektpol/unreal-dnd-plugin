@@ -12,6 +12,8 @@ The implemented Content and supporting value types are a normalized model, not t
 
 Related shared [rule definitions](rule-definitions.md) reuse these identities, provenance, source memberships, timing values, media references and Content. `ValidateContent(Owner, Blocks)` now exposes bounded Content validation independently of spells.
 
+Related [optional features and feats](character-options.md) reuse spell grants, proficiency choices, ability minimums, distances and progressions. Casting-ability choices/inheritance, unions of training pools and wildcard progression counts remain unevaluated declarations.
+
 Related [class and feature data](class-data.md) reuses these values. The shared Choice block adds optional cardinality and ordered Content options; `TryGetChoice` returns its exact payload or resets output.
 
 ## Contents
@@ -432,11 +434,12 @@ The inspected renderer supports both internal and external media hrefs. All imag
 | --- | --- | --- |
 | Count | `int32 = 1` | Required selection count; zero when bAll is true |
 | From | `TArray<FString>{}` | Explicit authored choice identifiers |
+| bFromPools | `bool = false` | From contains a union of choice pools rather than only finite alternatives |
 | Pool | `FString{}` | Named source pool: any, anyArtisansTool or anyMusicalInstrument |
 | Filter | `FString{}` | Unevaluated source filter expression |
 | bAll | `bool = false` | Grant every matching filter result rather than choose Count |
 
-Exactly one of From, Pool and Filter is active. Counted choices are positive and cannot exceed an explicit From list. An all-matches declaration uses Filter and Count zero. Identifiers, pool names and filters preserve the source vocabulary; they are not silently converted to catalog IDs or evaluated against an assumed dataset.
+Exactly one of From, Pool and Filter is active. Counted choices are positive and cannot exceed a finite From list. A From list marked bFromPools instead describes a union of pools, whose expanded cardinality is not inferred from the number of pool names. An all-matches declaration uses Filter and Count zero. Identifiers, pool names and filters preserve the source vocabulary; they are not silently converted to catalog IDs or evaluated against an assumed dataset.
 
 `FDnd5eProficiencyOption`:
 
@@ -486,10 +489,12 @@ Source skills and the structured armorProficiencies, weaponProficiencies and too
 | FilterField | `FString{}` | Source featureType/category discriminator; absent for mastery |
 | Filters | `TArray<FString>{}` | Authored allowed feature types or feat categories |
 | bDense | `bool = false` | Source array versus sparse level object |
+| bHasWildcardCount | `bool = false` | Presence of an authored `*` count with no specified level |
+| WildcardCount | `int32 = 0` | Count granted when the containing option is gained |
 | Steps | `TArray<FDnd5eGrantProgressionStep>{}` | Sorted, unique explicit levels |
 | Metadata | `FDnd5eContentMetadata{}` | Source origin and complete original declaration |
 
-Dense arrays map index zero to level one and preserve explicit zero counts. Sparse objects retain only their supplied level entries, sorted numerically. The reader does not carry counts forward, derive gained-versus-total deltas, expand filter results or grant selections automatically. Required name|source selectors preserve an omitted source without defaulting it. Required targets in unread optional-feature/feat catalogs remain declarations rather than resolved records.
+Dense arrays map index zero to level one and preserve explicit zero counts. Sparse objects retain only their supplied level entries, sorted numerically. The reader does not carry counts forward, derive gained-versus-total deltas, expand filter results or grant selections automatically. Required name|source selectors preserve an omitted source without defaulting it. The [option catalog](character-options.md) resolves explicit required targets and lists matching progression definitions. Missing-source targets retain candidates without a selected publication.
 
 The native `Dnd5e::Grants::ValidatePrimaryAbilities`, `ValidateRequirements`, `ValidateProficiencies` and `ValidateProgressions` helpers enforce these structural contracts. Class catalog replacement also validates requirement and proficiency display Content, and remains atomic on failure.
 
@@ -605,6 +610,8 @@ Source numeric level keys map to Level; sN maps to SpellLevel and underscore has
 | --- | --- | --- |
 | Name | `FString{}` | Optional authored block label |
 | Ability | `FGameplayTag{}` | Explicit spellcasting Ability tag |
+| AbilityChoices | `FGameplayTagContainer{}` | Alternative casting abilities from which a consumer chooses |
+| bInheritAbility | `bool = false` | Inherit the owning feature's casting ability without evaluating it |
 | ResourceName | `FString{}` | Authored resource used by Resource declarations |
 | Grants | `TArray<FDnd5eSpellGrant>{}` | Mode/unlock/usage-qualified selections |
 | Metadata | `FDnd5eContentMetadata{}` | Origin and complete original block |

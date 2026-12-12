@@ -3,6 +3,8 @@
 
 #include "Dnd5eTestSupport.h"
 #include "Readers/Classes/Dnd5eJsonClassReader.h"
+#include "Readers/Options/Dnd5eJsonOptionReader.h"
+#include "Options/Dnd5eOptionLibrary.h"
 #include "Readers/Rules/Dnd5eJsonRuleDefinitionReader.h"
 #include "Readers/Items/Dnd5eJsonItemDefinitionReader.h"
 #include "Serialization/MemoryReader.h"
@@ -119,7 +121,7 @@ namespace Dnd5eTests
 			}
 			else if (FStrProperty* String = CastField<FStrProperty>(Property))
 			{
-				String->SetPropertyValue(Value, FString::Printf(TEXT("Synthetic %d: Ω 雪 \"quoted\"\nsecond line"), Seed));
+				String->SetPropertyValue(Value, FString::Printf(TEXT("Synthetic %d: Î© é›ª \"quoted\"\nsecond line"), Seed));
 			}
 			else if (FNameProperty* Name = CastField<FNameProperty>(Property))
 			{

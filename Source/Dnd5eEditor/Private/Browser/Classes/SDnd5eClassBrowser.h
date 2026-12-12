@@ -20,10 +20,13 @@ public:
  SLATE_BEGIN_ARGS(SDnd5eClassBrowser) {} SLATE_END_ARGS()
  void Construct(const FArguments& Args);
  virtual ~SDnd5eClassBrowser() override;
+ bool SelectOptionById(const FDnd5eRecordId& Id);
  bool SelectClassById(const FDnd5eRecordId& Id);
 private:
 #if WITH_DEV_AUTOMATION_TESTS
  friend class FDnd5eClassBrowserWidgetTest;
+ friend class FDnd5eClassArtworkTest;
+ friend class FDnd5eOptionBrowserTest;
 #endif
  void RefreshCatalog();
  void SyncControls();
@@ -36,6 +39,15 @@ private:
  FReply ShowPage(int32 Index);
  void AddRecordGrants(SVerticalBox& Box,const FDnd5eClassRecord& R,const FText& Label);
  void AddFeatures();
+ void RebuildReferenceInventory();
+ FReply InspectClassRecord(FDnd5eRecordId Id);
+ void AddReferenceInventory(SVerticalBox& Box,const FDnd5eClassRecord& R);
+ void SetArtwork(const FString& Label,const TArray<FDnd5eContentBlock>& Images);
+ void RebuildArtwork();
+ void RebuildOptionChoices();
+ void AddOptionLinks(SVerticalBox& Box,const FDnd5eClassRecord& R);
+ FReply InspectOption(FDnd5eRecordId Id);
+ void OptionChanged(FDnd5eClassBrowserRowPtr Row,ESelectInfo::Type Type);
  void AddReferencedFeatures(SVerticalBox& Box,const FDnd5eClassRecord& R,TSet<FDnd5eRecordId> Active,int32 Depth,int32& Remaining);
  FReply InspectFeature(FDnd5eRecordId Id);
  FDnd5eClassBrowserModel Model;
@@ -49,5 +61,12 @@ private:
  TSharedPtr<SWidgetSwitcher> Switcher;
  TSharedPtr<IDetailsView> Details;
  TStrongObjectPtr<UDnd5eClassBrowserSelection> Selection;
+ TSharedPtr<SComboBox<FDnd5eClassBrowserRowPtr>> OptionCombo;
+ TSharedPtr<SVerticalBox> OptionBody;
+ TArray<FDnd5eClassBrowserRowPtr> OptionRows;
+ TArray<FDnd5eContentBlock> SelectedArtwork;
+ FString ArtworkLabel;
+ bool bArtworkBuilt=false;
+ bool bReferencesBuilt=false;
  bool bSyncing=false;
 };

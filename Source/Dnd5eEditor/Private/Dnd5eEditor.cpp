@@ -348,7 +348,7 @@ void FDnd5eEditorModule::LoadClassDataset()
  auto* Session=GEditor?GEditor->GetEditorSubsystem<UDnd5eEditorClassDatasetSubsystem>():nullptr;
  if (!Session) { Log.Error(LOCTEXT("ClassSessionUnavailable","The editor class dataset service is unavailable."));Log.Open(EMessageSeverity::Info,true);return; }
  auto* Settings=GetMutableDefault<UDnd5eEditorClassDatasetSettings>();Settings->SaveConfig();
- const auto& Result=Session->LoadSelection(Settings->DatasetRoot.Path,Settings->DatasetNamespace,Settings->bIncludeSupplementary);
+ const auto& Result=Session->LoadSelection(Settings->DatasetRoot.Path,Settings->DatasetNamespace,Settings->bIncludeSupplementary,Settings->bLoadCharacterOptions?(Settings->OptionDatasetRoot.Path.IsEmpty()?FPaths::GetPath(Settings->DatasetRoot.Path):Settings->OptionDatasetRoot.Path):FString{});
  if (Result.Status==EDnd5eJsonReadStatus::Success)
  { Log.Info(FText::Format(LOCTEXT("ClassesLoaded","Loaded {0} class, subclass and feature records with {1} diagnostics."),FText::AsNumber(Result.RecordCount),FText::AsNumber(Result.Diagnostics.Num()))); }
  else { Log.Error(FText::Format(LOCTEXT("ClassLoadFailure","Load failed. The active class catalog still contains {0} records."),FText::AsNumber(Session->GetRecordCount()))); }

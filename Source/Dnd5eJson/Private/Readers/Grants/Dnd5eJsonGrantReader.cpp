@@ -95,6 +95,7 @@ namespace
    for (const auto& K:Keys(*O))
    {
     FDnd5eGrantProgressionStep Step;const FString P=AppendPointer(At,K);
+    if (K==TEXT("*")) { Out.bHasWildcardCount=true;if (!Int(FindExactField(*O,*K),P,0,MAX_int32,Out.WildcardCount,S)) { return false; }continue; }
     if (!TryParseBoundedIntegerToken(K,1,20,Step.Level)||FString::FromInt(Step.Level)!=K) { return Fail(S,Codes::InvalidFieldValue,P,TEXT("Progression level must be a canonical integer from 1 to 20.")); }
     if (!Int(FindExactField(*O,*K),P,0,MAX_int32,Step.Count,S)||!Metadata(FindExactField(*O,*K),P,Step.Metadata,S)) { return false; } Out.Steps.Add(MoveTemp(Step));
    }

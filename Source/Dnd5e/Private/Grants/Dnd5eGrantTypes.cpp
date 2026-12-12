@@ -35,10 +35,11 @@ namespace Dnd5e::Grants
     if ((O.Fixed.IsEmpty()&&O.Choices.IsEmpty())||!UniqueText(O.Fixed)) { return false; }
     for (const auto& C:O.Choices)
     {
+     if (C.bFromPools&&!C.From.Contains(TEXT("anySkill"))&&!C.From.Contains(TEXT("anyTool"))&&!C.From.Contains(TEXT("anyLanguage"))) { return false; }
      const int32 Sources=(!C.From.IsEmpty()?1:0)+(!C.Pool.IsEmpty()?1:0)+(!C.Filter.IsEmpty()?1:0);
      if (Sources!=1||!UniqueText(C.From)||C.From.Num()>1024||(!C.Filter.IsEmpty()&&!Text(C.Filter))) { return false; }
      if (C.bAll) { if (!Text(C.Filter)||C.Count!=0) { return false; } }
-     else if (C.Count<1||C.Count>1024||(!C.From.IsEmpty()&&C.Count>C.From.Num())) { return false; }
+     else if (C.Count<1||C.Count>1024||(!C.From.IsEmpty()&&!C.bFromPools&&C.Count>C.From.Num())) { return false; }
      if (!C.Pool.IsEmpty()&&!((G.Domain==EDnd5eProficiencyDomain::Skill&&C.Pool==TEXT("any"))||
       (G.Domain==EDnd5eProficiencyDomain::Tool&&(C.Pool==TEXT("anyArtisansTool")||C.Pool==TEXT("anyMusicalInstrument"))))) { return false; }
     }
@@ -54,7 +55,8 @@ namespace Dnd5e::Grants
    if (G.Category==Dnd5e::Category::ItemMastery)
    { if (!G.FilterField.IsEmpty()||!G.Filters.IsEmpty()) { return false; } }
    else if (!Text(G.Name)||G.Filters.IsEmpty()||!UniqueText(G.Filters)||G.FilterField!=(G.Category==Dnd5e::Category::Feat?TEXT("category"):TEXT("featureType"))) { return false; }
-   if (G.Steps.IsEmpty()||G.Steps.Num()>20) { return false; } int32 Previous=0;
+   if ((!G.bHasWildcardCount&&G.WildcardCount!=0)||(G.bHasWildcardCount&&(G.WildcardCount<0||G.bDense))) { return false; }
+   if ((G.Steps.IsEmpty()&&!G.bHasWildcardCount)||G.Steps.Num()>20) { return false; } int32 Previous=0;
    for (const auto& Step:G.Steps)
    {
     if (Step.Level<=Previous||Step.Level>20||Step.Count<0||Step.Required.Num()>Step.Count||(G.bDense&&Step.Level!=Previous+1)) { return false; } Previous=Step.Level;

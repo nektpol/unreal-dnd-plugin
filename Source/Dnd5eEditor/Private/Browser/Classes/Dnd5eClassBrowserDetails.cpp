@@ -2,6 +2,7 @@
 #include "Browser/Classes/Dnd5eClassBrowserDetails.h"
 #include "Browser/Dnd5eBrowserText.h"
 #include "Dnd5eTags.h"
+#include "Browser/Dnd5eBrowserLabels.h"
 
 namespace
 {
@@ -135,6 +136,8 @@ namespace Dnd5eClassBrowserDetails
   {
    if (!S.Name.IsEmpty()) { Out+=S.Name+TEXT("\n"); }
    if (S.Ability.IsValid()) { Out+=TEXT("Spellcasting ability: ")+Ability(S.Ability)+TEXT("\n"); }
+   if (!S.AbilityChoices.IsEmpty()) { Out+=TEXT("Choose spellcasting ability: ")+JoinTags(S.AbilityChoices)+TEXT("\n"); }
+   if (S.bInheritAbility) { Out+=TEXT("Spellcasting ability: inherited from the granting context\n"); }
    TArray<const FDnd5eSpellGrant*> Ordered;for (const auto& G:S.Grants) { Ordered.Add(&G); }
    Ordered.StableSort([](const auto& A,const auto& B){return A.Mode!=B.Mode?A.Mode<B.Mode:A.Unlock!=B.Unlock?A.Unlock<B.Unlock:A.Level!=B.Level?A.Level<B.Level:A.Usage.GroupKey<B.Usage.GroupKey;});
    FString LastGroup;
@@ -161,7 +164,8 @@ namespace Dnd5eClassBrowserDetails
   FString Out;
   for (const auto& G:R.GrantProgressions)
   {
-   Out+=(G.Name.IsEmpty()?TEXT("Weapon mastery"):G.Name)+TEXT("\n");if (!G.Filters.IsEmpty()) { Out+=TEXT("Eligible categories: ")+FString::Join(G.Filters,TEXT(", "))+TEXT("\n"); }
+   Out+=(G.Name.IsEmpty()?TEXT("Weapon mastery"):G.Name)+TEXT("\n");if (!G.Filters.IsEmpty()) { TArray<FString> Labels;for (const auto& F:G.Filters) { Labels.Add(Dnd5eBrowserLabels::OptionType(F,G.Category==Dnd5e::Category::Feat)); }Out+=TEXT("Declared category filter: ")+FString::Join(Labels,TEXT(", "))+TEXT("\n"); }
+   if (G.bHasWildcardCount) { Out+=FString::Printf(TEXT("  On gaining this option: %d selections (no owner level specified)\n"),G.WildcardCount); }
    for (const auto& S:G.Steps)
    { Out+=FString::Printf(TEXT("  Level %d: %d"),S.Level,S.Count);if (!S.Required.IsEmpty()) { TArray<FString> Names;for (const auto& V:S.Required) { Names.Add(Selector(V)); } Out+=TEXT("; required: ")+FString::Join(Names,TEXT(", ")); } Out+=TEXT("\n"); } Out+=TEXT("\n");
   } return FText::FromString(Out.TrimStartAndEnd());

@@ -106,7 +106,19 @@ namespace Dnd5eJsonReader
    if (FindExactField(*O,TEXT("name"))&&!ReadRequiredString(*O,TEXT("name"),P,Set.Name,S)) { return false; }
    if (FindExactField(*O,TEXT("resourceName"))&&!ReadRequiredString(*O,TEXT("resourceName"),P,Set.ResourceName,S)) { return false; }
    if (const auto Ab=FindExactField(*O,TEXT("ability")))
-   { FString Key;if (!Text(Ab,AppendPointer(P,TEXT("ability")),Key,S)) { return false; } Set.Ability=Ability(Key);if (!Set.Ability.IsValid()) { return Fail(S,Codes::UnsupportedRequiredValue,AppendPointer(P,TEXT("ability")),TEXT("Unknown explicit grant ability.")); } }
+   {
+    const FString AbilityAt=AppendPointer(P,TEXT("ability"));
+    if (Ab->Type==EJson::Object)
+    {
+     const auto OAb=Ab->AsObject();const TArray<TSharedPtr<FJsonValue>>* Choices=nullptr;if (!CheckAllowedKeys(*OAb,{TEXT("choose")},AbilityAt,S)||!RequireArray(FindExactField(*OAb,TEXT("choose")),AppendPointer(AbilityAt,TEXT("choose")),Choices,S)||Choices->IsEmpty()||Choices->Num()>6) { return false; }
+     for (const auto& V:*Choices) { FString Key;if (!Text(V,AbilityAt,Key,S)) { return false; }const auto Tag=Ability(Key);if (!Tag.IsValid()||Set.AbilityChoices.HasTagExact(Tag)) { return Fail(S,Codes::InvalidFieldValue,AbilityAt,TEXT("Invalid spellcasting ability choice.")); }Set.AbilityChoices.AddTag(Tag); }
+    }
+    else
+    {
+     FString Key;if (!Text(Ab,AbilityAt,Key,S)) { return false; }if (Key==TEXT("inherit")) { Set.bInheritAbility=true; }
+     else { Set.Ability=Ability(Key);if (!Set.Ability.IsValid()) { return Fail(S,Codes::UnsupportedRequiredValue,AbilityAt,TEXT("Unknown explicit grant ability.")); } }
+    }
+   }
    const struct { const TCHAR* Key;EDnd5eSpellGrantMode Mode; } Modes[]={{TEXT("known"),EDnd5eSpellGrantMode::Known},{TEXT("innate"),EDnd5eSpellGrantMode::Innate},{TEXT("prepared"),EDnd5eSpellGrantMode::Prepared},{TEXT("expanded"),EDnd5eSpellGrantMode::Expanded}};
    for (const auto& M:Modes)
    {

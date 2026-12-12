@@ -19,6 +19,7 @@
 #include "Content/Dnd5eContentLibrary.h"
 #include "Engine/Texture2D.h"
 #include "Browser/Bestiary/Dnd5eBestiaryArtwork.h"
+#include "Browser/Media/Dnd5eBrowserArtwork.h"
 #include "Misc/Paths.h"
 #include "Settings/Dnd5eEditorBestiaryDatasetSettings.h"
 #include "UObject/StrongObjectPtr.h"
@@ -39,34 +40,9 @@
 
 namespace
 {
-    struct FBestiaryArtwork
-    {
-        TStrongObjectPtr<UTexture2D> Texture;
-        FSlateBrush Brush;
-    };
-
-    TSharedPtr<FBestiaryArtwork> LoadLocalArtwork(const FDnd5eMediaReference& Resource, const FString& Root,
-        float MaxDisplaySize)
-    {
-        if (Root.IsEmpty() || FPaths::IsRelative(Root) ||
-            Resource.Kind != EDnd5eMediaReferenceKind::DatasetRelative ||
-            !Dnd5eMedia::IsDatasetRelativePath(Resource.RelativePath))
-        {
-            return nullptr;
-        }
-
-        auto Artwork = MakeShared<FBestiaryArtwork>();
-        Artwork->Texture.Reset(Dnd5eBestiaryArtwork::LoadTexture(FPaths::Combine(Root, Resource.RelativePath)));
-        if (!Artwork->Texture.IsValid()) { return nullptr; }
-
-        Artwork->Brush.SetResourceObject(Artwork->Texture.Get());
-        Artwork->Brush.DrawAs = ESlateBrushDrawType::Image;
-        const float Width = static_cast<float>(Artwork->Texture->GetSizeX());
-        const float Height = static_cast<float>(Artwork->Texture->GetSizeY());
-        const float Scale = FMath::Min(1.0f, MaxDisplaySize / FMath::Max(Width, Height));
-        Artwork->Brush.ImageSize = FVector2D(Width * Scale, Height * Scale);
-        return Artwork;
-    }
+    using FBestiaryArtwork=Dnd5eBrowserArtwork::FArtwork;
+    TSharedPtr<FBestiaryArtwork> LoadLocalArtwork(const FDnd5eMediaReference& Resource,const FString& Root,float MaxDisplaySize)
+    { return Dnd5eBrowserArtwork::LoadLocal(Resource,Root,MaxDisplaySize); }
 
     FSlateColor GetBestiarySourceColor(const FDnd5eRecordHeader& Header)
     {

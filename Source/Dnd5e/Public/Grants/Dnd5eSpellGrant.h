@@ -63,6 +63,8 @@ struct DND5E_API FDnd5eSpellGrantSet
  GENERATED_BODY()
  UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Dnd5e|Grant") FString Name;
  UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Dnd5e|Grant") FGameplayTag Ability;
+ UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Dnd5e|Grant") FGameplayTagContainer AbilityChoices;
+ UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Dnd5e|Grant") bool bInheritAbility = false;
  UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Dnd5e|Grant") FString ResourceName;
  UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Dnd5e|Grant") TArray<FDnd5eSpellGrant> Grants;
  UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Dnd5e|Grant") FDnd5eContentMetadata Metadata;

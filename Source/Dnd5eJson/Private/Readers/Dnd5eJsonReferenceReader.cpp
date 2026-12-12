@@ -6,6 +6,7 @@
 #include "Items/Dnd5eItemIdentity.h"
 #include "Rules/Dnd5eRuleDefinition.h"
 #include "Classes/Dnd5eClassTypes.h"
+#include "Options/Dnd5eCharacterOption.h"
 #include "Items/Dnd5eItemDefinitionIdentity.h"
 
 namespace Dnd5eJsonReader
@@ -147,6 +148,10 @@ namespace Dnd5eJsonReader
 			Reference.bHasTargetRecordId = true;
 		}
 		else if (Dnd5e::Classes::IsCategory(Reference.TargetSelector.Category) && Dnd5e::Classes::TryMakeId(State.Context.DatasetNamespace, Reference.TargetSelector, Reference.TargetRecordId))
+		{
+			Reference.bHasTargetRecordId=true;
+		}
+		else if (Dnd5e::Options::TryMakeId(State.Context.DatasetNamespace,Reference.TargetSelector,Reference.TargetRecordId))
 		{
 			Reference.bHasTargetRecordId=true;
 		}
