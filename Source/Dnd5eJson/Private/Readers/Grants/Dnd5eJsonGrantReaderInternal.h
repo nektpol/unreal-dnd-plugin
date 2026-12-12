@@ -12,6 +12,7 @@ namespace Dnd5eJsonReader
  bool ReadProficiencyGrants(const TSharedPtr<FJsonValue>& Value, const FString& At, TArray<FDnd5eProficiencyGrant>& Out, FReadState& State);
  bool ReadGrantProgressions(const TSharedPtr<FJsonValue>& Value, const FString& At, FGameplayTag Category, TArray<FDnd5eGrantProgression>& Out, FReadState& State);
  bool ReadMasteryProgression(const TSharedPtr<FJsonValue>& Value, const FString& At, TArray<FDnd5eGrantProgression>& Out, FReadState& State);
+ bool ReadEquipmentChoices(const TSharedPtr<FJsonValue>& Data,const FString& P,FDnd5eStartingEquipment& Out,FReadState& S);
  bool ReadStartingEquipment(const TSharedPtr<FJsonValue>& Value, const FString& At, FDnd5eStartingEquipment& Out, FReadState& State);
  bool ReadAdditionalSpells(const TSharedPtr<FJsonValue>& Value, const FString& At, TArray<FDnd5eSpellGrantSet>& Out, FReadState& State);
  bool ReadFixedSpellProgression(const TSharedPtr<FJsonValue>& Value, const FString& At, TArray<FDnd5eFixedSpellProgression>& Out, FReadState& State);

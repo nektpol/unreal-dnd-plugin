@@ -87,6 +87,7 @@ struct DND5E_API FDnd5eAbilityIncreaseOption
  GENERATED_BODY()
  UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Dnd5e|Option") TArray<FDnd5eAbilityIncrease> Fixed;
  UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Dnd5e|Option") FGameplayTagContainer ChooseFrom;
+ UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Dnd5e|Option") TArray<int32> Weights;
  UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Dnd5e|Option") int32 Count = 1;
  UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Dnd5e|Option") int32 Amount = 1;
  UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Dnd5e|Option") int32 Maximum = 20;

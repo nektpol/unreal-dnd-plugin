@@ -8,7 +8,7 @@ namespace
  bool IsAbility(FGameplayTag V)
  { return V==Dnd5e::Ability::Strength||V==Dnd5e::Ability::Dexterity||V==Dnd5e::Ability::Constitution||V==Dnd5e::Ability::Intelligence||V==Dnd5e::Ability::Wisdom||V==Dnd5e::Ability::Charisma; }
  bool SameUsage(const FDnd5eSpellGrantUsage& A,const FDnd5eSpellGrantUsage& B)
- { return A.Kind==B.Kind&&A.bHasCount==B.bHasCount&&A.Count==B.Count&&A.CountAbility==B.CountAbility&&A.bEach==B.bEach; }
+ { return A.Kind==B.Kind&&A.bHasCount==B.bHasCount&&A.Count==B.Count&&A.CountAbility==B.CountAbility&&A.bUseProficiencyBonus==B.bUseProficiencyBonus&&A.bEach==B.bEach; }
 }
 namespace Dnd5e::Grants
 {
@@ -29,8 +29,8 @@ namespace Dnd5e::Grants
     const auto& U=G.Usage;
     if (U.Kind>EDnd5eSpellGrantUsageKind::Limited||U.GroupKey.IsEmpty()||(U.CountAbility.IsValid()&&!IsAbility(U.CountAbility))) { return false; }
     if (U.Kind==EDnd5eSpellGrantUsageKind::Unspecified||U.Kind==EDnd5eSpellGrantUsageKind::AtWill||U.Kind==EDnd5eSpellGrantUsageKind::Ritual)
-    { if (U.bHasCount||U.CountAbility.IsValid()||U.bEach) { return false; } }
-    else if (U.bHasCount==U.CountAbility.IsValid()||(U.bHasCount&&U.Count<1)) { return false; }
+    { if (U.bHasCount||U.CountAbility.IsValid()||U.bUseProficiencyBonus||U.bEach) { return false; } }
+    else if ((U.bHasCount+U.CountAbility.IsValid()+U.bUseProficiencyBonus)!=1||(U.bHasCount&&U.Count<1)) { return false; }
     if (U.Kind==EDnd5eSpellGrantUsageKind::Resource&&Set.ResourceName.TrimStartAndEnd().IsEmpty()) { return false; }
     if (const auto* Previous=Pools.Find(U.GroupKey)) { if (!SameUsage(*Previous,U)) { return false; } } else { Pools.Add(U.GroupKey,U); }
     if (G.Selection==EDnd5eSpellGrantSelection::Specific)

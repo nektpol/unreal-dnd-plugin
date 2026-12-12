@@ -164,7 +164,7 @@ Verified on 4 December 2026 against the supplied 5etools 2.39.0 indexed class di
 
 The declaration audit now reports zero preserved fields. The completed final batch covers 213 additionalSpells declarations, 27 startingEquipment declarations, 99 otherSources declarations, 2 isReprinted flags, 2 fixed-spell matrices and 2 allow-lower-level flags. These 345 counts include assembled copies. Independent source walks compare every spell selection, exact named UID multiplicity, equipment group/bundle/grant counts and equipment currency totals against typed output.
 
-The source snapshot now reports zero unsupported Content diagnostics and zero opaque Content owners, alongside zero preserved declaration fields. The unknown-form preservation mechanism remains intact for future/custom input. Data conversion does not establish complete D&D prose-rule execution. The Win64 Development Editor build and all 1,197 selected tests pass; [testing](testing.md) explains the optional local audit.
+The source snapshot now reports zero unsupported Content diagnostics and zero opaque Content owners, alongside zero preserved declaration fields. The unknown-form preservation mechanism remains intact for future/custom input. Data conversion does not establish complete D&D prose-rule execution. [Automated tests](testing.md) lists the current Win64 build and optional local audit.
 
 ## Complete class reference collection
 

@@ -19,6 +19,9 @@ struct DND5E_API FDnd5eEquipmentGrant
  UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Dnd5e|Grant") TArray<FString> EquipmentTypes;
  UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Dnd5e|Grant") TArray<FDnd5eMoney> Money;
  UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Dnd5e|Grant") FString SpecialText;
+ UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Dnd5e|Grant") FString DisplayName;
+ UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Dnd5e|Grant") TArray<FDnd5eMoney> ContainedMoney;
+ UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Dnd5e|Grant") TArray<FDnd5eMoney> Worth;
  UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Dnd5e|Grant") FDnd5eContentMetadata Metadata;
 };
 

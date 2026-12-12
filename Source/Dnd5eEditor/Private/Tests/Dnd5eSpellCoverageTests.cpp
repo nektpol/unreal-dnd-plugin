@@ -68,7 +68,7 @@ bool FDnd5eCoverageTokensTest::RunTest(const FString& Parameters)
 		const bool RuleId = C->Name == TEXT("conditionExplicit") || C->Name == TEXT("statusExplicit") || C->Name == TEXT("actionExplicit") ||
 			C->Name == TEXT("skillExplicit") || C->Name == TEXT("senseExplicit") || C->Name == TEXT("languageExplicit") || C->Name == TEXT("diseaseExplicit");
 		const bool ClassId=C->Name==TEXT("classExplicit") || C->Name==TEXT("FeatureFull") || C->Name==TEXT("SubclassFeatureFull");
-		TestEqual(TEXT("Complete references in supported domains receive normalized IDs"), Ref.bHasTargetRecordId, C->Name == TEXT("spellExplicit") || RuleId || ClassId || C->Name==TEXT("featExplicit") || C->Name==TEXT("optfeatureExplicit"));
+		TestEqual(TEXT("Complete references in supported domains receive normalized IDs"), Ref.bHasTargetRecordId, C->Name == TEXT("spellExplicit") || RuleId || ClassId || C->Name==TEXT("featExplicit") || C->Name==TEXT("optfeatureExplicit") || C->Name==TEXT("raceExplicit") || C->Name==TEXT("backgroundExplicit"));
 		if (C->Name==TEXT("featExplicit")||C->Name==TEXT("optfeatureExplicit")) { TestEqual(TEXT("Option references use their qualified identity contract"),Ref.TargetRecordId.SourceKey,FString(TEXT("dnd5e:option:v1:invented|syn"))); }
 		if (RuleId) { TestEqual(TEXT("Rule identity uses the documented source key"), Ref.TargetRecordId.SourceKey, FString(TEXT("dnd5e:rule:v1:invented|syn"))); }
 		if (C->Name.StartsWith(TEXT("Feature"))) { const auto* Feature = Ref.TargetSelector.Qualifier.GetPtr<FDnd5eClassFeatureSelector>(); TestTrue(TEXT("Typed feature qualifier"), Feature && Feature->Level == (Explicit ? 20 : 3)); }

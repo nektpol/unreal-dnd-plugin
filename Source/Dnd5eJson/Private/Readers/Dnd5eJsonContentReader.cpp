@@ -932,6 +932,10 @@ namespace Dnd5eJsonReader
 		FReadState ChildState = State;
 		ChildState.SourceId = Metadata.SourceId;
 		ChildState.bUseFieldSourceId = State.bUseFieldSourceId && !FindExactField(*Object, TEXT("source")).IsValid();
+  if (Type==TEXT("hr")&&HasOnlyKeys(*Object,{TEXT("type")}))
+  {
+   OutBlock=MakeBlock(Dnd5e::Content::Block::Paragraph,FDnd5eParagraphContent{},Metadata);return true;
+  }
   if (Type==TEXT("abilityDc")||Type==TEXT("abilityAttackMod"))
   {
    if (!HasOnlyKeys(*Object,{TEXT("type"),TEXT("name"),TEXT("attributes"),TEXT("source"),TEXT("page"),TEXT("id")})) { return UnsupportedBlock(Value,Pointer,OutBlock,State); }
@@ -994,7 +998,12 @@ namespace Dnd5eJsonReader
   }
 		if (Type.Equals(TEXT("entries"), ESearchCase::CaseSensitive) || Type.Equals(TEXT("section"), ESearchCase::CaseSensitive) || Type.Equals(TEXT("variantInner"), ESearchCase::CaseSensitive) || Type.Equals(TEXT("variantSub"), ESearchCase::CaseSensitive))
 		{
-			if (!HasOnlyKeys(*Object, {TEXT("type"), TEXT("entries"), TEXT("name"), TEXT("source"), TEXT("page"), TEXT("id")})) { return UnsupportedBlock(Value, Pointer, OutBlock, State); }
+			if (!HasOnlyKeys(*Object, {TEXT("type"), TEXT("entries"), TEXT("name"), TEXT("source"), TEXT("page"), TEXT("id"), TEXT("data")})) { return UnsupportedBlock(Value, Pointer, OutBlock, State); }
+   if (const auto Data=FindExactField(*Object,TEXT("data")))
+   {
+    if (Data->Type!=EJson::Object||!HasOnlyKeys(*Data->AsObject(),{TEXT("isFeature"),TEXT("overwrite")})) { return UnsupportedBlock(Value,Pointer,OutBlock,State); }
+    if (!SerializeValue(Data,Metadata.AdditionalMetadataJson,AppendPointer(Pointer,TEXT("data")),State)) { return false; }
+   }
 			FDnd5eSectionContent Section;
 			TSharedPtr<FJsonValue> Entries;
 			if (!ReadRequiredValue(*Object, TEXT("entries"), EJson::Array, Pointer, Entries, State)) { return false; }
@@ -1057,12 +1066,13 @@ namespace Dnd5eJsonReader
 					const auto ItemObject = ItemValue->AsObject();
 					FString ItemType;
 					if (!ReadRequiredString(*ItemObject, TEXT("type"), ItemPointer, ItemType, State)) { return false; }
-					if ((!ItemType.Equals(TEXT("item"), ESearchCase::CaseSensitive) && !ItemType.Equals(TEXT("itemSub"), ESearchCase::CaseSensitive) && !ItemType.Equals(TEXT("entries"), ESearchCase::CaseSensitive) && !ItemType.Equals(TEXT("section"), ESearchCase::CaseSensitive)) || !HasOnlyKeys(*ItemObject, {TEXT("type"), TEXT("name"), TEXT("entries"), TEXT("entry"), TEXT("source"), TEXT("page"), TEXT("id")}))
+					if ((!ItemType.Equals(TEXT("item"), ESearchCase::CaseSensitive) && ItemType!=TEXT("itemSpell") && !ItemType.Equals(TEXT("itemSub"), ESearchCase::CaseSensitive) && !ItemType.Equals(TEXT("entries"), ESearchCase::CaseSensitive) && !ItemType.Equals(TEXT("section"), ESearchCase::CaseSensitive)) || !HasOnlyKeys(*ItemObject, {TEXT("type"), TEXT("name"), TEXT("entries"), TEXT("entry"), TEXT("source"), TEXT("page"), TEXT("id"), TEXT("nameDot")}))
 					{
 						return UnsupportedBlock(Value, Pointer, OutBlock, State);
 					}
 					Item.Metadata.SourceType = ItemType;
 					if (!ReadNodeMetadata(*ItemObject, ItemPointer, Item.Metadata, ChildState)) { return false; }
+					if (FindExactField(*ItemObject,TEXT("nameDot"))&&!SerializeValue(ItemValue,Item.Metadata.AdditionalMetadataJson,ItemPointer,State)) { return false; }
 					FReadState ItemState = ChildState;
 					ItemState.SourceId = Item.Metadata.SourceId;
 					ItemState.bUseFieldSourceId = ChildState.bUseFieldSourceId && !FindExactField(*ItemObject, TEXT("source")).IsValid();
@@ -1096,7 +1106,12 @@ namespace Dnd5eJsonReader
 		}
 		else if (Type.Equals(TEXT("inset"), ESearchCase::CaseSensitive) || Type.Equals(TEXT("insetReadaloud"), ESearchCase::CaseSensitive))
 		{
-			if (!HasOnlyKeys(*Object, {TEXT("type"), TEXT("name"), TEXT("entries"), TEXT("source"), TEXT("page"), TEXT("id")})) { return UnsupportedBlock(Value, Pointer, OutBlock, State); }
+			if (!HasOnlyKeys(*Object, {TEXT("type"), TEXT("name"), TEXT("entries"), TEXT("source"), TEXT("page"), TEXT("id"), TEXT("data")})) { return UnsupportedBlock(Value, Pointer, OutBlock, State); }
+   if (const auto Data=FindExactField(*Object,TEXT("data")))
+   {
+    if (Data->Type!=EJson::Object||!HasOnlyKeys(*Data->AsObject(),{TEXT("isFeature"),TEXT("overwrite")})) { return UnsupportedBlock(Value,Pointer,OutBlock,State); }
+    if (!SerializeValue(Data,Metadata.AdditionalMetadataJson,AppendPointer(Pointer,TEXT("data")),State)) { return false; }
+   }
 			FDnd5eInsetContent Inset;
 			TSharedPtr<FJsonValue> Entries;
 			if (!ReadRequiredValue(*Object, TEXT("entries"), EJson::Array, Pointer, Entries, State)) { return false; }

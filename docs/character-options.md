@@ -56,7 +56,7 @@ Other payloads are `TArray<FDnd5eOptionRequirementChoice> Choices{}`, `TArray<FS
 | bHasResourceRange / ResourceMinimum / ResourceMaximum | `bool = false` / `int32 = 0` each | Presence and inclusive cost bounds |
 | bHasRepeatable / bRepeatable / bRepeatableHidden | `bool = false` each | Presence, repeatability and its display hint |
 
-Ability packages contain `TArray<FDnd5eAbilityIncrease> Fixed{}`, `FGameplayTagContainer ChooseFrom{}`, `int32 Count = 1`, `Amount = 1`, `Maximum = 20`, `bool bHidden = false`, display inlines and metadata. Fixed increases hold an existing Ability identity and an integer amount. Choose fields describe a selection, not an already applied increase.
+Ability packages contain `TArray<FDnd5eAbilityIncrease> Fixed{}`, `FGameplayTagContainer ChooseFrom{}`, `TArray<int32> Weights{}`, `int32 Count = 1`, `Amount = 1`, `Maximum = 20`, `bool bHidden = false`, display inlines and metadata. Fixed increases hold an existing Ability identity and an integer amount. An empty Weights array uses Amount per chosen ability. A weighted package assigns its ordered weights to distinct choices. Count equals the number of weights. The [Origins reader](origins.md) also supports signed fixed modifiers and the standard language, gaming set and mixed training pools.
 
 Each option grant has a source-field role, shared `TArray<FDnd5eProficiencyOption> Alternatives{}` and metadata. Training arrays are alternatives; members of one package are jointly granted. Resistance/condition arrays grant all members, including independent choices. Shared choice values distinguish finite `From` lists from a union of choice pools through `bFromPools`; a count of three drawn from skill/tool pools is not limited to two literal strings. Pool/filter expansion is deferred to consumers.
 
@@ -90,4 +90,4 @@ The full 2.39.0 snapshot converts 305 primary feats, 221 optional features and n
 
 Across the complete class snapshot, 236 option references are collected: all 175 explicit-source targets match, 61 omitted-source references retain MissingSource, and zero explicit targets are absent. All 40 class optional-feature/feat progression declarations have supplied matching definitions. These counts describe the selected files, not automatic eligibility, filter execution or complete interpretation of prose mechanics.
 
-Verified 4 December 2026 on Unreal Engine 5.8: Win64 Development Editor build succeeded and all 1,197 selected Dnd5e tests passed. Host-only log: `Saved/Logs/ClassFinishFull.log`. The golden storage contract covers 157 structs and 824 fields; native tags remain at 194.
+See [automated tests](testing.md) for the current Win64 build, selected test count and reflected model coverage.

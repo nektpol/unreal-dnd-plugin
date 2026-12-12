@@ -36,6 +36,7 @@ struct DND5E_API FDnd5eSpellGrantUsage
  UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Dnd5e|Grant") bool bHasCount = false;
  UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Dnd5e|Grant") int32 Count = 0;
  UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Dnd5e|Grant") FGameplayTag CountAbility;
+ UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Dnd5e|Grant") bool bUseProficiencyBonus = false;
  UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Dnd5e|Grant") bool bEach = false;
  UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Dnd5e|Grant") FString GroupKey;
  UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Dnd5e|Grant") FDnd5eContentMetadata Metadata;

@@ -7,6 +7,8 @@ namespace Dnd5eClassBrowserDetails
  FString Ability(FGameplayTag Tag);
  FText Overview(const FDnd5eClassRecord& R);
  FText Training(const FDnd5eClassRecord& R);
+ FText Equipment(const FDnd5eStartingEquipment& E);
+ FText SpellGrants(const TArray<FDnd5eSpellGrantSet>& Grants);
  FText Equipment(const FDnd5eClassRecord& R);
  FText SpellGrants(const FDnd5eClassRecord& R);
  FText ProgressionChoices(const FDnd5eClassRecord& R);

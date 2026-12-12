@@ -23,6 +23,15 @@ namespace Dnd5e::Grants
      if (Item.Quantity<1||Item.Kind<EDnd5eEquipmentGrantKind::Item||Item.Kind>EDnd5eEquipmentGrantKind::Special) { return false; }
      const bool bItem=Item.Kind==EDnd5eEquipmentGrantKind::Item,bMoney=Item.Kind==EDnd5eEquipmentGrantKind::Money,bTypes=Item.Kind==EDnd5eEquipmentGrantKind::CategoryChoice,bSpecial=Item.Kind==EDnd5eEquipmentGrantKind::Special;
      if ((!bItem&&(Item.Item.Category.IsValid()||!Item.Item.Name.IsEmpty()))||(!bMoney&&!Item.Money.IsEmpty())||(!bTypes&&!Item.EquipmentTypes.IsEmpty())||(!bSpecial&&!Item.SpecialText.IsEmpty())) { return false; }
+     if (bMoney&&(!Item.ContainedMoney.IsEmpty()||!Item.Worth.IsEmpty()||!Item.DisplayName.IsEmpty())) { return false; }
+     for (const auto* Amounts:{&Item.ContainedMoney,&Item.Worth})
+     {
+      for (const auto& M:*Amounts)
+      {
+       if (M.Currency<EDnd5eCurrency::Copper||M.Currency>EDnd5eCurrency::Platinum||
+        !((M.Amount.Kind==EDnd5eNumberKind::Integer&&M.Amount.Integer>=0)||(M.Amount.Kind==EDnd5eNumberKind::Decimal&&FMath::IsFinite(M.Amount.Decimal)&&M.Amount.Decimal>=0))) { return false; }
+      }
+     }
      if (bItem)
      {
       FString Normalized;

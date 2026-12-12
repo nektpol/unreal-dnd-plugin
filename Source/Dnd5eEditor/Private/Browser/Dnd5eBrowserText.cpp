@@ -291,7 +291,8 @@ namespace Dnd5eBrowserText
 				FDnd5eQuoteContent Quote;
 				FDnd5eTableContent Table;
 				FDnd5eUnsupportedContent Unsupported;
-				if (UDnd5eContentLibrary::TryGetParagraph(Block, Paragraph)) { AppendPreviewInlines(Paragraph.Inlines, Writer, Depth + 1, Emphasis); }
+				if (Block.Metadata.SourceType==TEXT("hr")&&Block.Kind==Dnd5e::Content::Block::Paragraph) { Writer.Append({},TEXT("────────────")); }
+				else if (UDnd5eContentLibrary::TryGetParagraph(Block, Paragraph)) { AppendPreviewInlines(Paragraph.Inlines, Writer, Depth + 1, Emphasis); }
 				else if (UDnd5eContentLibrary::TryGetBlockReference(Block,BlockReference)) { AppendPreviewInlines(BlockReference.Display,Writer,Depth+1,Emphasis); }
 				else if (UDnd5eContentLibrary::TryGetChoice(Block, Choice))
 				{

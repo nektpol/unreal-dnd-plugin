@@ -27,6 +27,9 @@
 #include "Browser/Classes/SDnd5eClassBrowser.h"
 #include "Settings/Classes/Dnd5eEditorClassDatasetSettings.h"
 #include "Subsystems/Classes/Dnd5eEditorClassDatasetSubsystem.h"
+#include "Browser/Origins/SDnd5eOriginBrowser.h"
+#include "Settings/Origins/Dnd5eEditorOriginDatasetSettings.h"
+#include "Subsystems/Origins/Dnd5eEditorOriginDatasetSubsystem.h"
 
 #define LOCTEXT_NAMESPACE "Dnd5eEditor"
 
@@ -37,6 +40,7 @@ namespace
     const FName ItemBrowserTabName(TEXT("Dnd5eItemBrowser"));
     const FName BestiaryBrowserTabName(TEXT("Dnd5eBestiaryBrowser"));
     const FName ClassBrowserTabName(TEXT("Dnd5eClassBrowser"));
+    const FName OriginBrowserTabName(TEXT("Dnd5eOriginBrowser"));
 
     void WriteDatasetDiagnostics(FMessageLog& Log, const TArray<FDnd5eDiagnostic>& Diagnostics)
     {
@@ -70,6 +74,8 @@ void FDnd5eEditorModule::StartupModule()
         .SetMenuType(ETabSpawnerMenuType::Hidden);
     FGlobalTabmanager::Get()->RegisterNomadTabSpawner(ClassBrowserTabName,FOnSpawnTab::CreateRaw(this,&FDnd5eEditorModule::SpawnClassBrowser))
         .SetDisplayName(LOCTEXT("ClassBrowserTitle","Dnd5e Class Browser")).SetMenuType(ETabSpawnerMenuType::Hidden);
+    FGlobalTabmanager::Get()->RegisterNomadTabSpawner(OriginBrowserTabName,FOnSpawnTab::CreateRaw(this,&FDnd5eEditorModule::SpawnOriginBrowser))
+        .SetDisplayName(LOCTEXT("OriginBrowserTitle","Dnd5e Species and Backgrounds")).SetMenuType(ETabSpawnerMenuType::Hidden);
     FMessageLogInitializationOptions Options;
     Options.bShowPages = true;
     Options.bAllowClear = true;
@@ -105,8 +111,11 @@ void FDnd5eEditorModule::ShutdownModule()
         FGlobalTabmanager::Get()->UnregisterNomadTabSpawner(BestiaryBrowserTabName);
         if (TSharedPtr<SDockTab> Tab=ClassBrowserTab.Pin()) { Tab->SetContent(SNullWidget::NullWidget);Tab->RequestCloseTab(); }
         FGlobalTabmanager::Get()->UnregisterNomadTabSpawner(ClassBrowserTabName);
+        if (TSharedPtr<SDockTab> Tab=OriginBrowserTab.Pin()) { Tab->SetContent(SNullWidget::NullWidget);Tab->RequestCloseTab(); }
+        FGlobalTabmanager::Get()->UnregisterNomadTabSpawner(OriginBrowserTabName);
     }
     ClassBrowserTab.Reset();
+    OriginBrowserTab.Reset();
     BestiaryBrowserTab.Reset();
     SpellBrowserTab.Reset();
     SpellBrowserWidget.Reset();
@@ -131,6 +140,9 @@ void FDnd5eEditorModule::RegisterMenus()
     Section.AddMenuEntry("Dnd5eClassDatasetSettings",LOCTEXT("ClassSettings","Dnd5e Class Dataset Settings"),LOCTEXT("ClassSettingsTip","Choose a local class directory and publication namespace."),FSlateIcon(),FUIAction(FExecuteAction::CreateRaw(this,&FDnd5eEditorModule::OpenClassDatasetSettings)));
     Section.AddMenuEntry("Dnd5eLoadClassDataset",LOCTEXT("LoadClasses","Load Dnd5e Class Dataset"),LOCTEXT("LoadClassesTip","Load the selected class index and optional lore."),FSlateIcon(),FUIAction(FExecuteAction::CreateRaw(this,&FDnd5eEditorModule::LoadClassDataset)));
     Section.AddMenuEntry("Dnd5eClassBrowser",LOCTEXT("ClassBrowser","Dnd5e Class Browser"),LOCTEXT("ClassBrowserTip","Inspect classes, subclasses, progression tables and features."),FSlateIcon(),FUIAction(FExecuteAction::CreateRaw(this,&FDnd5eEditorModule::OpenClassBrowser)));
+    Section.AddMenuEntry("Dnd5eOriginDatasetSettings",LOCTEXT("OriginSettings","Dnd5e Origins Dataset Settings"),LOCTEXT("OriginSettingsTip","Choose a local data directory and publication namespace."),FSlateIcon(),FUIAction(FExecuteAction::CreateRaw(this,&FDnd5eEditorModule::OpenOriginDatasetSettings)));
+    Section.AddMenuEntry("Dnd5eLoadOriginDataset",LOCTEXT("LoadOrigins","Load Dnd5e Origins Dataset"),LOCTEXT("LoadOriginsTip","Load the selected species and backgrounds and optional lore."),FSlateIcon(),FUIAction(FExecuteAction::CreateRaw(this,&FDnd5eEditorModule::LoadOriginDataset)));
+    Section.AddMenuEntry("Dnd5eOriginBrowser",LOCTEXT("OriginBrowser","Dnd5e Species and Backgrounds"),LOCTEXT("OriginBrowserTip","Inspect species, subraces, backgrounds and their grants."),FSlateIcon(),FUIAction(FExecuteAction::CreateRaw(this,&FDnd5eEditorModule::OpenOriginBrowser)));
     Section.AddMenuEntry("Dnd5eDatasetSettings",
         LOCTEXT("Settings", "Dnd5e Dataset Settings"),
         LOCTEXT("SettingsTip", "Choose external dataset files and remember this local selection."),
@@ -358,6 +370,28 @@ void FDnd5eEditorModule::OpenClassBrowser() { FGlobalTabmanager::Get()->TryInvok
 TSharedRef<SDockTab> FDnd5eEditorModule::SpawnClassBrowser(const FSpawnTabArgs& Args)
 {
  TSharedRef<SDockTab> Tab=SNew(SDockTab).TabRole(ETabRole::NomadTab)[SNew(SDnd5eClassBrowser)];ClassBrowserTab=Tab;return Tab;
+}
+void FDnd5eEditorModule::OpenOriginDatasetSettings()
+{
+ const auto* Settings=GetDefault<UDnd5eEditorOriginDatasetSettings>();
+ FModuleManager::LoadModuleChecked<ISettingsModule>(TEXT("Settings")).ShowViewer(Settings->GetContainerName(),Settings->GetCategoryName(),Settings->GetSectionName());
+}
+void FDnd5eEditorModule::LoadOriginDataset()
+{
+ FMessageLog Log(DatasetLogName);Log.SuppressLoggingToOutputLog();Log.NewPage(LOCTEXT("OriginLoadPage","Origin dataset load"));
+ auto* Session=GEditor?GEditor->GetEditorSubsystem<UDnd5eEditorOriginDatasetSubsystem>():nullptr;
+ if (!Session) { Log.Error(LOCTEXT("OriginSessionUnavailable","The editor origins dataset service is unavailable."));Log.Open(EMessageSeverity::Info,true);return; }
+ auto* Settings=GetMutableDefault<UDnd5eEditorOriginDatasetSettings>();Settings->SaveConfig();
+ const auto& Result=Session->LoadSelection(Settings->DatasetRoot.Path,Settings->DatasetNamespace,Settings->bIncludeSupplementary,Settings->bLoadCharacterOptions?(Settings->OptionDatasetRoot.Path.IsEmpty()?Settings->DatasetRoot.Path:Settings->OptionDatasetRoot.Path):FString{});
+ if (Result.Status==EDnd5eJsonReadStatus::Success)
+ { Log.Info(FText::Format(LOCTEXT("OriginsLoaded","Loaded {0} species and background records with {1} diagnostics."),FText::AsNumber(Result.RecordCount),FText::AsNumber(Result.Diagnostics.Num()))); }
+ else { Log.Error(FText::Format(LOCTEXT("OriginLoadFailure","Load failed. The active origin catalog still contains {0} records."),FText::AsNumber(Session->GetRecordCount()))); }
+ WriteDatasetDiagnostics(Log,Result.Diagnostics);Log.Open(EMessageSeverity::Info,true);
+}
+void FDnd5eEditorModule::OpenOriginBrowser() { FGlobalTabmanager::Get()->TryInvokeTab(OriginBrowserTabName); }
+TSharedRef<SDockTab> FDnd5eEditorModule::SpawnOriginBrowser(const FSpawnTabArgs& Args)
+{
+ TSharedRef<SDockTab> Tab=SNew(SDockTab).TabRole(ETabRole::NomadTab)[SNew(SDnd5eOriginBrowser)];OriginBrowserTab=Tab;return Tab;
 }
 
 IMPLEMENT_MODULE(FDnd5eEditorModule, Dnd5eEditor)

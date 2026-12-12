@@ -4,6 +4,7 @@
 #include "Dnd5eTestSupport.h"
 #include "Readers/Classes/Dnd5eJsonClassReader.h"
 #include "Readers/Options/Dnd5eJsonOptionReader.h"
+#include "Readers/Origins/Dnd5eJsonOriginReader.h"
 #include "Options/Dnd5eOptionLibrary.h"
 #include "Readers/Rules/Dnd5eJsonRuleDefinitionReader.h"
 #include "Readers/Items/Dnd5eJsonItemDefinitionReader.h"

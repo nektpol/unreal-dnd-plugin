@@ -51,7 +51,7 @@ namespace
  { return Selector(S.Selector)+(S.bHasCastLevel?(S.CastLevel==0?TEXT(" [cast as a cantrip]"):FString::Printf(TEXT(" [cast at spell level %d]"),S.CastLevel)):FString{}); }
  FString Usage(const FDnd5eSpellGrantUsage& U,const FString& Resource)
  {
-  const FString Count=U.bHasCount?FString::FromInt(U.Count):Dnd5eClassBrowserDetails::Ability(U.CountAbility)+TEXT(" modifier");
+  const FString Count=U.bUseProficiencyBonus?TEXT("proficiency bonus"):U.bHasCount?FString::FromInt(U.Count):Dnd5eClassBrowserDetails::Ability(U.CountAbility)+TEXT(" modifier");
   switch (U.Kind)
   {
    case EDnd5eSpellGrantUsageKind::AtWill:return TEXT("At will");
@@ -119,20 +119,32 @@ namespace Dnd5eClassBrowserDetails
  }
  FText Equipment(const FDnd5eClassRecord& R)
  {
-  if (!R.bHasStartingEquipment) { return {}; } const auto& E=R.StartingEquipment;FString Out;
+  return R.bHasStartingEquipment?Equipment(R.StartingEquipment):FText{};
+ }
+ FText Equipment(const FDnd5eStartingEquipment& E)
+ {
+  FString Out;
   if (E.bHasAdditionalFromBackground) { Out+=E.bAdditionalFromBackground?TEXT("Also gain your background equipment.\n"):TEXT("Background equipment is not added by this declaration.\n"); }
   for (int32 I=0;I<E.Choices.Num();++I)
   {
    const auto& G=E.Choices[I];Out+=(G.bChoose?FString::Printf(TEXT("\nGroup %d - choose one complete bundle:\n"),I+1):FString::Printf(TEXT("\nGroup %d - receive all:\n"),I+1));
-   for (const auto& B:G.Options) { TArray<FString> Items;for (const auto& V:B.Items) { Items.Add(EquipmentGrant(V)); } Out+=(G.bChoose?B.Label+TEXT(": "):FString{})+FString::Join(Items,TEXT("; "))+TEXT("\n"); }
+   for (const auto& B:G.Options) { TArray<FString> Items;for (const auto& V:B.Items) { FString Label=EquipmentGrant(V);
+    if (!V.DisplayName.IsEmpty()) { Label=V.DisplayName+TEXT(" (")+Label+TEXT(")"); }
+    for (const auto& M:V.ContainedMoney) { Label+=TEXT(" containing ")+Dnd5eBrowserText::FormatNumber(M.Amount)+TEXT(" ")+Dnd5eBrowserText::FormatCurrency(M.Currency); }
+    for (const auto& M:V.Worth) { Label+=TEXT(" worth ")+Dnd5eBrowserText::FormatNumber(M.Amount)+TEXT(" ")+Dnd5eBrowserText::FormatCurrency(M.Currency); }
+    Items.Add(MoveTemp(Label)); } Out+=(G.bChoose?B.Label+TEXT(": "):FString{})+FString::Join(Items,TEXT("; "))+TEXT("\n"); }
   }
   if (E.bHasGoldAlternative) { Out+=TEXT("\nAlternative starting gold: ")+Dnd5eBrowserText::FormatInlines(E.GoldAlternative)+TEXT(" ")+Dnd5eBrowserText::FormatCurrency(E.AlternativeCurrency)+TEXT("\n"); }
   return FText::FromString(Out.TrimStartAndEnd());
  }
  FText SpellGrants(const FDnd5eClassRecord& R)
  {
+  return SpellGrants(R.AdditionalSpells);
+ }
+ FText SpellGrants(const TArray<FDnd5eSpellGrantSet>& Grants)
+ {
   FString Out;
-  for (const auto& S:R.AdditionalSpells)
+  for (const auto& S:Grants)
   {
    if (!S.Name.IsEmpty()) { Out+=S.Name+TEXT("\n"); }
    if (S.Ability.IsValid()) { Out+=TEXT("Spellcasting ability: ")+Ability(S.Ability)+TEXT("\n"); }

@@ -56,20 +56,34 @@ FText Dnd5eOptionBrowserDetails::Summary(const FDnd5eCharacterOption& R)
 }
 FText Dnd5eOptionBrowserDetails::Prerequisites(const FDnd5eCharacterOption& R)
 {
- TArray<FString> Groups;for (const auto& G:R.Prerequisites) { TArray<FString> Parts;for (const auto& Q:G.AllOf) { Parts.Add(Requirement(Q)); }Groups.Add(TEXT("(")+FString::Join(Parts,TEXT(" AND "))+TEXT(")")); }
+ return Prerequisites(R.Prerequisites);
+}
+FText Dnd5eOptionBrowserDetails::Prerequisites(const TArray<FDnd5eOptionPrerequisite>& Alternatives)
+{
+ TArray<FString> Groups;for (const auto& G:Alternatives) { TArray<FString> Parts;for (const auto& Q:G.AllOf) { Parts.Add(Requirement(Q)); }Groups.Add(TEXT("(")+FString::Join(Parts,TEXT(" AND "))+TEXT(")")); }
  return FText::FromString(Groups.IsEmpty()?TEXT("No prerequisite declaration supplied."):TEXT("Prerequisites: ")+FString::Join(Groups,TEXT("\nOR ")));
 }
 FText Dnd5eOptionBrowserDetails::Grants(const FDnd5eCharacterOption& R)
 {
- FString T;TArray<FString> Ab;
- for (const auto& G:R.AbilityIncreases)
+ FDnd5eClassRecord Proxy;Proxy.GrantProgressions=R.GrantProgressions;
+ return FText::FromString((Declarations(R.AbilityIncreases,R.Grants,R.Senses).ToString()+TEXT("\n")+Dnd5eClassBrowserDetails::SpellGrants(R.AdditionalSpells).ToString()+TEXT("\n")+Dnd5eClassBrowserDetails::ProgressionChoices(Proxy).ToString()).TrimStartAndEnd());
+}
+FText Dnd5eOptionBrowserDetails::Declarations(const TArray<FDnd5eAbilityIncreaseOption>& Increases,const TArray<FDnd5eOptionGrant>& GrantsList,const TArray<FDnd5eOptionSense>& Senses)
+{
+ FString T;TArray<FString> Ab;bool bHasPenalty=false;
+ for (const auto& G:Increases)
  {
-  TArray<FString> Parts;for (const auto& F:G.Fixed) { Parts.Add(Dnd5eClassBrowserDetails::Ability(F.Ability)+FString::Printf(TEXT(" +%d"),F.Amount)); }
-  if (!G.ChooseFrom.IsEmpty()) { Parts.Add(FString::Printf(TEXT("choose %d (%s), +%d each"),G.Count,*Abilities(G.ChooseFrom),G.Amount)); }
+  TArray<FString> Parts;for (const auto& F:G.Fixed) { bHasPenalty|=F.Amount<0;Parts.Add(Dnd5eClassBrowserDetails::Ability(F.Ability)+FString::Printf(TEXT(" %+d"),F.Amount)); }
+  if (!G.Weights.IsEmpty())
+  {
+   TArray<FString> Weights;for (int32 W:G.Weights) { Weights.Add(FString::Printf(TEXT("+%d"),W)); }
+   Parts.Add(TEXT("assign ")+FString::Join(Weights,TEXT(", "))+TEXT(" to distinct abilities from ")+Abilities(G.ChooseFrom));
+  }
+  else if (!G.ChooseFrom.IsEmpty()) { Parts.Add(FString::Printf(TEXT("choose %d (%s), +%d each"),G.Count,*Abilities(G.ChooseFrom),G.Amount)); }
   FString Value=TEXT("(")+FString::Join(Parts,TEXT(" and "))+FString::Printf(TEXT("; maximum %d)"),G.Maximum);if (G.bHidden) { Value+=TEXT(" [presentation hidden]"); }if (!G.Display.IsEmpty()) { Value+=TEXT(" ")+Dnd5eBrowserText::FormatInlines(G.Display); }Ab.Add(MoveTemp(Value));
  }
- if (!Ab.IsEmpty()) { T+=TEXT("Ability increases: ")+FString::Join(Ab,TEXT(" OR "))+TEXT("\n"); }
- for (const auto& G:R.Grants) { T+=Dnd5eBrowserLabels::Grant(G.Field)+TEXT(": ")+Options(G.Alternatives)+TEXT("\n"); }
- for (const auto& S:R.Senses) { T+=(S.bIsBonus?TEXT("Increase "):TEXT("Sense: "))+S.Sense+TEXT(" ")+Dnd5eBrowserText::FormatNumber(S.Distance.Amount)+TEXT(" ft\n"); }
- FDnd5eClassRecord Proxy;Proxy.AdditionalSpells=R.AdditionalSpells;Proxy.GrantProgressions=R.GrantProgressions;T+=Dnd5eClassBrowserDetails::SpellGrants(Proxy).ToString()+TEXT("\n")+Dnd5eClassBrowserDetails::ProgressionChoices(Proxy).ToString();return FText::FromString(T.TrimStartAndEnd());
+ if (!Ab.IsEmpty()) { T+=(bHasPenalty?TEXT("Ability adjustments: "):TEXT("Ability increases: "))+FString::Join(Ab,TEXT(" OR "))+TEXT("\n"); }
+ for (const auto& G:GrantsList) { T+=Dnd5eBrowserLabels::Grant(G.Field)+TEXT(": ")+Options(G.Alternatives)+TEXT("\n"); }
+ for (const auto& S:Senses) { T+=(S.bIsBonus?TEXT("Increase "):TEXT("Sense: "))+S.Sense+TEXT(" ")+Dnd5eBrowserText::FormatNumber(S.Distance.Amount)+TEXT(" ft\n"); }
+ return FText::FromString(T.TrimStartAndEnd());
 }

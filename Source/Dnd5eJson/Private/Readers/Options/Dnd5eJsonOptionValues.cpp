@@ -1,4 +1,5 @@
 #include "Readers/Options/Dnd5eJsonOptionValues.h"
+#include "Origins/Dnd5eOriginRecord.h"
 #include "Readers/Grants/Dnd5eJsonGrantReaderInternal.h"
 #include "Readers/Grants/Dnd5eJsonGrantValueInternal.h"
 namespace
@@ -40,7 +41,7 @@ namespace
       TArray<TSharedPtr<FJsonValue>> C=F->Type==EJson::Array?F->AsArray():TArray<TSharedPtr<FJsonValue>>{F};
       for (int32 J=0;J<C.Num();++J) { FDnd5eProficiencyChoice Ch;if (!Choice(C[J],F->Type==EJson::Array?AppendPointer(Q,FString::FromInt(J)):Q,Ch,S)) { return false; }Op.Choices.Add(MoveTemp(Ch)); }
      }
-     else if (K==TEXT("any")||K==TEXT("anyArtisansTool")||K==TEXT("anyMusicalInstrument")||K==TEXT("anyProficientSkill"))
+     else if (K==TEXT("any")||K==TEXT("anyArtisansTool")||K==TEXT("anyMusicalInstrument")||K==TEXT("anyProficientSkill")||K==TEXT("anyStandard")||K==TEXT("anyGamingSet")||K==TEXT("anyLanguage")||K==TEXT("anyTool"))
      { FDnd5eProficiencyChoice Ch;Ch.Pool=K;if (!Int(F,Q,1,1024,Ch.Count,S)) { return false; }Op.Choices.Add(MoveTemp(Ch)); }
      else if (F->Type==EJson::Boolean&&F->AsBool()) { Op.Fixed.Add(K); }
      else { return Fail(S,Codes::UnsupportedRequiredValue,Q,TEXT("Unsupported training grant.")); }
@@ -129,7 +130,8 @@ namespace
 namespace Dnd5eJsonReader
 {
  using namespace GrantValues;
- bool ReadOptionValues(const FJsonObject& O,const FString& At,FDnd5eCharacterOption& Out,FReadState& S)
+ template<typename Record>
+ bool ReadSharedDeclarations(const FJsonObject& O,const FString& At,Record& Out,FReadState& S,bool bOrigin)
  {
   if (const auto V=FindExactField(O,TEXT("prerequisite")))
   {
@@ -152,20 +154,29 @@ namespace Dnd5eJsonReader
      if (F==TEXT("max")||F==TEXT("hidden")) { continue; }const auto X=FindExactField(*Op,*F);const FString R=AppendPointer(Q,F);
      if (F==TEXT("choose"))
      {
-      TSharedPtr<FJsonObject> C;if (!RequireObject(X,R,C,S)||!CheckAllowedKeys(*C,{TEXT("from"),TEXT("count"),TEXT("amount"),TEXT("entry")},R,S)) { return false; }
+      TSharedPtr<FJsonObject> C;if (!RequireObject(X,R,C,S)) { return false; }
+      if (const auto Weighted=FindExactField(*C,TEXT("weighted")))
+      {
+       if (!CheckAllowedKeys(*C,{TEXT("weighted")},R,S)||!RequireObject(Weighted,R,C,S)||!CheckAllowedKeys(*C,{TEXT("from"),TEXT("weights")},R,S)) { return false; }
+       const TArray<TSharedPtr<FJsonValue>>* Weights=nullptr;
+       if (!RequireArray(FindExactField(*C,TEXT("weights")),R,Weights,S)||Weights->IsEmpty()||Weights->Num()>6) { return Fail(S,Codes::InvalidFieldValue,R,TEXT("Expected one to six ability weights.")); }
+       for (const auto& W:*Weights) { int32 Weight;if (!Int(W,R,1,30,Weight,S)) { return false; }G.Weights.Add(Weight); }
+       G.Count=G.Weights.Num();
+      }
+      else if (!CheckAllowedKeys(*C,{TEXT("from"),TEXT("count"),TEXT("amount"),TEXT("entry")},R,S)) { return false; }
       TArray<FString> From;if (!Strings(FindExactField(*C,TEXT("from")),AppendPointer(R,TEXT("from")),From,S)) { return false; }
       for (const auto& Ab:From) { const auto T=Ability(Ab);if (!T.IsValid()||G.ChooseFrom.HasTagExact(T)) { return Fail(S,Codes::InvalidFieldValue,R,TEXT("Invalid ability choice.")); }G.ChooseFrom.AddTag(T); }
       if (const auto Count=FindExactField(*C,TEXT("count"))) { if (!Int(Count,R,1,6,G.Count,S)) { return false; } }
       if (const auto Amount=FindExactField(*C,TEXT("amount"))) { if (!Int(Amount,R,1,30,G.Amount,S)) { return false; } }
       if (const auto Entry=FindExactField(*C,TEXT("entry"))) { FString T;if (!Text(Entry,R,T,S)||!ReadInlines(T,AppendPointer(R,TEXT("entry")),G.Display,S)) { return false; } }
      }
-     else { FDnd5eAbilityIncrease AInc;AInc.Ability=Ability(F);if (!AInc.Ability.IsValid()||!Int(X,R,1,30,AInc.Amount,S)) { return false; }G.Fixed.Add(AInc); }
+     else { FDnd5eAbilityIncrease AInc;AInc.Ability=Ability(F);if (!AInc.Ability.IsValid()||!Int(X,R,bOrigin?-30:1,30,AInc.Amount,S)||AInc.Amount==0) { return false; }G.Fixed.Add(AInc); }
     }Out.AbilityIncreases.Add(MoveTemp(G));
    }
   }
-  for (const TCHAR* Field:{TEXT("skillProficiencies"),TEXT("toolProficiencies"),TEXT("languageProficiencies"),TEXT("armorProficiencies"),TEXT("weaponProficiencies"),TEXT("savingThrowProficiencies"),TEXT("skillToolLanguageProficiencies"),TEXT("expertise"),TEXT("resist"),TEXT("immune"),TEXT("conditionImmune")})
+  for (const TCHAR* Field:{TEXT("skillProficiencies"),TEXT("toolProficiencies"),TEXT("languageProficiencies"),TEXT("armorProficiencies"),TEXT("weaponProficiencies"),TEXT("savingThrowProficiencies"),TEXT("skillToolLanguageProficiencies"),TEXT("expertise"),TEXT("resist"),TEXT("immune"),TEXT("conditionImmune"),TEXT("vulnerable")})
   {
-   if (const auto V=FindExactField(O,Field)) { FDnd5eOptionGrant G;G.Field=Field;const FString P=AppendPointer(At,Field);if (!Metadata(V,P,G.Metadata,S)||!Options(V,P,G.Alternatives,S,G.Field==TEXT("resist")||G.Field==TEXT("immune")||G.Field==TEXT("conditionImmune"))) { return false; }Out.Grants.Add(MoveTemp(G)); }
+   if (const auto V=FindExactField(O,Field)) { FDnd5eOptionGrant G;G.Field=Field;const FString P=AppendPointer(At,Field);if (!Metadata(V,P,G.Metadata,S)||!Options(V,P,G.Alternatives,S,G.Field==TEXT("resist")||G.Field==TEXT("immune")||G.Field==TEXT("conditionImmune")||G.Field==TEXT("vulnerable"))) { return false; }Out.Grants.Add(MoveTemp(G)); }
   }
   for (const TCHAR* Field:{TEXT("senses"),TEXT("bonusSenses")})
   {
@@ -180,10 +191,17 @@ namespace Dnd5eJsonReader
    }
   }
   if (const auto V=FindExactField(O,TEXT("additionalSpells"))) { if (!ReadAdditionalSpells(V,AppendPointer(At,TEXT("additionalSpells")),Out.AdditionalSpells,S)) { return false; } }
+  if (const auto V=FindExactField(O,TEXT("traitTags"))) { if (!Strings(V,AppendPointer(At,TEXT("traitTags")),Out.TraitLabels,S)) { return false; } }
+  return ReadSourceCitations(O,TEXT("otherSources"),At,Out.OtherSources,S)&&ReadSourceCitations(O,TEXT("additionalSources"),At,Out.AdditionalSources,S);
+ }
+ bool ReadOriginDeclarations(const FJsonObject& O,const FString& At,FDnd5eOriginRecord& Out,FReadState& S)
+ { return ReadSharedDeclarations(O,At,Out,S,true); }
+ bool ReadOptionValues(const FJsonObject& O,const FString& At,FDnd5eCharacterOption& Out,FReadState& S)
+ {
+  if (!ReadSharedDeclarations(O,At,Out,S,false)) { return false; }
   if (const auto V=FindExactField(O,TEXT("optionalfeatureProgression"))) { if (!ReadGrantProgressions(V,AppendPointer(At,TEXT("optionalfeatureProgression")),Dnd5e::Category::OptionalFeature,Out.GrantProgressions,S)) { return false; } }
   if (const auto V=FindExactField(O,TEXT("featProgression"))) { if (!ReadGrantProgressions(V,AppendPointer(At,TEXT("featProgression")),Dnd5e::Category::Feat,Out.GrantProgressions,S)) { return false; } }
   if (const auto V=FindExactField(O,TEXT("featureType"))) { if (!Strings(V,AppendPointer(At,TEXT("featureType")),Out.FeatureTypes,S)) { return false; } }
-  if (const auto V=FindExactField(O,TEXT("traitTags"))) { if (!Strings(V,AppendPointer(At,TEXT("traitTags")),Out.TraitLabels,S)) { return false; } }
   if (FindExactField(O,TEXT("category"))&&!ReadRequiredString(O,TEXT("category"),At,Out.FeatCategory,S)) { return false; }
   Out.bHasRepeatable=FindExactField(O,TEXT("repeatable")).IsValid();
   if (!ReadOptionalBool(O,TEXT("repeatable"),At,Out.bRepeatable,S)||!ReadOptionalBool(O,TEXT("repeatableHidden"),At,Out.bRepeatableHidden,S)||!ReadOptionalBool(O,TEXT("isClassFeatureVariant"),At,Out.bIsVariantFeature,S)) { return false; }
@@ -193,6 +211,6 @@ namespace Dnd5eJsonReader
    if (const auto A=FindExactField(*C,TEXT("amount"))) { Out.bHasResourceAmount=true;if (!Int(A,AppendPointer(P,TEXT("amount")),0,MAX_int32,Out.ResourceAmount,S)) { return false; } }
    if (FindExactField(*C,TEXT("amountMin"))||FindExactField(*C,TEXT("amountMax"))) { Out.bHasResourceRange=true;if (!Int(FindExactField(*C,TEXT("amountMin")),P,0,MAX_int32,Out.ResourceMinimum,S)||!Int(FindExactField(*C,TEXT("amountMax")),P,Out.ResourceMinimum,MAX_int32,Out.ResourceMaximum,S)) { return false; } }
   }
-  return ReadSourceCitations(O,TEXT("otherSources"),At,Out.OtherSources,S)&&ReadSourceCitations(O,TEXT("additionalSources"),At,Out.AdditionalSources,S);
+  return true;
  }
 }

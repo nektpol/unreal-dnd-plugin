@@ -62,6 +62,7 @@ namespace
  bool UsageCount(const FString& Key,const FString& At,FDnd5eSpellGrantUsage& U,FReadState& S)
  {
   FString CountKey=Key;U.bEach=CountKey.EndsWith(TEXT("e"),ESearchCase::CaseSensitive);if (U.bEach) { CountKey.LeftChopInline(1); }
+  if (CountKey==TEXT("pb")) { U.bUseProficiencyBonus=true;return true; }
   U.CountAbility=Ability(CountKey);
   if (U.CountAbility.IsValid()) { return true; }
   U.bHasCount=true;

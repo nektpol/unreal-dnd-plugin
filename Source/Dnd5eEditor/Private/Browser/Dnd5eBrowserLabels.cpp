@@ -7,6 +7,6 @@ FString Dnd5eBrowserLabels::OptionType(const FString& Code,bool bFeat)
 }
 FString Dnd5eBrowserLabels::Grant(const FString& Field)
 {
- const TMap<FString,FString> Names={{TEXT("skillProficiencies"),TEXT("Skill proficiencies")},{TEXT("toolProficiencies"),TEXT("Tool proficiencies")},{TEXT("languageProficiencies"),TEXT("Languages")},{TEXT("armorProficiencies"),TEXT("Armor training")},{TEXT("weaponProficiencies"),TEXT("Weapon proficiencies")},{TEXT("savingThrowProficiencies"),TEXT("Saving throw proficiencies")},{TEXT("skillToolLanguageProficiencies"),TEXT("Skill, tool or language training")},{TEXT("expertise"),TEXT("Expertise")},{TEXT("resist"),TEXT("Damage resistance")},{TEXT("immune"),TEXT("Damage immunity")},{TEXT("conditionImmune"),TEXT("Condition immunity")}};
+ const TMap<FString,FString> Names={{TEXT("skillProficiencies"),TEXT("Skill proficiencies")},{TEXT("toolProficiencies"),TEXT("Tool proficiencies")},{TEXT("languageProficiencies"),TEXT("Languages")},{TEXT("armorProficiencies"),TEXT("Armor training")},{TEXT("weaponProficiencies"),TEXT("Weapon proficiencies")},{TEXT("savingThrowProficiencies"),TEXT("Saving throw proficiencies")},{TEXT("skillToolLanguageProficiencies"),TEXT("Skill, tool or language training")},{TEXT("expertise"),TEXT("Expertise")},{TEXT("resist"),TEXT("Damage resistance")},{TEXT("vulnerable"),TEXT("Damage vulnerability")},{TEXT("immune"),TEXT("Damage immunity")},{TEXT("conditionImmune"),TEXT("Condition immunity")}};
  const auto* Label=Names.Find(Field);return Label?*Label:Field;
 }

@@ -18,6 +18,9 @@ public:
  void LoadClassDataset();
  void OpenClassDatasetSettings();
 
+ void LoadOriginDataset();
+ void OpenOriginDatasetSettings();
+
 private:
 	void RegisterMenus();
 	void OpenDatasetSettings();
@@ -36,6 +39,9 @@ private:
 	void OpenClassBrowser();
  TSharedRef<SDockTab> SpawnClassBrowser(const FSpawnTabArgs& Args);
  TWeakPtr<SDockTab> ClassBrowserTab;
+	void OpenOriginBrowser();
+ TSharedRef<SDockTab> SpawnOriginBrowser(const FSpawnTabArgs& Args);
+ TWeakPtr<SDockTab> OriginBrowserTab;
 	bool bEditorUiRegistered = false;
 	void OpenBestiaryBrowser();
 	TSharedRef<SDockTab> SpawnBestiaryBrowser(const FSpawnTabArgs& Args);

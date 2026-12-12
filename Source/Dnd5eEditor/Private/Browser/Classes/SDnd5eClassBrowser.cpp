@@ -8,6 +8,7 @@
 #include "Classes/Dnd5eClassContentLibrary.h"
 #include "Browser/Classes/Dnd5eClassBrowserSelection.h"
 #include "Browser/Dnd5eBrowserStyles.h"
+#include "Browser/Dnd5eBrowserTable.h"
 #include "Browser/Dnd5eBrowserText.h"
 #include "Content/Dnd5eContentLibrary.h"
 #include "Spells/Dnd5eSpellContentLibrary.h"
@@ -49,57 +50,7 @@ namespace
  { return SNew(SRichTextBlock).Text(Markup).TextStyle(&FAppStyle::Get().GetWidgetStyle<FTextBlockStyle>(TEXT("NormalText"))).DecoratorStyleSet(&Dnd5eBrowserStyles::GetContentTextStyles()).AutoWrapText(true); }
  void Content(SVerticalBox& Box,const TArray<FDnd5eContentBlock>& Blocks)
  { if (!Blocks.IsEmpty()) { Box.AddSlot().AutoHeight().Padding(0,0,0,8)[Rich(Dnd5eBrowserText::FormatRichDescription(Blocks))]; } }
- FString Tooltip(const TArray<FDnd5eInlineContent>& Inlines,int32 Depth=0)
- {
-  if (Depth>16) { return {}; } FString Out;
-  for (const auto& I:Inlines)
-  {
-   if (const auto* T=I.Payload.GetPtr<FDnd5eTooltipContent>()) { if (!Out.IsEmpty()) { Out+=TEXT("\n"); } Out+=T->Tooltip; }
-   else if (const auto* F=I.Payload.GetPtr<FDnd5eFormattedContent>()) { Out+=Tooltip(F->Inlines,Depth+1); }
-  } return Out;
- }
- TSharedRef<SWidget> TableWidget(const FDnd5eTableContent& Table)
- {
-  auto Grid=SNew(SGridPanel);int32 RowIndex=0,Remaining=4096,ColumnCount=Table.Columns.Num();
-  const auto Measure=[&ColumnCount](const TArray<FDnd5eTableRowContent>& Rows)
-  {
-   for (const auto& Row:Rows) { int32 Width=0;for (const auto& C:Row.Cells) { Width+=FMath::Max(1,C.ColumnSpan); } ColumnCount=FMath::Max(ColumnCount,Width); }
-  };
-  Measure(Table.HeaderRows);Measure(Table.Rows);ColumnCount=FMath::Clamp(ColumnCount,0,64);
-  const auto AddRow=[&](const FDnd5eTableRowContent& Row,bool bHeader)
-  {
-   if (RowIndex>=256||Remaining<=0) { return; } int32 Column=0;
-   for (const auto& Cell:Row.Cells)
-   {
-    if (Column>=64||Remaining--<=0) { break; } const int32 Span=FMath::Clamp(Cell.ColumnSpan,1,64-Column);
-    FString Full=Dnd5eBrowserText::FormatDescription(Cell.Blocks).ToString(),Tip;
-    if (Full.IsEmpty()&&Cell.bHasRollRange) { Full=Dnd5eBrowserText::FormatTableRoll(Cell.RollRange); }
-    for (const auto& B:Cell.Blocks) { if (const auto* P=B.Payload.GetPtr<FDnd5eParagraphContent>()) { Tip+=Tooltip(P->Inlines); } }
-    if (Full.Len()>512) { Tip+=TEXT("\n")+Full; }
-    const auto Align=Cell.Alignment!=EDnd5eContentAlignment::Unspecified?Cell.Alignment:Table.Columns.IsValidIndex(Column)?Table.Columns[Column].Alignment:EDnd5eContentAlignment::Left;
-    Grid->AddSlot(Column,RowIndex).ColumnSpan(Span).Padding(1)
-    [SNew(SBox).MinDesiredWidth(72.f*Span)[SNew(SBorder).BorderImage(FCoreStyle::Get().GetBrush(TEXT("WhiteBrush"))).BorderBackgroundColor(bHeader?FLinearColor(0.12f,0.10f,0.06f):RowIndex%2?FLinearColor(0.045f,0.045f,0.045f):FLinearColor(0.075f,0.075f,0.075f)).Padding(FMargin(8,5))
-     [SNew(STextBlock).Text(FText::FromString(Full.Len()>512?Full.Left(509)+TEXT("..."):Full)).ToolTipText(FText::FromString(Tip)).Font(FCoreStyle::GetDefaultFontStyle(bHeader?TEXT("Bold"):TEXT("Regular"),10)).ColorAndOpacity(bHeader?FSlateColor(Gold):FSlateColor::UseForeground()).Justification(Align==EDnd5eContentAlignment::Center?ETextJustify::Center:Align==EDnd5eContentAlignment::Right?ETextJustify::Right:ETextJustify::Left).AutoWrapText(true)]]];
-    Column+=Span;
-    }
-    while (Column<ColumnCount&&Remaining-->0)
-    {
-     Grid->AddSlot(Column++,RowIndex).Padding(1)
-     [SNew(SBox).MinDesiredWidth(72.f)[SNew(SBorder).BorderImage(FCoreStyle::Get().GetBrush(TEXT("WhiteBrush"))).BorderBackgroundColor(bHeader?FLinearColor(0.12f,0.10f,0.06f):RowIndex%2?FLinearColor(0.045f,0.045f,0.045f):FLinearColor(0.075f,0.075f,0.075f)).Padding(FMargin(8,5))]];
-    }
-    ++RowIndex;
-  };
-  for (const auto& R:Table.HeaderRows) { AddRow(R,true); } for (const auto& R:Table.Rows) { AddRow(R,false); }
-  auto Layout=SNew(SVerticalBox);
-  if (!Table.Caption.IsEmpty())
-  {
-   Layout->AddSlot().AutoHeight().Padding(0,4,0,5)
-   [SNew(STextBlock).Text(FText::FromString(Dnd5eBrowserText::FormatInlines(Table.Caption))).Font(FCoreStyle::GetDefaultFontStyle(TEXT("Bold"),12)).ColorAndOpacity(Gold).AutoWrapText(true)];
-  }
-  Layout->AddSlot().AutoHeight()[SNew(SScrollBox).Orientation(Orient_Horizontal)+SScrollBox::Slot()[Grid]];
-  if (Remaining<=0||Table.Rows.Num()+Table.HeaderRows.Num()>256||Table.Columns.Num()>64) { Text(*Layout,FText::FromString(TEXT("Large table preview limited; the complete table is available in Typed details."))); }
-  return Layout;
- }
+ using Dnd5eBrowserTable::TableWidget;
  FDnd5eTableCellContent Cell(const FString& Value)
  {
   FDnd5eTextContent T;T.Text=Value;FDnd5eInlineContent I;I.Kind=Dnd5e::Content::Inline::Text;I.Payload=FInstancedStruct::Make<FDnd5eTextContent>(T);

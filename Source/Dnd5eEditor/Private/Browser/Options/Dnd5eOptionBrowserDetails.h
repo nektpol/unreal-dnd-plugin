@@ -4,5 +4,7 @@ namespace Dnd5eOptionBrowserDetails
 {
  FText Summary(const FDnd5eCharacterOption& Record);
  FText Prerequisites(const FDnd5eCharacterOption& Record);
+ FText Prerequisites(const TArray<FDnd5eOptionPrerequisite>& Alternatives);
+ FText Declarations(const TArray<FDnd5eAbilityIncreaseOption>& Increases,const TArray<FDnd5eOptionGrant>& GrantsList,const TArray<FDnd5eOptionSense>& Senses);
  FText Grants(const FDnd5eCharacterOption& Record);
 }

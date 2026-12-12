@@ -1,5 +1,7 @@
 # Shared models
 
+[Species and backgrounds](origins.md) use the shared equipment, spell, proficiency, distance and Content types. Weighted ability choices reuse [character options](character-options.md).
+
 Status: current shared declarations and remaining logical contracts. The [automated suite](testing.md) covers reviewed runtime schemas/defaults, reflected fields/access flags, copy/serialization, enums/native tags, Content helpers, and reader/catalog/editor behavior. The current item model reuses the record header, shared Content, price, mass, readable attunement and structured index values; its domain composition is documented in [Item model](item-model.md). The [catalog API](spell-catalog.md#spell-selector-matching) and [JSON normalizer](spell-reference-normalization.md) retain their separate spell contracts. Complete semantic rule interpretation, omitted-source/other-domain reference resolution and rich rendering remain pending.
 
 This document is the canonical definition of reusable value and content types. Domain documents link here and define only their own composition and context. Keep one definition per shared concept rather than copying it into each domain document or creating a separate document for every struct.
@@ -512,6 +514,9 @@ The native `Dnd5e::Grants::ValidatePrimaryAbilities`, `ValidateRequirements`, `V
 | EquipmentTypes | `TArray<FString>{}` | Alternative source equipment categories for CategoryChoice |
 | Money | `TArray<FDnd5eMoney>{}` | Currency amounts for Money; source value maps to copper |
 | SpecialText | `FString{}` | Explicit special-equipment description |
+| DisplayName | `FString{}` | Authored display label alongside the original selector or category |
+| ContainedMoney | `TArray<FDnd5eMoney>{}` | Money inside a granted item or special bundle, from containsValue |
+| Worth | `TArray<FDnd5eMoney>{}` | Declared worth of the grant, from worthValue |
 | Metadata | `FDnd5eContentMetadata{}` | Origin and complete original string/object |
 
 Source item strings and item objects populate Item. equipmentType/equipmentTypes populate the category alternatives without expanding them against an assumed catalog. value is a copper amount and does not also carry an equipment quantity. Money remains an array of the existing money value; the adapter does not invent converted coin denominations. special remains an explicitly authored special grant, such as a spellbook with no item UID.
@@ -580,7 +585,8 @@ name|source#c retains the publication separately from the cantrip cast-level ann
 | Kind | `EDnd5eSpellGrantUsageKind = Unspecified` | Frequency, ritual/at-will role, or resource cost |
 | bHasCount | `bool = false` | Whether a fixed numeric count was supplied |
 | Count | `int32 = 0` | Fixed use count, or per-cast cost for Resource |
-| CountAbility | `FGameplayTag{}` | Ability modifier used as the count instead of a fixed integer |
+| CountAbility | `FGameplayTag{}` | Ability modifier used as the count |
+| bUseProficiencyBonus | `bool = false` | Source pb usage key. Fixed, ability-based and proficiency-based counts are mutually exclusive. |
 | bEach | `bool = false` | Explicit e suffix gives the count to each spell |
 | GroupKey | `FString{}` | Identifies one usage group within the owning record and grant set |
 | Metadata | `FDnd5eContentMetadata{}` | Origin and original usage-group array |

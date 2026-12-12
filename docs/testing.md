@@ -2,9 +2,9 @@
 
 Runtime APIs and editor integration are tested by Dnd5eEditor under the Dnd5e automation prefix. The suite uses Unreal's C++ automation framework, editor context, product filter, and WITH_DEV_AUTOMATION_TESTS guard. Tests are not part of the packaged runtime module. Runtime models/helpers are exercised across the module boundary; editor settings/session behavior has separate cases.
 
-Current verification: 4 December 2026, Unreal Engine 5.8 on Windows. The Win64 Development Editor target builds. **All 1,197 selected cases passed**, including complete class inspection/artwork coverage, six optional-feature/feat cases and the class editor browser cases and the indexed class/feature/lore audit, with explicit option, class, Bestiary, SRD Bestiary, artwork and shared-rule roots. The host-only log is `Saved/Logs/ClassFinishFull.log`. Counts depend on supplied-data arguments; the standard synthetic tests require no external data.
+On 12 December 2026 the Win64 Development Editor build succeeded with Unreal Engine 5.8. **All 1,213 selected tests passed**, including the six Origins tests. The run supplied roots for Origins, options, classes, shared rules, Bestiary, SRD Bestiary and local artwork. The host log is `Saved/Logs/OriginsFull.log`. Test selection depends on the dataset arguments.
 
-The fixed model manifest covers 157 structs and 824 fields; the native tag manifest contains 194 identities. Creature models and loader/browser behaviors also have dedicated Bestiary tests. Schema/default/copy/serialization, Blueprint access and reflected invocation, extraction reset/copy behavior, and domain behavior are checked separately. Do not interpret a storage contract as proof of full D&D rule semantics. Older batch counts later in this document describe historical verification runs.
+The fixed model manifest covers 162 structs and 889 fields. The native tag manifest contains 194 identities. Creature models and loader/browser behaviors also have dedicated Bestiary tests. Schema/default/copy/serialization, Blueprint access and reflected invocation, extraction reset/copy behavior, and domain behavior are checked separately. Do not interpret a storage contract as proof of full D&D rule semantics. Older batch counts later in this document describe historical verification runs.
 
 ## Coverage
 
@@ -487,3 +487,14 @@ The snapshot case also loads both catalogs through the editor subsystem, checks 
 `Dnd5e.Classes.References.StructuredAndContent` verifies complete model paths across readable Content and structured equipment, spell, feature, reprint and required-option selectors, atomic reset on a later malformed selector, Blueprint availability and readable code-label fallback. `Dnd5e.Classes.Editor.ArtworkAndReferencePages` generates a tiny local PNG fixture and exercises the production widget's lazy Images/References pages, shared texture ownership through garbage collection, path traversal/external-resource rejection and cleanup after reload.
 
 `Dnd5e.Classes.Local.ReferenceAndArtworkAudit` uses the existing `-Dnd5eClassesRoot` and `-Dnd5eBestiaryArtworkRoot` arguments to independently collect all 2,536 class records and decode every unique declared local class/subclass image through the shared PNG/JPEG/WebP loader. Host-only aggregate evidence is `Saved/Automation/ClassAudit/inspection-coverage.tsv`. The shared decoder continues to run the existing Bestiary WebP and widget tests. No source artwork is copied into the plugin.
+
+## Species, subraces and backgrounds
+
+Run `Dnd5e.Origins` to select the six origin tests. Synthetic fixtures exercise publication and category collisions, unnamed subraces, named replacement, null removals, templates, copied lore, weighted abilities, proficiency-based spell usage, equipment, reference extraction, invalid input, replacement atomicity and read-only Slate selection across garbage collection and reloads.
+
+Pass `-Dnd5eOriginsRoot="<absolute-data-directory>"` for the supplied 2.39.0 primary and supplementary files and the related character option files. Add `-Dnd5eBestiaryArtworkRoot="<absolute-img-directory>"` for the shared decoder audit. These arguments use local files without changing editor preferences.
+
+- `LocalSnapshot` imports the full set and checks all 536 IDs, 103 generated versions, 43 primary copies, feature markers, joins and preservation diagnostics. It writes `Saved/Automation/OriginAudit/coverage.tsv`.
+- `Local.LinksArtworkAndReload` checks the option join, each fixed feat, origin reference outcomes, unique local images and the two-catalog reload boundary. It writes `Saved/Automation/OriginAudit/links.tsv`.
+
+The [Origins contract](origins.md) lists the data coverage. The headless tests construct Slate widgets and decode actual textures. They do not compare rendered screenshots.

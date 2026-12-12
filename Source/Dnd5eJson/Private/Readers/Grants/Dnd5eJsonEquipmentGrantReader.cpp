@@ -18,10 +18,20 @@ namespace
   if (!Metadata(V,At,Out.Metadata,S)) { return false; }
   if (V->Type==EJson::String) { Out.Kind=EDnd5eEquipmentGrantKind::Item;return ItemUid(V,At,Out.Item,S); }
   TSharedPtr<FJsonObject> O;
-  if (!RequireObject(V,At,O,S)||!CheckAllowedKeys(*O,{TEXT("item"),TEXT("equipmentType"),TEXT("equipmentTypes"),TEXT("value"),TEXT("special"),TEXT("quantity")},At,S)) { return false; }
+  if (!RequireObject(V,At,O,S)||!CheckAllowedKeys(*O,{TEXT("item"),TEXT("equipmentType"),TEXT("equipmentTypes"),TEXT("value"),TEXT("special"),TEXT("quantity"),TEXT("displayName"),TEXT("containsValue"),TEXT("worthValue")},At,S)) { return false; }
   int32 Kinds=0;for (const TCHAR* K:{TEXT("item"),TEXT("equipmentType"),TEXT("equipmentTypes"),TEXT("value"),TEXT("special")}) { if (FindExactField(*O,K)) { ++Kinds; } }
   if (Kinds!=1) { return Fail(S,Codes::InvalidFieldValue,At,TEXT("An equipment entry must declare exactly one grant kind.")); }
   if (const auto Q=FindExactField(*O,TEXT("quantity"))) { if (!Int(Q,AppendPointer(At,TEXT("quantity")),1,MAX_int32,Out.Quantity,S)) { return false; } }
+  if (const auto Label=FindExactField(*O,TEXT("displayName"))) { if (!Text(Label,AppendPointer(At,TEXT("displayName")),Out.DisplayName,S)) { return false; } }
+  for (const TCHAR* Field:{TEXT("containsValue"),TEXT("worthValue")})
+  {
+   if (const auto Amount=FindExactField(*O,Field))
+   {
+    FDnd5eMoney Money;Money.Currency=EDnd5eCurrency::Copper;
+    if (!ReadNonnegativeNumber(Amount,AppendPointer(At,Field),Money.Amount,S)) { return false; }
+    (FCString::Strcmp(Field,TEXT("containsValue"))==0?Out.ContainedMoney:Out.Worth).Add(MoveTemp(Money));
+   }
+  }
   if (const auto Item=FindExactField(*O,TEXT("item"))) { Out.Kind=EDnd5eEquipmentGrantKind::Item;return ItemUid(Item,AppendPointer(At,TEXT("item")),Out.Item,S); }
   if (const auto Value=FindExactField(*O,TEXT("value")))
   {
@@ -60,9 +70,12 @@ namespace Dnd5eJsonReader
    FString T;if (!Text(Gold,AppendPointer(At,TEXT("goldAlternative")),T,S)||!ReadInlines(T,AppendPointer(At,TEXT("goldAlternative")),Out.GoldAlternative,S)) { return false; }
    Out.bHasGoldAlternative=true;Out.AlternativeCurrency=EDnd5eCurrency::Gold;
   }
-  if (const auto Data=FindExactField(*O,TEXT("defaultData")))
-  {
-   const TArray<TSharedPtr<FJsonValue>>* A=nullptr;const FString P=AppendPointer(At,TEXT("defaultData"));if (!RequireArray(Data,P,A,S)) { return false; }
+  const auto Data=FindExactField(*O,TEXT("defaultData"));
+  return !Data||ReadEquipmentChoices(Data,AppendPointer(At,TEXT("defaultData")),Out,S);
+ }
+ bool ReadEquipmentChoices(const TSharedPtr<FJsonValue>& Data,const FString& P,FDnd5eStartingEquipment& Out,FReadState& S)
+ {
+  const TArray<TSharedPtr<FJsonValue>>* A=nullptr;if (!RequireArray(Data,P,A,S)) { return false; }
    if (A->Num()>1024) { return Fail(S,Codes::ResourceLimitExceeded,P,TEXT("Too many equipment groups.")); }
    for (int32 I=0;I<A->Num();++I)
    {
@@ -82,6 +95,6 @@ namespace Dnd5eJsonReader
     }
     Out.Choices.Add(MoveTemp(Choice));
    }
-  } return true;
+  return true;
  }
 }
