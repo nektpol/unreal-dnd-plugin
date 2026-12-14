@@ -46,6 +46,7 @@
 { &Dnd5e::Category::OptionalFeature, TEXT("Dnd5e.Category.OptionalFeature") },
 { &Dnd5e::Category::CharacterOption, TEXT("Dnd5e.Category.CharacterOption") },
 { &Dnd5e::Category::Reward, TEXT("Dnd5e.Category.Reward") },
+{ &Dnd5e::Category::Facility, TEXT("Dnd5e.Category.Facility") },
 { &Dnd5e::Category::Item, TEXT("Dnd5e.Category.Item") },
 { &Dnd5e::Category::ItemGroup, TEXT("Dnd5e.Category.ItemGroup") },
 { &Dnd5e::Category::ItemEntry, TEXT("Dnd5e.Category.ItemEntry") },
@@ -194,6 +195,7 @@
 { &Dnd5e::Category::SubclassFeature, TEXT("Dnd5e.Category.SubclassFeature") },
 
 { &Dnd5e::Content::Block::Choice, TEXT("Dnd5e.Content.Block.Choice") },
+{ &Dnd5e::Content::Block::InlineObject, TEXT("Dnd5e.Content.Block.InlineObject") },
 
 { &Dnd5e::Content::Block::RecordReference, TEXT("Dnd5e.Content.Block.RecordReference") },
 

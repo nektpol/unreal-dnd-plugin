@@ -933,6 +933,7 @@ The exported UDnd5eContentLibrary in [Dnd5eContentLibrary.h](../Source/Dnd5e/Pub
 
 | Function | Input type | Output type |
 | --- | --- | --- |
+| TryGetInlineObject | `FDnd5eContentBlock` | `FDnd5eInlineObjectContent` |
 | TryGetChoice | `FDnd5eContentBlock` | `FDnd5eChoiceContent` |
 | TryGetSection | `FDnd5eContentBlock` | `FDnd5eSectionContent` |
 | TryGetParagraph | `FDnd5eContentBlock` | `FDnd5eParagraphContent` |
@@ -1075,6 +1076,24 @@ Decision: use `FDnd5eListItemContent` as a supporting value owned by a list.
 Labels can preserve formatting and references through the shared inline model. A list item does not need its own catalog record ID or wrapper-kind tag. Its containing list owns it as a typed value. The list container's presentation and numbering fields are specified separately.
 
 Label, Blocks, and Metadata are implemented. The adapter must populate Metadata from the source item rather than silently dropping item-level anchors or overrides.
+
+#### Inline object stat blocks
+
+`Dnd5e.Content.Block.InlineObject` stores an embedded `statblockInline` object in its original Content position. `UDnd5eContentLibrary::TryGetInlineObject` extracts an `FDnd5eInlineObjectContent`. The [reward reader](rewards.md) uses it for embedded companions. The wrapper metadata retains the source request. Unrecognized object layouts can be preserved as unsupported blocks.
+
+| Field | C++ type and default | Meaning |
+| --- | --- | --- |
+| Name | `FString`, empty | Embedded object's display name |
+| SourceId | `FString`, empty | Publication of the object |
+| Page | `FDnd5ePageReference{}` | Optional page |
+| ObjectType | `FString`, empty | Source object classification |
+| CreatureType | `FString`, empty | Associated creature classification |
+| bIsNpc | `bool = false` | Authored NPC flag |
+| Sizes | `TArray<EDnd5eSize>`, empty | Ordered sizes |
+| HitPoints | `int32 = 0` | Fixed hit points |
+| WalkingSpeed | `FDnd5eDistance{}` | Walking distance in feet for this source format |
+| DamageImmunities | `TArray<FString>`, empty | Damage immunity labels |
+| ConditionImmunities | `TArray<FString>`, empty | Condition immunity labels |
 
 #### Choice blocks
 
@@ -1410,7 +1429,7 @@ Implemented: `FDnd5eReferenceContent` is an exported, Blueprint-visible payload 
 | bHasTargetSelector | `bool = false` | Whether a typed selector was parsed/supplied |
 | TargetSelector | `FDnd5eRecordSelector`, default | Requested domain/name/source and optional typed qualifier; independent of a target ID |
 
-The inline wrapper kind is `Dnd5e::Content::Inline::Reference`, backed by `Dnd5e.Content.Inline.Reference`. The block kind `Dnd5e::Content::Block::RecordReference` uses the same payload for embedded stat-block requests; `TryGetBlockReference` extracts it. Source style/page and the original embedded request remain in wrapper metadata. No target is fetched or expanded automatically. A six-argument class reference preserves its final navigation argument in TargetFragment without changing its class/subclass identity. The extraction API is `TryGetReference(const FDnd5eInlineContent& InlineContent, FDnd5eReferenceContent& Reference)` on `UDnd5eContentLibrary`, following the existing exact-kind, exact-type, copy-out, and reset-on-failure contract.
+The inline wrapper kind is `Dnd5e::Content::Inline::Reference`, backed by `Dnd5e.Content.Inline.Reference`. The block kind `Dnd5e::Content::Block::RecordReference` uses the same payload for embedded stat-block requests; `TryGetBlockReference` extracts it. Source style/page and the original embedded request remain in wrapper metadata. No target is fetched or expanded automatically. Six-part class references and four-part creature references retain their final component in `TargetFragment` separately from the selector and display text. A creature fragment is opaque and does not apply scaling. Reward and facility references use distinct `Reward` and `Facility` category tags. The extraction API is `TryGetReference(const FDnd5eInlineContent& InlineContent, FDnd5eReferenceContent& Reference)` on `UDnd5eContentLibrary`, following the existing exact-kind, exact-type, copy-out, and reset-on-failure contract.
 
 The target flag means a normalized identity is available; it does not assert that a record exists in the active catalog. Target lookup is a separate operation. A reference whose source token cannot yet be normalized can retain Display and SourceReference with the flag false. If the flag is false, keep TargetRecordId default-constructed; if true, require a complete ID. Changing or replacing a catalog does not turn this value into a live object pointer.
 

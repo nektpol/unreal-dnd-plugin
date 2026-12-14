@@ -97,7 +97,7 @@ namespace
 	{
 		static const TSet<const UScriptStruct*> Types = {
 			FDnd5eContentBlock::StaticStruct(), FDnd5eInlineContent::StaticStruct(),
-			FDnd5eSectionContent::StaticStruct(), FDnd5eParagraphContent::StaticStruct(), FDnd5eChoiceContent::StaticStruct(),
+			FDnd5eSectionContent::StaticStruct(), FDnd5eParagraphContent::StaticStruct(), FDnd5eChoiceContent::StaticStruct(), FDnd5eInlineObjectContent::StaticStruct(),
 			FDnd5eListContent::StaticStruct(), FDnd5eListItemContent::StaticStruct(),
 			FDnd5eTableContent::StaticStruct(), FDnd5eTableColumnContent::StaticStruct(),
 			FDnd5eTableRowContent::StaticStruct(), FDnd5eTableCellContent::StaticStruct(),
@@ -118,6 +118,7 @@ namespace
 		if (bBlock)
 		{
 			if (Kind == Dnd5e::Content::Block::Choice) { return FDnd5eChoiceContent::StaticStruct(); }
+			if (Kind == Dnd5e::Content::Block::InlineObject) { return FDnd5eInlineObjectContent::StaticStruct(); }
 			if (Kind == Dnd5e::Content::Block::RecordReference) { return FDnd5eReferenceContent::StaticStruct(); }
 			if (Kind == Dnd5e::Content::Block::Section) { return FDnd5eSectionContent::StaticStruct(); }
 			if (Kind == Dnd5e::Content::Block::Paragraph) { return FDnd5eParagraphContent::StaticStruct(); }
@@ -179,6 +180,17 @@ namespace
 		}
 		if (const auto* X = As<FDnd5eNumberContent>(Type, Data)) { if (!Number(X->Value)) { return Reject(TEXT("Invalid number kind or active value.")); } }
 		if (const auto* X = As<FDnd5eChanceContentValue>(Type, Data)) { if (X->Percent < 0 || X->Percent > 100) { return Reject(TEXT("Percent must be between zero and one hundred.")); } }
+		if (const auto* X = As<FDnd5eInlineObjectContent>(Type, Data))
+		{
+			const auto& Speed = X->WalkingSpeed.Amount;
+			if (!Identity(X->Name) || !Identity(X->SourceId) || !Identity(X->ObjectType) || !Identity(X->CreatureType) ||
+				X->Sizes.IsEmpty() || X->Sizes.ContainsByPredicate([](EDnd5eSize Size){ return Size < EDnd5eSize::Tiny || Size > EDnd5eSize::Gargantuan; }) ||
+				X->HitPoints < 0 || X->WalkingSpeed.Unit != EDnd5eDistanceUnit::Feet || !Number(Speed) ||
+				!(Speed.Kind == EDnd5eNumberKind::Integer ? Speed.Integer >= 0 : Speed.Kind == EDnd5eNumberKind::Decimal && Speed.Decimal >= 0))
+			{ return Reject(TEXT("Invalid inline object stat block.")); }
+			for (const auto* Values : {&X->DamageImmunities, &X->ConditionImmunities})
+			{ for (const auto& Value : *Values) { if (!Identity(Value)) { return Reject(TEXT("Invalid inline immunity.")); } } }
+		}
 		if (const auto* X = As<FDnd5eChoiceContent>(Type, Data))
 		{ if (X->bHasCount && (X->Count < 1 || X->Count > X->Options.Num())) { return Reject(TEXT("Invalid choice count.")); } }
 		if (const auto* X = As<FDnd5eListContent>(Type, Data))

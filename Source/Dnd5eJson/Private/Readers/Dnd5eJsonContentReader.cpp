@@ -1,4 +1,5 @@
 #include "Dnd5eJsonInlineSyntax.h"
+#include "Readers/Dnd5eJsonSize.h"
 #include "Readers/Dnd5eJsonReaderInternal.h"
 
 #include "Dnd5eTags.h"
@@ -804,6 +805,60 @@ namespace Dnd5eJsonReader
 		return true;
 	}
 
+	static bool ReadInlineObjectBlock(const TSharedPtr<FJsonValue>& Value, const FString& Pointer,
+		FDnd5eContentMetadata Metadata, FDnd5eContentBlock& OutBlock, FReadState& State)
+	{
+		const auto& Wrapper=*Value->AsObject();
+		const auto Kind=FindExactField(Wrapper,TEXT("statblockType"));
+		const auto Data=FindExactField(Wrapper,TEXT("statblockData"));
+		auto Preserve=[&](){return UnsupportedBlock(Value,Pointer,OutBlock,State);};
+		if (!HasOnlyKeys(Wrapper,{TEXT("type"),TEXT("statblockType"),TEXT("statblockData")})||
+			!Kind||Kind->Type!=EJson::String||!Kind->AsString().Equals(TEXT("object"),ESearchCase::CaseSensitive)||
+			!Data||Data->Type!=EJson::Object) { return Preserve(); }
+
+		const auto& O=*Data->AsObject();
+		const FString At=AppendPointer(Pointer,TEXT("statblockData"));
+		const auto Speed=FindExactField(O,TEXT("speed"));
+		if (!HasOnlyKeys(O,{TEXT("name"),TEXT("source"),TEXT("page"),TEXT("objectType"),TEXT("creatureType"),
+			TEXT("isNpc"),TEXT("size"),TEXT("speed"),TEXT("hp"),TEXT("immune"),TEXT("conditionImmune")})||
+			!Speed||Speed->Type!=EJson::Object||!HasOnlyKeys(*Speed->AsObject(),{TEXT("walk")})) { return Preserve(); }
+
+		FDnd5eInlineObjectContent Object;
+		FString Literal;
+		if (!ReadRequiredString(O,TEXT("name"),At,Object.Name,State)||!ReadRequiredString(O,TEXT("source"),At,Object.SourceId,State)||
+			!ReadRequiredString(O,TEXT("objectType"),At,Object.ObjectType,State)||!ReadRequiredString(O,TEXT("creatureType"),At,Object.CreatureType,State)||
+			!ReadOptionalBool(O,TEXT("isNpc"),At,Object.bIsNpc,State)||!ReadRequiredInteger(O,TEXT("hp"),At,0,MAX_int32,Object.HitPoints,Literal,State)) { return false; }
+		if (const auto Page=FindExactField(O,TEXT("page"));Page&&!ReadPage(Page,AppendPointer(At,TEXT("page")),Object.Page,State)) { return false; }
+		Object.WalkingSpeed.Unit=EDnd5eDistanceUnit::Feet;
+		const auto Walk=FindExactField(*Speed->AsObject(),TEXT("walk"));
+		if (!Walk) { return Preserve(); }
+		if (!ReadNonnegativeNumber(Walk,AppendPointer(AppendPointer(At,TEXT("speed")),TEXT("walk")),Object.WalkingSpeed.Amount,State)) { return false; }
+		for (const TCHAR* Field:{TEXT("size"),TEXT("immune"),TEXT("conditionImmune")})
+		{
+			const bool bSize=FCString::Strcmp(Field,TEXT("size"))==0;
+			if (!bSize&&!FindExactField(O,Field)) { continue; }
+			const TArray<TSharedPtr<FJsonValue>>* Items=nullptr;
+			if (!ReadRequiredArray(O,Field,At,Items,State)) { return false; }
+			if (Items->Num()>1024|| (bSize&&Items->IsEmpty())) { return Fail(State,Codes::InvalidFieldValue,AppendPointer(At,Field),TEXT("Invalid inline object list size.")); }
+			for (const auto& Item:*Items)
+			{
+				if (Item->Type!=EJson::String) { return Preserve(); }
+				const FString Label=Item->AsString();
+				if (bSize)
+				{
+					const auto Size=SizeFromCode(Label);
+					if (Size==EDnd5eSize::Unspecified) { return Preserve(); }
+					Object.Sizes.Add(Size);
+				}
+				else if (FCString::Strcmp(Field,TEXT("immune"))==0) { Object.DamageImmunities.Add(Label); }
+				else { Object.ConditionImmunities.Add(Label); }
+			}
+		}
+		if (!SerializeValue(Value,Metadata.AdditionalMetadataJson,Pointer,State)) { return false; }
+		OutBlock=MakeBlock(Dnd5e::Content::Block::InlineObject,Object,Metadata);
+		return true;
+	}
+
 	bool ReadContent(const TSharedPtr<FJsonValue>& Value, const FString& Pointer, FDnd5eContentBlock& OutBlock, FReadState& State, int32 Depth)
 	{
 		if (!CheckContentDepth(Depth, Pointer, State)) { return false; }
@@ -959,6 +1014,8 @@ namespace Dnd5eJsonReader
    if (!SerializeValue(Value,Annotation.SourceAnnotation,Pointer,State)||!ReadInlines(Display,Pointer,Annotation.Display,ChildState,Depth+1)) { return false; }
    FDnd5eParagraphContent P;P.Inlines.Add(MakeInline(Dnd5e::Content::Inline::Annotation,Annotation,Metadata));OutBlock=MakeBlock(Dnd5e::Content::Block::Paragraph,P,Metadata);return true;
   }
+  if (Type.Equals(TEXT("statblockInline"),ESearchCase::CaseSensitive))
+  { return ReadInlineObjectBlock(Value,Pointer,Metadata,OutBlock,State); }
   if (Type==TEXT("statblock"))
   {
    if (!HasOnlyKeys(*Object,{TEXT("type"),TEXT("tag"),TEXT("name"),TEXT("source"),TEXT("page"),TEXT("style"),TEXT("id")})) { return UnsupportedBlock(Value,Pointer,OutBlock,State); }

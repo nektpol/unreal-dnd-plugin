@@ -1,4 +1,5 @@
 #include "Readers/Origins/Dnd5eJsonOriginValues.h"
+#include "Readers/Dnd5eJsonSize.h"
 #include "Readers/Options/Dnd5eJsonOptionValues.h"
 #include "Readers/Grants/Dnd5eJsonGrantReaderInternal.h"
 #include "Readers/Grants/Dnd5eJsonGrantValueInternal.h"
@@ -19,11 +20,10 @@ namespace
   auto& Traits=R.Species;
   TArray<FString> Sizes;
   if (!ReadLabels(O,TEXT("size"),At,Sizes,S)||!ReadLabels(O,TEXT("creatureTypes"),At,Traits.CreatureTypes,S)||!ReadLabels(O,TEXT("creatureTypeTags"),At,Traits.CreatureTypeTags,S)) { return false; }
-  const TMap<FString,EDnd5eSize> CodesBySize={{TEXT("T"),EDnd5eSize::Tiny},{TEXT("S"),EDnd5eSize::Small},{TEXT("M"),EDnd5eSize::Medium},{TEXT("L"),EDnd5eSize::Large},{TEXT("H"),EDnd5eSize::Huge},{TEXT("G"),EDnd5eSize::Gargantuan}};
   for (const auto& Code:Sizes)
   {
    if (Code==TEXT("V")) { Traits.bVariableSize=true; }
-   else if (const auto* Size=CodesBySize.Find(Code)) { Traits.Sizes.Add(*Size); }
+   else if (const auto Size=SizeFromCode(Code);Size!=EDnd5eSize::Unspecified) { Traits.Sizes.Add(Size); }
    else { return Fail(S,Codes::InvalidFieldValue,AppendPointer(At,TEXT("size")),TEXT("Unknown size code.")); }
   }
   if (const auto V=FindExactField(O,TEXT("sizeEntry")))

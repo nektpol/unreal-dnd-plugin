@@ -10,6 +10,8 @@
 #include "Values/Dnd5eDiceExpression.h"
 #include "Values/Dnd5eAbilityFormula.h"
 #include "Values/Dnd5eNumber.h"
+#include "Values/Dnd5eDistance.h"
+#include "Values/Dnd5eSize.h"
 #include "Values/Dnd5eMediaReference.h"
 #include "Dnd5eContentType.generated.h"
 
@@ -279,6 +281,23 @@ struct DND5E_API FDnd5eContentBlock
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Dnd5e|ContentMetadata")
 	FDnd5eContentMetadata Metadata;
+};
+
+USTRUCT(BlueprintType)
+struct DND5E_API FDnd5eInlineObjectContent
+{
+ GENERATED_BODY()
+ UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Dnd5e|Content") FString Name;
+ UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Dnd5e|Content") FString SourceId;
+ UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Dnd5e|Content") FDnd5ePageReference Page;
+ UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Dnd5e|Content") FString ObjectType;
+ UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Dnd5e|Content") FString CreatureType;
+ UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Dnd5e|Content") bool bIsNpc = false;
+ UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Dnd5e|Content") TArray<EDnd5eSize> Sizes;
+ UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Dnd5e|Content") int32 HitPoints = 0;
+ UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Dnd5e|Content") FDnd5eDistance WalkingSpeed;
+ UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Dnd5e|Content") TArray<FString> DamageImmunities;
+ UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Dnd5e|Content") TArray<FString> ConditionImmunities;
 };
 
 USTRUCT(BlueprintType)

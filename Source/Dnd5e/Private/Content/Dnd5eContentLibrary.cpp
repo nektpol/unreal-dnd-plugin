@@ -304,6 +304,14 @@ bool UDnd5eContentLibrary::TryGetAnnotationRechargeRoll(const FDnd5eAnnotationCo
 	return true;
 }
 
+bool UDnd5eContentLibrary::TryGetInlineObject(const FDnd5eContentBlock& Block, FDnd5eInlineObjectContent& Object)
+{
+ Object = {};
+ if (Block.Kind != Dnd5e::Content::Block::InlineObject || Block.Payload.GetScriptStruct() != FDnd5eInlineObjectContent::StaticStruct()) { return false; }
+ Object = Block.Payload.Get<FDnd5eInlineObjectContent>();
+ return true;
+}
+
 bool UDnd5eContentLibrary::TryGetChoice(const FDnd5eContentBlock& Block, FDnd5eChoiceContent& Choice)
 {
  Choice = {};

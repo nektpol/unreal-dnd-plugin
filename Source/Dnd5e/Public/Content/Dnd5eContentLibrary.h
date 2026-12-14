@@ -20,6 +20,8 @@ class DND5E_API UDnd5eContentLibrary : public UBlueprintFunctionLibrary
 	GENERATED_BODY()
 public:
 	UFUNCTION(BlueprintPure, Category="Dnd5e|Content")
+	static bool TryGetInlineObject(const FDnd5eContentBlock& Block, FDnd5eInlineObjectContent& Object);
+	UFUNCTION(BlueprintPure, Category="Dnd5e|Content")
 	static bool TryGetChoice(const FDnd5eContentBlock& Block, FDnd5eChoiceContent& Choice);
 	UFUNCTION(BlueprintCallable, BlueprintPure, Category = "Dnd5e|ContentLibrary")
 	static bool TryGetSection(const FDnd5eContentBlock& ContentBlock, FDnd5eSectionContent& Section);

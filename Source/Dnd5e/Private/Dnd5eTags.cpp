@@ -10,6 +10,7 @@ namespace Dnd5e
 		UE_DEFINE_GAMEPLAY_TAG_COMMENT(Unsupported, "Dnd5e.Content.Block.Unsupported", "Block retaining unsupported source content");
 		UE_DEFINE_GAMEPLAY_TAG_COMMENT(Section, "Dnd5e.Content.Block.Section", "Tag for section content block");
 		UE_DEFINE_GAMEPLAY_TAG(Choice, "Dnd5e.Content.Block.Choice");
+		UE_DEFINE_GAMEPLAY_TAG(InlineObject, "Dnd5e.Content.Block.InlineObject");
 		UE_DEFINE_GAMEPLAY_TAG_COMMENT(Paragraph, "Dnd5e.Content.Block.Paragraph", "Tag for paragraph content block");
 		UE_DEFINE_GAMEPLAY_TAG_COMMENT(List, "Dnd5e.Content.Block.List", "Tag for list content block");
 		UE_DEFINE_GAMEPLAY_TAG_COMMENT(Table, "Dnd5e.Content.Block.Table", "Tag for table content block");
@@ -85,6 +86,7 @@ namespace Dnd5e
 		UE_DEFINE_GAMEPLAY_TAG_COMMENT(OptionalFeature, "Dnd5e.Category.OptionalFeature", "Optional feature record category");
 		UE_DEFINE_GAMEPLAY_TAG_COMMENT(CharacterOption, "Dnd5e.Category.CharacterOption", "Character creation option record category");
 		UE_DEFINE_GAMEPLAY_TAG_COMMENT(Reward, "Dnd5e.Category.Reward", "Reward record category");
+		UE_DEFINE_GAMEPLAY_TAG(Facility, "Dnd5e.Category.Facility");
 		UE_DEFINE_GAMEPLAY_TAG_COMMENT(Item, "Dnd5e.Category.Item", "Item selector domain");
 		UE_DEFINE_GAMEPLAY_TAG_COMMENT(ItemGroup, "Dnd5e.Category.ItemGroup", "Named item group record");
 		UE_DEFINE_GAMEPLAY_TAG_COMMENT(ItemEntry, "Dnd5e.Category.ItemEntry", "Reusable item entry template");

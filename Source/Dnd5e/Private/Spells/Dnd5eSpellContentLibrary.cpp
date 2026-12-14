@@ -28,7 +28,7 @@ namespace
 	bool IsContentStruct(const UScriptStruct* Type)
 	{
 		static const TSet<const UScriptStruct*> Types = {
-			FDnd5eContentBlock::StaticStruct(),				FDnd5eInlineContent::StaticStruct(),		FDnd5eSectionContent::StaticStruct(), FDnd5eChoiceContent::StaticStruct(),		FDnd5eParagraphContent::StaticStruct(),
+			FDnd5eContentBlock::StaticStruct(),				FDnd5eInlineContent::StaticStruct(),		FDnd5eSectionContent::StaticStruct(), FDnd5eChoiceContent::StaticStruct(), FDnd5eInlineObjectContent::StaticStruct(),		FDnd5eParagraphContent::StaticStruct(),
 			FDnd5eListContent::StaticStruct(),				FDnd5eListItemContent::StaticStruct(),		FDnd5eTableContent::StaticStruct(),			FDnd5eTableColumnContent::StaticStruct(),
 			FDnd5eTableRowContent::StaticStruct(),			FDnd5eTableCellContent::StaticStruct(),		FDnd5eQuoteContent::StaticStruct(),			FDnd5eInsetContent::StaticStruct(),
 			FDnd5eImageContent::StaticStruct(),				FDnd5eGalleryContent::StaticStruct(),		FDnd5eTextContent::StaticStruct(),			FDnd5eFormattedContent::StaticStruct(), FDnd5eTooltipContent::StaticStruct(), FDnd5ePageLinkContent::StaticStruct(),
@@ -45,6 +45,7 @@ namespace
 		{
 			if (Kind == Dnd5e::Content::Block::RecordReference) { return FDnd5eReferenceContent::StaticStruct(); }
 			if (Kind == Dnd5e::Content::Block::Choice) { return FDnd5eChoiceContent::StaticStruct(); }
+			if (Kind == Dnd5e::Content::Block::InlineObject) { return FDnd5eInlineObjectContent::StaticStruct(); }
 			if (Kind == Dnd5e::Content::Block::Section) { return FDnd5eSectionContent::StaticStruct(); }
 			if (Kind == Dnd5e::Content::Block::Paragraph) { return FDnd5eParagraphContent::StaticStruct(); }
 			if (Kind == Dnd5e::Content::Block::List) { return FDnd5eListContent::StaticStruct(); }

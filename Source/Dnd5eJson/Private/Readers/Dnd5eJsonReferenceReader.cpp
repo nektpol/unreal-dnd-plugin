@@ -7,6 +7,7 @@
 #include "Rules/Dnd5eRuleDefinition.h"
 #include "Classes/Dnd5eClassTypes.h"
 #include "Options/Dnd5eCharacterOption.h"
+#include "Rewards/Dnd5eReward.h"
 #include "Origins/Dnd5eOriginRecord.h"
 #include "Items/Dnd5eItemDefinitionIdentity.h"
 
@@ -30,6 +31,7 @@ namespace Dnd5eJsonReader
 			if (Tag.Equals(TEXT("object"), ESearchCase::CaseSensitive)) { return Dnd5e::Category::Object; }
 			if (Tag.Equals(TEXT("deck"), ESearchCase::CaseSensitive)) { return Dnd5e::Category::Deck; }
 			if (Tag.Equals(TEXT("reward"), ESearchCase::CaseSensitive)) { return Dnd5e::Category::Reward; }
+			if (Tag.Equals(TEXT("facility"), ESearchCase::CaseSensitive)) { return Dnd5e::Category::Facility; }
 			if (Tag.Equals(TEXT("hazard"), ESearchCase::CaseSensitive)) { return Dnd5e::Category::Hazard; }
 			if (Tag.Equals(TEXT("disease"), ESearchCase::CaseSensitive)) { return Dnd5e::Category::Disease; }
 			if (Tag.Equals(TEXT("table"), ESearchCase::CaseSensitive)) { return Dnd5e::Category::Table; }
@@ -61,7 +63,8 @@ namespace Dnd5eJsonReader
 		const bool Subclass = Candidate.Category == Dnd5e::Category::Subclass;
 		const bool Class = Candidate.Category == Dnd5e::Category::Class;
 		const bool Deity = Candidate.Category == Dnd5e::Category::Deity;
-		if (!Candidate.Category.IsValid() || Parts.IsEmpty() || Parts.Num() > (SubclassFeature ? 8 : Feature ? 6 : Class ? 6 : Subclass ? 5 : Deity ? 4 : 3) || (Feature && Parts.Num() < 4) || (SubclassFeature && Parts.Num() < 6) || (Subclass && Parts.Num() < 4)) { return false; }
+		const bool Creature = Candidate.Category == Dnd5e::Category::Creature;
+		if (!Candidate.Category.IsValid() || Parts.IsEmpty() || Parts.Num() > (SubclassFeature ? 8 : Feature ? 6 : Class ? 6 : Subclass ? 5 : (Deity || Creature) ? 4 : 3) || (Feature && Parts.Num() < 4) || (SubclassFeature && Parts.Num() < 6) || (Subclass && Parts.Num() < 4)) { return false; }
 		Candidate.Name = Parts[0].TrimStartAndEnd();
 		if (!IsValidIdentityText(Candidate.Name) || Candidate.Name.Contains(TEXT("{")) || Candidate.Name.Contains(TEXT("}"))) { return false; }
 		if (Subclass || (Class && Parts.Num()>3 && !Parts[3].IsEmpty()))
@@ -124,7 +127,9 @@ namespace Dnd5eJsonReader
 			Candidate.SourceId = Parts.Num() > 1 ? Parts[1].TrimStartAndEnd() : FString{};
 			Display = Parts.Num() > 2 && !Parts[2].IsEmpty() ? Parts[2] : Candidate.Name;
 		}
-		if (Class && Parts.Num()>5 && (!Parts[5].IsEmpty() && (!IsValidIdentityText(Parts[5]) || Parts[5].Len()>8192))) { return false; }
+		const int32 FragmentIndex = Class ? 5 : Creature ? 3 : INDEX_NONE;
+		if (Parts.IsValidIndex(FragmentIndex) && !Parts[FragmentIndex].IsEmpty() &&
+			(!IsValidIdentityText(Parts[FragmentIndex]) || Parts[FragmentIndex].Len() > 8192)) { return false; }
 		Candidate.bHasSource = !Candidate.SourceId.IsEmpty();
 		if (Candidate.bHasSource && (!IsValidIdentityText(Candidate.SourceId) || Candidate.SourceId.Contains(TEXT("{")) || Candidate.SourceId.Contains(TEXT("}")))) { return false; }
 		Selector = MoveTemp(Candidate); return true;
@@ -136,6 +141,7 @@ namespace Dnd5eJsonReader
 		FDnd5eReferenceContent Reference; FString Display;
 		if (!TryReadRecordSelector(Tag, Parts, Reference.TargetSelector, Display)) { UnsupportedInline(Token, Pointer, Inlines, State); return true; }
 		if (Tag==TEXT("class")&&Parts.Num()>5) { Reference.TargetFragment=Parts[5]; }
+		if (Tag==TEXT("creature")&&Parts.Num()>3) { Reference.TargetFragment=Parts[3]; }
 		Reference.bHasTargetSelector = true; Reference.SourceFormat = TEXT("5etools"); Reference.SourceReference = Token;
 		if (!ReadInlines(Display, Pointer, Reference.Display, State, Depth + 1)) { return false; }
 		if (Reference.TargetSelector.Category == Dnd5e::Category::Spell && Reference.TargetSelector.bHasSource)
@@ -153,7 +159,8 @@ namespace Dnd5eJsonReader
 		{
 			Reference.bHasTargetRecordId=true;
 		}
-		else if (Dnd5e::Options::TryMakeId(State.Context.DatasetNamespace,Reference.TargetSelector,Reference.TargetRecordId) ||
+		else if (Dnd5e::Rewards::TryMakeId(State.Context.DatasetNamespace,Reference.TargetSelector,Reference.TargetRecordId) ||
+			Dnd5e::Options::TryMakeId(State.Context.DatasetNamespace,Reference.TargetSelector,Reference.TargetRecordId) ||
 			Dnd5e::Origins::TryMakeId(State.Context.DatasetNamespace,Reference.TargetSelector,Reference.TargetRecordId))
 		{
 			Reference.bHasTargetRecordId=true;

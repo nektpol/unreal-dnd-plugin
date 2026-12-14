@@ -59,7 +59,7 @@ namespace
    case EDnd5eSpellGrantUsageKind::Resource:return TEXT("Costs ")+Count+TEXT(" ")+Resource+TEXT(" per casting");
    case EDnd5eSpellGrantUsageKind::Daily:return Count+TEXT(" per day")+(U.bEach?TEXT(" per spell"):TEXT(" (shared pool)"));
    case EDnd5eSpellGrantUsageKind::Rest:return Count+TEXT(" per rest")+(U.bEach?TEXT(" per spell"):TEXT(" (shared pool)"));
-   case EDnd5eSpellGrantUsageKind::Limited:return Count+TEXT(" uses")+(U.bEach?TEXT(" per spell"):TEXT(" (shared pool)"));
+   case EDnd5eSpellGrantUsageKind::Limited:return Count+TEXT(" ")+(Resource.IsEmpty()?(Count==TEXT("1")?TEXT("use"):TEXT("uses")):Resource)+(U.bEach?TEXT(" per spell"):TEXT(" (shared pool)"));
    default:return {};
   }
  }

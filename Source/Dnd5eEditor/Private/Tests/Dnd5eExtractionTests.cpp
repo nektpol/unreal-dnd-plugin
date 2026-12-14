@@ -121,6 +121,8 @@ const TArray<FExtractorCase>& Extractors()
           +[](FAutomationTestBase& Test) { return CheckExtractor<FDnd5eInlineContent, FDnd5ePageLinkContent>(Test, Dnd5e::Content::Inline::PageLink, ChildTag(Dnd5e::Content::Inline::PageLink), &UDnd5eContentLibrary::TryGetPageLink); } },
         { TEXT("BlockReference"), TEXT("TryGetBlockReference"), &FDnd5eContentBlock::StaticStruct, &FDnd5eReferenceContent::StaticStruct,
           +[](FAutomationTestBase& Test) { return CheckExtractor<FDnd5eContentBlock, FDnd5eReferenceContent>(Test, Dnd5e::Content::Block::RecordReference, ChildTag(Dnd5e::Content::Block::RecordReference), &UDnd5eContentLibrary::TryGetBlockReference); } },
+        { TEXT("InlineObject"), TEXT("TryGetInlineObject"), &FDnd5eContentBlock::StaticStruct, &FDnd5eInlineObjectContent::StaticStruct,
+          +[](FAutomationTestBase& Test) { return CheckExtractor<FDnd5eContentBlock, FDnd5eInlineObjectContent>(Test, Dnd5e::Content::Block::InlineObject, ChildTag(Dnd5e::Content::Block::InlineObject), &UDnd5eContentLibrary::TryGetInlineObject); } },
         { TEXT("Choice"), TEXT("TryGetChoice"), &FDnd5eContentBlock::StaticStruct, &FDnd5eChoiceContent::StaticStruct,
           +[](FAutomationTestBase& Test) { return CheckExtractor<FDnd5eContentBlock, FDnd5eChoiceContent>(Test, Dnd5e::Content::Block::Choice, ChildTag(Dnd5e::Content::Block::Choice), &UDnd5eContentLibrary::TryGetChoice); } },
         { TEXT("Section"), TEXT("TryGetSection"), &FDnd5eContentBlock::StaticStruct, &FDnd5eSectionContent::StaticStruct,

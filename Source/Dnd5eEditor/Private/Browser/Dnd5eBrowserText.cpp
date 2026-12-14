@@ -284,6 +284,7 @@ namespace Dnd5eBrowserText
 			{
 				if (Writer.IsFull()) { return; }
 				FDnd5eParagraphContent Paragraph;
+				FDnd5eInlineObjectContent Object;
 				FDnd5eChoiceContent Choice; FDnd5eReferenceContent BlockReference;
 				FDnd5eSectionContent Section;
 				FDnd5eListContent List;
@@ -294,6 +295,20 @@ namespace Dnd5eBrowserText
 				if (Block.Metadata.SourceType==TEXT("hr")&&Block.Kind==Dnd5e::Content::Block::Paragraph) { Writer.Append({},TEXT("────────────")); }
 				else if (UDnd5eContentLibrary::TryGetParagraph(Block, Paragraph)) { AppendPreviewInlines(Paragraph.Inlines, Writer, Depth + 1, Emphasis); }
 				else if (UDnd5eContentLibrary::TryGetBlockReference(Block,BlockReference)) { AppendPreviewInlines(BlockReference.Display,Writer,Depth+1,Emphasis); }
+				else if (UDnd5eContentLibrary::TryGetInlineObject(Block, Object))
+				{
+					TArray<FString> Sizes;
+					for (const auto Size : Object.Sizes) { Sizes.Add(StaticEnum<EDnd5eSize>()->GetNameStringByValue(static_cast<int64>(Size))); }
+					FInlineEmphasis Heading=Emphasis;Heading.bBold=true;
+					Writer.Append(Heading, Object.Name+TEXT("\n"));
+					Writer.Append(Emphasis, FString::Join(Sizes,TEXT(" or "))+TEXT(" ")+Object.CreatureType+(Object.bIsNpc?TEXT(" (NPC)"):TEXT("")));
+					Writer.Append(Emphasis, FString::Printf(TEXT("\nHit Points %d   Speed %s ft."),Object.HitPoints,*FormatNumber(Object.WalkingSpeed.Amount)));
+					if (!Object.DamageImmunities.IsEmpty()) { Writer.Append(Emphasis,TEXT("\nDamage Immunities ")+FString::Join(Object.DamageImmunities,TEXT(", "))); }
+					if (!Object.ConditionImmunities.IsEmpty()) { Writer.Append(Emphasis,TEXT("\nCondition Immunities ")+FString::Join(Object.ConditionImmunities,TEXT(", "))); }
+					Writer.Append(Emphasis,TEXT("\n")+Object.SourceId);
+					if (Object.Page.Kind==EDnd5ePageReferenceKind::Number) { Writer.Append(Emphasis,FString::Printf(TEXT(" p. %d"),Object.Page.Number)); }
+					else if (Object.Page.Kind==EDnd5ePageReferenceKind::Text) { Writer.Append(Emphasis,TEXT(" ")+Object.Page.Text); }
+				}
 				else if (UDnd5eContentLibrary::TryGetChoice(Block, Choice))
 				{
 					if (Choice.bHasCount) { Writer.Append({}, FString::Printf(TEXT("Choose %d:\n"), Choice.Count)); }

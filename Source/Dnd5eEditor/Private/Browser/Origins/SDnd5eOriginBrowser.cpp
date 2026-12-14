@@ -2,9 +2,8 @@
 #include "Browser/Classes/Dnd5eClassBrowserDetails.h"
 #include "Browser/Options/Dnd5eOptionBrowserDetails.h"
 #include "Browser/Media/Dnd5eBrowserArtwork.h"
-#include "Browser/Dnd5eBrowserStyles.h"
+#include "Browser/Dnd5eBrowserContent.h"
 #include "Browser/Dnd5eBrowserText.h"
-#include "Browser/Dnd5eBrowserTable.h"
 #include "Browser/Dnd5eBrowserLabels.h"
 #include "Settings/Origins/Dnd5eEditorOriginDatasetSettings.h"
 #include "Subsystems/Origins/Dnd5eEditorOriginDatasetSubsystem.h"
@@ -16,54 +15,21 @@
 #include "DetailsViewArgs.h"
 #include "IDetailsView.h"
 #include "PropertyEditorModule.h"
-#include "Styling/AppStyle.h"
 #include "Styling/CoreStyle.h"
 #include "Widgets/Input/SButton.h"
 #include "Widgets/Input/SSearchBox.h"
 #include "Widgets/Layout/SBorder.h"
-#include "Widgets/Layout/SBox.h"
 #include "Widgets/Layout/SExpandableArea.h"
 #include "Widgets/Layout/SScrollBox.h"
 #include "Widgets/Layout/SSplitter.h"
 #include "Widgets/Layout/SWidgetSwitcher.h"
 #include "Widgets/Layout/SWrapBox.h"
 #include "Widgets/SBoxPanel.h"
-#include "Widgets/Text/SRichTextBlock.h"
 #include "Widgets/Text/STextBlock.h"
 #include "Widgets/Views/STableRow.h"
 
 namespace Dnd5eOriginView
 {
- const FLinearColor Gold(0.82f,0.52f,0.16f),Blue(0.30f,0.63f,0.92f);
- void Text(SVerticalBox& Box,const FText& Value)
- { if (!Value.IsEmpty()) { Box.AddSlot().AutoHeight().Padding(0,0,0,8)[SNew(STextBlock).Text(Value).AutoWrapText(true)]; } }
- void Heading(SVerticalBox& Box,const FString& Title)
- {
-  Box.AddSlot().AutoHeight().Padding(0,8,0,4)[SNew(STextBlock).Text(FText::FromString(Title)).Font(FCoreStyle::GetDefaultFontStyle(TEXT("Bold"),13)).ColorAndOpacity(Gold).AutoWrapText(true)];
-  Box.AddSlot().AutoHeight().Padding(0,0,0,7)[SNew(SBox).HeightOverride(1)[SNew(SBorder).BorderImage(FCoreStyle::Get().GetBrush(TEXT("WhiteBrush"))).BorderBackgroundColor(Gold).Padding(0)]];
- }
- void Content(SVerticalBox& Box,const TArray<FDnd5eContentBlock>& Blocks,int32 Depth=0)
- {
-  if (Depth>24) { Text(Box,FText::FromString(TEXT("See Typed details for deeper content.")));return; }
-  for (const auto& Block:Blocks)
-  {
-   if (const auto* T=Block.Payload.GetPtr<FDnd5eTableContent>())
-   {
-    Content(Box,T->Intro,Depth+1);Box.AddSlot().AutoHeight().Padding(0,0,0,10)[Dnd5eBrowserTable::TableWidget(*T)];
-    Content(Box,T->Footnotes,Depth+1);Content(Box,T->Outro,Depth+1);
-   }
-   else if (const auto* Section=Block.Payload.GetPtr<FDnd5eSectionContent>())
-   {
-    if (!Section->Heading.IsEmpty()) { Heading(Box,Dnd5eBrowserText::FormatInlines(Section->Heading)); }
-    Content(Box,Section->Blocks,Depth+1);
-   }
-   else
-   {
-    Box.AddSlot().AutoHeight().Padding(0,0,0,8)[SNew(SRichTextBlock).Text(Dnd5eBrowserText::FormatRichDescription({Block}))
-     .TextStyle(&FAppStyle::Get().GetWidgetStyle<FTextBlockStyle>(TEXT("NormalText"))).DecoratorStyleSet(&Dnd5eBrowserStyles::GetContentTextStyles()).AutoWrapText(true)];
-   }
-  }
- }
  FString Kind(const FDnd5eOriginRecord& R)
  {
   if (R.Identity.Category==Dnd5e::Category::Background) { return TEXT("Background"); }
@@ -92,6 +58,7 @@ namespace Dnd5eOriginView
   return FText::FromString(FString::Join(Labels,TEXT("\n")));
  }
 }
+using namespace Dnd5eBrowserContent;
 using namespace Dnd5eOriginView;
 void SDnd5eOriginBrowser::Construct(const FArguments& Args)
 {
