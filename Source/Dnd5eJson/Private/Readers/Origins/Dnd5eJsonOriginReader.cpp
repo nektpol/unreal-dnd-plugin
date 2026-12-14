@@ -303,13 +303,6 @@ namespace Dnd5eJsonReader::Origins
   }
   static const TSet<FString> SpeciesFields={TEXT("size"),TEXT("speed"),TEXT("soundClip"),TEXT("age"),TEXT("darkvision"),TEXT("blindsight"),TEXT("lineage"),TEXT("creatureTypes"),TEXT("heightAndWeight"),TEXT("sizeEntry"),TEXT("creatureTypeTags")};
   static const TSet<FString> Known={TEXT("name"),TEXT("source"),TEXT("page"),TEXT("entries"),TEXT("prerequisite"),TEXT("ability"),TEXT("additionalSpells"),TEXT("traitTags"),TEXT("skillProficiencies"),TEXT("toolProficiencies"),TEXT("languageProficiencies"),TEXT("armorProficiencies"),TEXT("weaponProficiencies"),TEXT("skillToolLanguageProficiencies"),TEXT("resist"),TEXT("immune"),TEXT("conditionImmune"),TEXT("vulnerable"),TEXT("otherSources"),TEXT("additionalSources"),TEXT("reprintedAs"),TEXT("srd"),TEXT("srd52"),TEXT("basicRules"),TEXT("basicRules2024"),TEXT("hasFluff"),TEXT("hasFluffImages"),TEXT("_versions"),TEXT("size"),TEXT("speed"),TEXT("soundClip"),TEXT("age"),TEXT("darkvision"),TEXT("blindsight"),TEXT("lineage"),TEXT("creatureTypes"),TEXT("heightAndWeight"),TEXT("sizeEntry"),TEXT("edition"),TEXT("creatureTypeTags"),TEXT("feats"),TEXT("alias"),TEXT("raceName"),TEXT("raceSource"),TEXT("overwrite"),TEXT("startingEquipment"),TEXT("fromFeature")};
-  for (const TCHAR* F:{TEXT("hasFluff"),TEXT("hasFluffImages")})
-  {
-   if (!FindExactField(O,F)) { continue; }
-   bool Flag=false;if (!ReadOptionalBool(O,F,At,Flag,S)) { return false; }
-   auto& Hint=FCString::Strcmp(F,TEXT("hasFluff"))==0?Out.SupplementaryTextHint:Out.SupplementaryImagesHint;
-   Hint=Flag?EDnd5eDataAvailability::Present:EDnd5eDataAvailability::Absent;
-  }
   for (const auto& F:GrantValues::Keys(O))
   {
    if (Known.Contains(F)&&!(Row.Category==Dnd5e::Category::Background&&SpeciesFields.Contains(F))) { continue; }

@@ -8,7 +8,7 @@ The [item foundation](docs/item-model.md) now provides a Blueprint-visible item 
 
 [Class and feature data](docs/class-data.md) now has qualified records, copy resolution, feature links, selected progressions, level tables, lore, and C++/Blueprint catalogs. All top-level declaration fields in the supplied class snapshot now have dedicated mappings, including equipment, spell grants/choices and citations. The inspected class primary/supplementary Content also converts with zero opaque fallbacks; unknown future forms retain explicit source evidence. The [class editor browser](docs/class-browser.md) provides publication-specific class/subclass selection, progression tables, feature cards, readable grants and lore, read-only typed details, local artwork and a complete located reference inventory.
 
-[Optional features and feats](docs/character-options.md) now have source-qualified catalogs, shared grants, prerequisite alternatives, copied lore and authored versions. The class browser exposes their definitions and resolved references through an Options & feats page.
+[Character creation options, optional features and feats](docs/character-options.md) share a source-qualified catalog. In **Tools → Dnd5e Class Browser**, load classes and open **Options & feats**. Select **Character creation only** to inspect character secrets, supernatural gifts, background replacement features and dark gifts, including notes, reprints and artwork.
 
 [Species, subraces and backgrounds](docs/origins.md) share the Origins catalog. The editor browser shows inherited traits, versions, features, grants, equipment, local artwork, lore, references and typed records. Open **Tools → Dnd5e Species and Backgrounds** to select a local data directory and load origins.
 

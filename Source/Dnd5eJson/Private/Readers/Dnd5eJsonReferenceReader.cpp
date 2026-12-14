@@ -36,6 +36,7 @@ namespace Dnd5eJsonReader
 			if (Tag.Equals(TEXT("variantrule"), ESearchCase::CaseSensitive)) { return Dnd5e::Category::Rule; }
 			if (Tag.Equals(TEXT("race"), ESearchCase::CaseSensitive)) { return Dnd5e::Category::Species; }
 			if (Tag.Equals(TEXT("optfeature"), ESearchCase::CaseSensitive) || Tag.Equals(TEXT("optionalfeature"), ESearchCase::CaseSensitive)) { return Dnd5e::Category::OptionalFeature; }
+			if (Tag.Equals(TEXT("charoption"), ESearchCase::CaseSensitive)) { return Dnd5e::Category::CharacterOption; }
 			if (Tag.Equals(TEXT("feat"), ESearchCase::CaseSensitive)) { return Dnd5e::Category::Feat; }
 			if (Tag.Equals(TEXT("background"), ESearchCase::CaseSensitive)) { return Dnd5e::Category::Background; }
 			if (Tag.Equals(TEXT("class"), ESearchCase::CaseSensitive)) { return Dnd5e::Category::Class; }

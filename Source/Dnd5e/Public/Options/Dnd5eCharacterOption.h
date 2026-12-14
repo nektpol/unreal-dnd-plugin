@@ -70,6 +70,7 @@ struct DND5E_API FDnd5eOptionPrerequisite
 {
  GENERATED_BODY()
  UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Dnd5e|Option") TArray<FDnd5eOptionRequirement> AllOf;
+ UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Dnd5e|Option") TArray<FDnd5eInlineContent> Note;
  UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Dnd5e|Option") FDnd5eContentMetadata Metadata;
 };
 
@@ -123,6 +124,7 @@ struct DND5E_API FDnd5eCharacterOption
  UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Dnd5e|Option") FDnd5eRecordSelector Identity;
  UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Dnd5e|Option") TArray<FDnd5eContentBlock> Description;
  UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Dnd5e|Option") TArray<FString> FeatureTypes;
+ UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Dnd5e|Option") TArray<FString> CreationTypes;
  UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Dnd5e|Option") FString FeatCategory;
  UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Dnd5e|Option") TArray<FDnd5eOptionPrerequisite> Prerequisites;
  UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Dnd5e|Option") TArray<FDnd5eAbilityIncreaseOption> AbilityIncreases;
@@ -142,6 +144,8 @@ struct DND5E_API FDnd5eCharacterOption
  UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Dnd5e|Option") bool bRepeatableHidden = false;
  UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Dnd5e|Option") bool bIsVariantFeature = false;
  UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Dnd5e|Option") bool bHasSupplementaryContent = false;
+ UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Dnd5e|Option") EDnd5eDataAvailability SupplementaryTextHint = EDnd5eDataAvailability::Unknown;
+ UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Dnd5e|Option") EDnd5eDataAvailability SupplementaryImagesHint = EDnd5eDataAvailability::Unknown;
  UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Dnd5e|Option") FDnd5eSupplementaryContent SupplementaryContent;
  UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Dnd5e|Option") TArray<FDnd5eRecordSelector> ReprintSelectors;
  UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Dnd5e|Option") TArray<FDnd5eRecordProvenance> OtherSources;

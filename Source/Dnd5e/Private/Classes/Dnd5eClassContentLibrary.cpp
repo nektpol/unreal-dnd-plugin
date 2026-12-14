@@ -17,8 +17,7 @@ bool UDnd5eClassContentLibrary::CollectClassReferences(const FDnd5eClassRecord& 
  { const auto& F=Owner.Features[I];if (!Selector(Owner,F.EffectiveSelector,FString::Printf(TEXT("/Features/%d/EffectiveSelector"),I),F.SourceUid,Out,Diagnostics,&F.TargetId)||!Inlines(Owner,F.TableDisplayName,FString::Printf(TEXT("/Features/%d/TableDisplayName"),I),Out,Diagnostics)) { return false; } }
  for (const auto& Parent:TArray<TPair<FString,const FDnd5eRecordSelector*>>{{TEXT("/ParentClass"),&Owner.ParentClass},{TEXT("/ParentSubclass"),&Owner.ParentSubclass}})
  { if (Parent.Value->Category.IsValid()&&!Selector(Owner,*Parent.Value,Parent.Key,TEXT(""),Out,Diagnostics)) { return false; } }
- for (int32 I=0;I<Owner.GrantProgressions.Num();++I) { for (int32 J=0;J<Owner.GrantProgressions[I].Steps.Num();++J) { const auto& Step=Owner.GrantProgressions[I].Steps[J];for (int32 K=0;K<Step.Required.Num();++K)
- { if (!Selector(Owner,Step.Required[K],FString::Printf(TEXT("/GrantProgressions/%d/Steps/%d/Required/%d"),I,J,K),TEXT(""),Out,Diagnostics)) { return false; } } } }
+ if (!CollectProgressions(Owner,Out,Diagnostics)) { return false; }
  if (!CollectGrants(Owner,Out,Diagnostics)) { return false; }
  Occurrences=MoveTemp(Out);return true;
 }

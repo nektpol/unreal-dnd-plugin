@@ -22,6 +22,7 @@
 #include "Styling/AppStyle.h"
 #include "Styling/CoreStyle.h"
 #include "Widgets/Input/SButton.h"
+#include "Widgets/Input/SCheckBox.h"
 #include "Widgets/Input/SSearchBox.h"
 #include "Widgets/Layout/SBorder.h"
 #include "Widgets/Layout/SBox.h"
@@ -168,6 +169,8 @@ FReply SDnd5eClassBrowser::ShowPage(int32 Index)
  if (Index==7)
  {
   const int32 Previous=Switcher->GetActiveWidgetIndex();const bool OptionContext=Previous==6||(Previous==5&&!Selection->Option.Header.DisplayName.IsEmpty());
+  if (Previous!=7&&OptionContext&&!bOptionArtwork&&!Selection->Option.Header.DisplayName.IsEmpty())
+  { SetArtwork(Selection->Option.Header.DisplayName,Selection->Option.SupplementaryContent.Images);bOptionArtwork=true; }
   if (Previous!=7&&!OptionContext&&Model.HasClass())
   { auto Images=Model.GetClass().SupplementaryContent.Images;if (Model.HasSubclass()) { Images.Append(Model.GetSubclass().SupplementaryContent.Images); }SetArtwork(Model.HasSubclass()?Model.GetClass().Header.DisplayName+TEXT(" / ")+Model.GetSubclass().Header.DisplayName:Model.GetClass().Header.DisplayName,Images); }
   if (!bArtworkBuilt) { RebuildArtwork(); }
@@ -251,18 +254,55 @@ void SDnd5eClassBrowser::RebuildPages()
 
 void SDnd5eClassBrowser::RebuildOptionChoices()
 {
- TGuardValue<bool> Guard(bSyncing,true);OptionRows.Reset();auto& Page=*Pages[5];
+ TGuardValue<bool> Guard(bSyncing,true);
+ OptionCombo.Reset();OptionBody.Reset();OptionRows.Reset();AllOptionRows.Reset();bCreationOnly=false;
+ auto& Page=*Pages[5];
  auto* Catalog=Session.IsValid()?Session->GetOptionCatalog():nullptr;
- if (!Catalog) { Text(Page,FText::FromString(TEXT("Enable Load Character Options in Dataset settings, then Load classes. The option root must contain feats.json and optionalfeatures.json.")));return; }
+ if (!Catalog)
+ {
+  Text(Page,FText::FromString(TEXT("Enable Load Character Options in Dataset settings, then Load classes. Select the data directory as Option Dataset Root.")));
+  return;
+ }
+ int32 CreationCount=0;
  for (const auto& Id:Catalog->QueryIds(TEXT(""),FGameplayTag{}))
  {
-  FDnd5eCharacterOption R;if (!Catalog->TryGetRecord(Id,R)) { continue; }auto Row=MakeShared<FDnd5eClassBrowserRow>();Row->Id=Id;Row->Name=R.Header.DisplayName;Row->Source=R.Identity.SourceId;Row->Label=Row->Name+TEXT(" | ")+Row->Source+(Id.Category==Dnd5e::Category::Feat?TEXT(" | Feat"):TEXT(" | Optional feature"));OptionRows.Add(Row);
+  FDnd5eCharacterOption R;
+  if (!Catalog->TryGetRecord(Id,R)) { continue; }
+  auto Row=MakeShared<FDnd5eClassBrowserRow>();
+  Row->Id=Id;Row->Name=R.Header.DisplayName;Row->Source=R.Identity.SourceId;
+  Row->Label=Row->Name+TEXT(" | ")+Row->Source+TEXT(" | ")+Dnd5eOptionBrowserDetails::KindLabel(R);
+  AllOptionRows.Add(Row);
+  if (Id.Category==Dnd5e::Category::CharacterOption) { ++CreationCount; }
  }
- OptionRows.Sort([](const auto& A,const auto& B){return A->Label.Compare(B->Label,ESearchCase::IgnoreCase)<0;});
- Text(Page,FText::FromString(FString::Printf(TEXT("%d loaded definitions. These are inspection candidates; prerequisites and grants are not applied."),OptionRows.Num())));
- Page.AddSlot().AutoHeight().Padding(0,0,0,12)[SAssignNew(OptionCombo,SComboBox<FDnd5eClassBrowserRowPtr>).OptionsSource(&OptionRows).OnGenerateWidget_Lambda([](FDnd5eClassBrowserRowPtr R){return SNew(STextBlock).Text(FText::FromString(R->Label));}).OnSelectionChanged(this,&SDnd5eClassBrowser::OptionChanged)
- [SNew(STextBlock).Text_Lambda([this](){auto R=OptionCombo->GetSelectedItem();return FText::FromString(R.IsValid()?R->Label:TEXT("Choose an optional feature or feat"));})]];
+ AllOptionRows.Sort([](const auto& A,const auto& B){return A->Label.Compare(B->Label,ESearchCase::IgnoreCase)<0;});
+ OptionRows=AllOptionRows;
+ Text(Page,FText::FromString(FString::Printf(TEXT("%d definitions loaded. Prerequisites and grants are shown for inspection."),AllOptionRows.Num())));
+ if (CreationCount>0&&CreationCount<AllOptionRows.Num())
+ {
+  Page.AddSlot().AutoHeight().Padding(0,0,0,8)[SNew(SCheckBox)
+   .IsChecked_Lambda([this](){ return bCreationOnly?ECheckBoxState::Checked:ECheckBoxState::Unchecked; })
+   .OnCheckStateChanged_Lambda([this](ECheckBoxState State){ SetCreationOnly(State==ECheckBoxState::Checked); })
+   [SNew(STextBlock).Text(FText::FromString(FString::Printf(TEXT("Character creation only (%d)"),CreationCount)))]];
+ }
+ Page.AddSlot().AutoHeight().Padding(0,0,0,12)[SAssignNew(OptionCombo,SComboBox<FDnd5eClassBrowserRowPtr>)
+  .OptionsSource(&OptionRows).OnGenerateWidget_Lambda([](FDnd5eClassBrowserRowPtr R){return SNew(STextBlock).Text(FText::FromString(R->Label));})
+  .OnSelectionChanged(this,&SDnd5eClassBrowser::OptionChanged)
+  [SNew(STextBlock).Text_Lambda([this](){auto R=OptionCombo->GetSelectedItem();return FText::FromString(R.IsValid()?R->Label:TEXT("Choose a character creation option, optional feature or feat"));})]];
  Page.AddSlot().AutoHeight()[SAssignNew(OptionBody,SVerticalBox)];
+}
+void SDnd5eClassBrowser::SetCreationOnly(bool bEnabled)
+{
+ if (!OptionCombo.IsValid()||bCreationOnly==bEnabled) { return; }
+ TGuardValue<bool> Guard(bSyncing,true);
+ bCreationOnly=bEnabled;
+ OptionRows.Reset();
+ for (const auto& Row:AllOptionRows)
+ {
+  if (!bEnabled||Row->Id.Category==Dnd5e::Category::CharacterOption) { OptionRows.Add(Row); }
+ }
+ OptionCombo->RefreshOptions();
+ if (bEnabled&&!OptionRows.IsEmpty()&&Selection->Option.Identity.Category!=Dnd5e::Category::CharacterOption)
+ { SelectOptionById(OptionRows[0]->Id); }
 }
 void SDnd5eClassBrowser::OptionChanged(FDnd5eClassBrowserRowPtr Row,ESelectInfo::Type Type)
 { if (!bSyncing&&Row.IsValid()) { const auto Id=Row->Id;SelectOptionById(Id); } }
@@ -270,17 +310,35 @@ FReply SDnd5eClassBrowser::InspectOption(FDnd5eRecordId Id) { SelectOptionById(I
 bool SDnd5eClassBrowser::SelectOptionById(const FDnd5eRecordId& Id)
 {
  auto* C=Session.IsValid()?Session->GetOptionCatalog():nullptr;FDnd5eCharacterOption R;if (!C||!OptionBody.IsValid()||!C->TryGetRecord(Id,R)) { return false; }
- SetArtwork(R.Header.DisplayName,R.SupplementaryContent.Images);Details->SetObject(nullptr);Selection->Option=R;Selection->Feature={};Details->SetObject(Selection.Get());Details->ForceRefresh();OptionBody->ClearChildren();
+ if (Id.Category!=Dnd5e::Category::CharacterOption) { SetCreationOnly(false); }
+ SetArtwork(R.Header.DisplayName,R.SupplementaryContent.Images);bOptionArtwork=true;
+ Details->SetObject(nullptr);Selection->Option=R;Selection->Feature={};Details->SetObject(Selection.Get());Details->ForceRefresh();OptionBody->ClearChildren();
  { TGuardValue<bool> Guard(bSyncing,true);for (const auto& Row:OptionRows) { if (Row->Id==Id) { OptionCombo->SetSelectedItem(Row);break; } } }
  auto& Box=*OptionBody;Heading(Box,FText::FromString(R.Header.DisplayName));Text(Box,Dnd5eBrowserText::FormatSource(R.Header));Text(Box,Dnd5eOptionBrowserDetails::Summary(R));Text(Box,Dnd5eOptionBrowserDetails::Prerequisites(R));Content(Box,R.Description);Text(Box,Dnd5eOptionBrowserDetails::Grants(R));
- if (R.bHasSupplementaryContent) { Heading(Box,FText::FromString(TEXT("Lore")));Content(Box,R.SupplementaryContent.Entries);if (!R.SupplementaryContent.Images.IsEmpty()) { Box.AddSlot().AutoHeight()[SNew(SButton).Text(FText::FromString(TEXT("View artwork"))).OnClicked(this,&SDnd5eClassBrowser::ShowPage,7)]; } }
+ if (!R.SupplementaryContent.Entries.IsEmpty())
+ { Heading(Box,FText::FromString(TEXT("Lore")));Content(Box,R.SupplementaryContent.Entries); }
+ if (!R.SupplementaryContent.Images.IsEmpty())
+ { Box.AddSlot().AutoHeight()[SNew(SButton).Text(FText::FromString(TEXT("View artwork"))).OnClicked(this,&SDnd5eClassBrowser::ShowPage,7)]; }
+ else if (R.SupplementaryImagesHint==EDnd5eDataAvailability::Present)
+ { Text(Box,FText::FromString(TEXT("Artwork is listed for this option. Enable Include Supplementary and reload to attach the image data."))); }
  const auto Report=UDnd5eOptionLibrary::ReportOptionReferences(C,R);
  for (const auto& Link:Report.Resolutions)
  {
   Text(Box,FText::FromString(Link.Selector.Name+TEXT(" | ")+UEnum::GetValueAsString(Link.Status)));if (Link.Status==EDnd5eOptionMatchStatus::Matched) { const auto Target=Link.Candidates[0];Box.AddSlot().AutoHeight()[SNew(SButton).Text(FText::FromString(TEXT("Inspect ")+Link.Selector.Name)).OnClicked(this,&SDnd5eClassBrowser::InspectOption,Target)]; }
  }
  for (const auto& S:R.ReprintSelectors)
- { TArray<FDnd5eRecordId> Ids;const auto Status=C->MatchSelector(Id.DatasetNamespace,S,Ids);Text(Box,FText::FromString(TEXT("Reprinted as: ")+S.Name+TEXT(" | ")+S.SourceId+TEXT(" | ")+UEnum::GetValueAsString(Status)));if (Status==EDnd5eOptionMatchStatus::Matched) { Box.AddSlot().AutoHeight()[SNew(SButton).Text(FText::FromString(TEXT("Inspect reprint"))).OnClicked(this,&SDnd5eClassBrowser::InspectOption,Ids[0])]; } }
+ {
+  if (S.Category==Dnd5e::Category::Background)
+  {
+   Text(Box,FText::FromString(TEXT("Reprinted as a background in Species and Backgrounds: ")+S.Name+TEXT(" | ")+S.SourceId));
+   continue;
+  }
+  TArray<FDnd5eRecordId> Ids;
+  const auto Status=C->MatchSelector(Id.DatasetNamespace,S,Ids);
+  Text(Box,FText::FromString(TEXT("Reprinted as: ")+S.Name+TEXT(" | ")+S.SourceId+TEXT(" | ")+UEnum::GetValueAsString(Status)));
+  if (Status==EDnd5eOptionMatchStatus::Matched)
+  { Box.AddSlot().AutoHeight()[SNew(SButton).Text(FText::FromString(TEXT("Inspect reprint"))).OnClicked(this,&SDnd5eClassBrowser::InspectOption,Ids[0])]; }
+ }
  FDnd5eClassRecord Proxy;Proxy.Header=R.Header;Proxy.OtherSources=R.OtherSources;Proxy.OtherSources.Append(R.AdditionalSources);Text(Box,Dnd5eClassBrowserDetails::Citations(Proxy));Box.AddSlot().AutoHeight().Padding(0,8)[SNew(SButton).Text(FText::FromString(TEXT("Inspect full typed option"))).OnClicked(this,&SDnd5eClassBrowser::ShowPage,5)];ShowPage(6);return true;
 }
 void SDnd5eClassBrowser::AddOptionLinks(SVerticalBox& Box,const FDnd5eClassRecord& R)
@@ -302,7 +360,7 @@ void SDnd5eClassBrowser::AddOptionLinks(SVerticalBox& Box,const FDnd5eClassRecor
 }
 
 void SDnd5eClassBrowser::SetArtwork(const FString& Label,const TArray<FDnd5eContentBlock>& Images)
-{ SelectedArtwork=Images;ArtworkLabel=Label;bArtworkBuilt=false;Pages[6]->ClearChildren();Text(*Pages[6],FText::FromString(TEXT("Open Images to load artwork for this selection."))); }
+{ SelectedArtwork=Images;ArtworkLabel=Label;bArtworkBuilt=false;bOptionArtwork=false;Pages[6]->ClearChildren();Text(*Pages[6],FText::FromString(TEXT("Open Images to load artwork for this selection."))); }
 void SDnd5eClassBrowser::RebuildArtwork()
 {
  auto& Box=*Pages[6];Box.ClearChildren();Heading(Box,FText::FromString(ArtworkLabel.IsEmpty()?TEXT("Artwork"):ArtworkLabel));

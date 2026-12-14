@@ -47,9 +47,18 @@ namespace
   }return Prefix+FString::Join(Values,TEXT(" OR "));
  }
 }
+FString Dnd5eOptionBrowserDetails::KindLabel(const FDnd5eCharacterOption& R)
+{
+ if (R.Identity.Category==Dnd5e::Category::Feat) { return TEXT("Feat"); }
+ if (R.Identity.Category==Dnd5e::Category::OptionalFeature) { return TEXT("Optional feature"); }
+ TArray<FString> Types;
+ for (const auto& Code:R.CreationTypes) { Types.Add(Dnd5eBrowserLabels::CreationType(Code)); }
+ return TEXT("Character creation | ")+FString::Join(Types,TEXT(", "));
+}
 FText Dnd5eOptionBrowserDetails::Summary(const FDnd5eCharacterOption& R)
 {
- FString T=R.Identity.Category==Dnd5e::Category::Feat?TEXT("Feat"):TEXT("Optional feature");if (!R.FeatCategory.IsEmpty()) { T+=TEXT(" | Category: ")+Dnd5eBrowserLabels::OptionType(R.FeatCategory,true); }if (!R.FeatureTypes.IsEmpty()) { TArray<FString> Labels;for (const auto& V:R.FeatureTypes) { Labels.Add(Dnd5eBrowserLabels::OptionType(V,false)); }T+=TEXT(" | Types: ")+FString::Join(Labels,TEXT(", ")); }
+ FString T=KindLabel(R);
+ if (!R.FeatCategory.IsEmpty()) { T+=TEXT(" | Category: ")+Dnd5eBrowserLabels::OptionType(R.FeatCategory,true); }if (!R.FeatureTypes.IsEmpty()) { TArray<FString> Labels;for (const auto& V:R.FeatureTypes) { Labels.Add(Dnd5eBrowserLabels::OptionType(V,false)); }T+=TEXT(" | Types: ")+FString::Join(Labels,TEXT(", ")); }
  if (R.bHasRepeatable) { T+=R.bRepeatable?TEXT(" | Repeatable"):TEXT(" | Not repeatable"); }if (R.bIsVariantFeature) { T+=TEXT(" | Variant feature"); }if (R.bIsGeneratedVersion) { T+=TEXT(" | Authored version"); }
  if (!R.ConsumedResource.IsEmpty()) { T+=TEXT("\nConsumes: ")+R.ConsumedResource;if (R.bHasResourceAmount) { T+=FString::Printf(TEXT(" x %d"),R.ResourceAmount); }if (R.bHasResourceRange) { T+=FString::Printf(TEXT(" (%d-%d)"),R.ResourceMinimum,R.ResourceMaximum); } }
  if (!R.TraitLabels.IsEmpty()) { T+=TEXT("\nTraits: ")+FString::Join(R.TraitLabels,TEXT(", ")); }return FText::FromString(T);
@@ -60,7 +69,15 @@ FText Dnd5eOptionBrowserDetails::Prerequisites(const FDnd5eCharacterOption& R)
 }
 FText Dnd5eOptionBrowserDetails::Prerequisites(const TArray<FDnd5eOptionPrerequisite>& Alternatives)
 {
- TArray<FString> Groups;for (const auto& G:Alternatives) { TArray<FString> Parts;for (const auto& Q:G.AllOf) { Parts.Add(Requirement(Q)); }Groups.Add(TEXT("(")+FString::Join(Parts,TEXT(" AND "))+TEXT(")")); }
+ TArray<FString> Groups;
+ for (const auto& G:Alternatives)
+ {
+  TArray<FString> Parts;
+  for (const auto& Q:G.AllOf) { Parts.Add(Requirement(Q)); }
+  FString Group=TEXT("(")+FString::Join(Parts,TEXT(" AND "))+TEXT(")");
+  if (!G.Note.IsEmpty()) { Group+=TEXT("\n")+Dnd5eBrowserText::FormatInlines(G.Note); }
+  Groups.Add(MoveTemp(Group));
+ }
  return FText::FromString(Groups.IsEmpty()?TEXT("No prerequisite declaration supplied."):TEXT("Prerequisites: ")+FString::Join(Groups,TEXT("\nOR ")));
 }
 FText Dnd5eOptionBrowserDetails::Grants(const FDnd5eCharacterOption& R)

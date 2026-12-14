@@ -17,6 +17,11 @@ bool FDnd5eOptionCatalog::ReplaceRecords(const TArray<FDnd5eCharacterOption>& Va
  {
   const auto& R=Values[I];const auto& Id=R.Header.RecordId;FDnd5eRecordId Expected;Origin=R.Header.Provenance.IsEmpty()?nullptr:&R.Header.Provenance[0];
   if (!Dnd5e::Options::TryMakeId(Id.DatasetNamespace,R.Identity,Expected)||Expected!=Id||Map.Contains(Id)||R.Header.DisplayName.TrimStartAndEnd().IsEmpty()||!Origin||!Same(Origin->SourceId,R.Identity.SourceId)) { return Fail(TEXT("Invalid or duplicate option identity.")); }
+  const bool bCreation = R.Identity.Category == Dnd5e::Category::CharacterOption;
+  const bool bHasTypes = !R.CreationTypes.IsEmpty();
+  if (bCreation != bHasTypes || R.CreationTypes.Num() > 1024 ||
+      R.CreationTypes.ContainsByPredicate([](const FString& Type){ return Type.TrimStartAndEnd().IsEmpty(); }))
+  { return Fail(TEXT("Character creation options require nonempty type codes exclusive to this category.")); }
   if ((!R.bHasRepeatable&&R.bRepeatable)||(R.bHasResourceAmount&&R.ResourceAmount<0)||(R.bHasResourceRange&&(R.ResourceMinimum<0||R.ResourceMaximum<R.ResourceMinimum))||
    (R.bIsGeneratedVersion&&(!Dnd5e::Options::IsCategory(R.VersionParent.Category)||R.VersionParent.DatasetNamespace!=Id.DatasetNamespace||R.VersionParent.Category!=Id.Category||R.VersionParent==Id))) { return Fail(TEXT("Invalid option presence, resource cost or version parent.")); }
   if (!UDnd5eContentValidationLibrary::ValidateContent(Id,R.Description).bValid||!UDnd5eContentValidationLibrary::ValidateContent(Id,R.SupplementaryContent.Entries).bValid||!UDnd5eContentValidationLibrary::ValidateContent(Id,R.SupplementaryContent.Images).bValid) { return Fail(TEXT("Invalid option Content.")); }

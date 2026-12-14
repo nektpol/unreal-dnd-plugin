@@ -57,7 +57,7 @@ The Blueprint catalog object exposes the native catalog operations. Check `Statu
 | Species | `FDnd5eSpeciesTraits{}` | Species-specific measurements and traits |
 | Description | `TArray<FDnd5eContentBlock>{}` | Assembled primary Content |
 | FeatureBlockIndices | `TArray<int32>{}` | Ordered zero-based positions in Description marked by `data.isFeature` |
-| Prerequisites | `TArray<FDnd5eOptionPrerequisite>{}` | Alternative conjunctions, including campaigns |
+| Prerequisites | `TArray<FDnd5eOptionPrerequisite>{}` | Alternative conjunctions, including campaigns and separate explanatory notes |
 | AbilityIncreases | `TArray<FDnd5eAbilityIncreaseOption>{}` | Alternative fixed, selectable or weighted ability adjustments |
 | Grants | `TArray<FDnd5eOptionGrant>{}` | Training choices and joint defense declarations |
 | Senses | `TArray<FDnd5eOptionSense>{}` | Darkvision and blindsight distances |

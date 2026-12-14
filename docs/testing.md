@@ -2,9 +2,9 @@
 
 Runtime APIs and editor integration are tested by Dnd5eEditor under the Dnd5e automation prefix. The suite uses Unreal's C++ automation framework, editor context, product filter, and WITH_DEV_AUTOMATION_TESTS guard. Tests are not part of the packaged runtime module. Runtime models/helpers are exercised across the module boundary; editor settings/session behavior has separate cases.
 
-On 12 December 2026 the Win64 Development Editor build succeeded with Unreal Engine 5.8. **All 1,213 selected tests passed**, including the six Origins tests. The run supplied roots for Origins, options, classes, shared rules, Bestiary, SRD Bestiary and local artwork. The host log is `Saved/Logs/OriginsFull.log`. Test selection depends on the dataset arguments.
+On 14 December 2026 the Win64 Development Editor build succeeded with Unreal Engine 5.8. **All 1,216 selected tests passed**, including the nine option tests and six Origins tests. The run supplied roots for Origins, options, classes, shared rules, Bestiary, SRD Bestiary and local artwork. The host log is `Saved/Logs/CreationVerified.log`. Test selection depends on the dataset arguments.
 
-The fixed model manifest covers 162 structs and 889 fields. The native tag manifest contains 194 identities. Creature models and loader/browser behaviors also have dedicated Bestiary tests. Schema/default/copy/serialization, Blueprint access and reflected invocation, extraction reset/copy behavior, and domain behavior are checked separately. Do not interpret a storage contract as proof of full D&D rule semantics. Older batch counts later in this document describe historical verification runs.
+The fixed model manifest covers 162 structs and 893 fields. The native tag manifest contains 194 identities. Creature models and loader/browser behaviors also have dedicated Bestiary tests. Schema/default/copy/serialization, Blueprint access and reflected invocation, extraction reset/copy behavior, and domain behavior are checked separately. Do not interpret a storage contract as proof of full D&D rule semantics. Older batch counts later in this document describe historical verification runs.
 
 ## Coverage
 
@@ -474,13 +474,21 @@ The former 194 diagnostics comprised 148 internal page links, 29 ability formula
 
 Five `Dnd5e.Classes.Editor` cases exercise source-qualified class/subclass selection and declared feature lists, readable equipment/proficiency/spell grants, per-project settings persistence, atomic failed reload, session ownership, production Slate pages, read-only inspection snapshots, garbage collection and stale-selection cleanup. `LocalSnapshot` uses the existing `-Dnd5eClassesRoot` argument and checks all 30 class publications and 330 subclasses against qualified parent identities. The synthetic cases need no external dataset. The browser uses shared rich text styles also exercised by the existing Bestiary tests. These are widget-tree and behavior checks, not screenshot comparisons.
 
-## Optional features and feats
+## Character creation options, optional features and feats
 
-Six `Dnd5e.Options` tests cover declaration alternatives/conjunctions, ability increases and casting-ability choices/inheritance, training pools, resource bounds, repeatability presence, copied lore, authored versions, source-aware matching, independent catalog values, atomic failure, class progression/reference reports, and production Slate option inspection with GC and reload cleanup. Explicit and omitted `@optfeature` references are also part of shared Content coverage. The golden model manifest now includes option values and read-only reports, exercising defaults, Blueprint access, copied values and serialization across module boundaries.
+The nine `Dnd5e.Options` tests exercise alternative prerequisites and notes, training pools, spell choices, ability increases, resource bounds, repeatability, copied lore, generated versions, publication-aware matching, independent snapshots and atomic load failure. The fixed model manifest covers the creation type array, both supplementary hints and the prerequisite note.
 
-Pass `-Dnd5eOptionsRoot="<absolute-data-directory>"` to run the complete local option audit. That directory must contain the two primary files, both supplementary files and the indexed `class` directory. The audit imports 535 option records (305 feats, 221 optional features and nine generated versions), attaches 45 lore rows, checks structured declaration cardinalities against assembled source evidence, validates and independently collects actual Content, and writes `Saved/Automation/OptionAudit/coverage.tsv` in the host project. It finds zero preserved declaration fields and zero unsupported Content diagnostics. All 175 explicit-source class references match; 61 source-omitted references remain MissingSource, with no explicit targets absent. All 40 class optional-feature/feat progression declarations have matching supplied definitions.
+Three portable `Dnd5e.Options.Creation` tests cover the new category.
 
-The snapshot case also loads both catalogs through the editor subsystem, checks ownership through garbage collection, and verifies that a later option-file failure preserves both active catalogs without a refresh notification. No supplied source records, passages or artwork are committed with these tests. Widget tests check behavior and visible widget-tree content rather than screenshot parity. Eligibility, filter execution and grant application remain separate consuming behaviors.
+- `ReferenceIdentityAndNotes` verifies colliding names across categories, explicit and omitted publications, note references, cross-category reprints, unknown type codes and atomic inventory reset.
+- `AtomicValidation` rejects missing, empty and malformed type arrays, malformed notes and native record replacements that violate the contract.
+- `LocalFileSelection` exercises a standalone creation root, the original feat and optional-feature pair, supplementary selection and mixed-file failure in a temporary host folder.
+
+`Dnd5e.Options.Editor.SelectionAndRefresh` constructs the production Class Browser. It checks the creation view, note, category, image-only supplement, reprint label, switching back to a feat, garbage collection and reload. These checks inspect the widget tree. They do not compare rendered screenshots.
+
+Pass `-Dnd5eOptionsRoot="<absolute-data-directory>"` for the supplied 2.39.0 audit. The directory needs all three primary files, all three supplementary files and the indexed `class` directory. Pass `-Dnd5eBestiaryArtworkRoot="<absolute-img-directory>"` to decode creation artwork. The audit checks source array lengths, independently traverses Content and structured declarations, and writes `Saved/Automation/OptionAudit/coverage.tsv`. See the [option contract](character-options.md) for counts.
+
+The editor subsystem test stages both catalogs, checks ownership through garbage collection, and verifies that a later option-file failure preserves both active catalogs without a refresh notification. No source records, passages or artwork are committed with the tests.
 
 ## Class inspection completion
 
@@ -495,6 +503,6 @@ Run `Dnd5e.Origins` to select the six origin tests. Synthetic fixtures exercise 
 Pass `-Dnd5eOriginsRoot="<absolute-data-directory>"` for the supplied 2.39.0 primary and supplementary files and the related character option files. Add `-Dnd5eBestiaryArtworkRoot="<absolute-img-directory>"` for the shared decoder audit. These arguments use local files without changing editor preferences.
 
 - `LocalSnapshot` imports the full set and checks all 536 IDs, 103 generated versions, 43 primary copies, feature markers, joins and preservation diagnostics. It writes `Saved/Automation/OriginAudit/coverage.tsv`.
-- `Local.LinksArtworkAndReload` checks the option join, each fixed feat, origin reference outcomes, unique local images and the two-catalog reload boundary. It writes `Saved/Automation/OriginAudit/links.tsv`.
+- `Local.LinksArtworkAndReload` checks the option join, both character creation reprints, six species choices with omitted publications, fixed feats, origin reference outcomes, local image decoding and the two-catalog reload boundary. It writes `Saved/Automation/OriginAudit/links.tsv`.
 
 The [Origins contract](origins.md) lists the data coverage. The headless tests construct Slate widgets and decode actual textures. They do not compare rendered screenshots.

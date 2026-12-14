@@ -45,6 +45,7 @@ private:
  void SetArtwork(const FString& Label,const TArray<FDnd5eContentBlock>& Images);
  void RebuildArtwork();
  void RebuildOptionChoices();
+ void SetCreationOnly(bool bEnabled);
  void AddOptionLinks(SVerticalBox& Box,const FDnd5eClassRecord& R);
  FReply InspectOption(FDnd5eRecordId Id);
  void OptionChanged(FDnd5eClassBrowserRowPtr Row,ESelectInfo::Type Type);
@@ -63,10 +64,13 @@ private:
  TStrongObjectPtr<UDnd5eClassBrowserSelection> Selection;
  TSharedPtr<SComboBox<FDnd5eClassBrowserRowPtr>> OptionCombo;
  TSharedPtr<SVerticalBox> OptionBody;
+ TArray<FDnd5eClassBrowserRowPtr> AllOptionRows;
  TArray<FDnd5eClassBrowserRowPtr> OptionRows;
+ bool bCreationOnly=false;
  TArray<FDnd5eContentBlock> SelectedArtwork;
  FString ArtworkLabel;
  bool bArtworkBuilt=false;
+ bool bOptionArtwork=false;
  bool bReferencesBuilt=false;
  bool bSyncing=false;
 };

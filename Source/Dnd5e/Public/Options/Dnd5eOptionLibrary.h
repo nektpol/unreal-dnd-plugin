@@ -3,6 +3,7 @@
 #include "Kismet/BlueprintFunctionLibrary.h"
 #include "Catalog/Options/Dnd5eOptionCatalogObject.h"
 #include "Classes/Dnd5eClassRecord.h"
+#include "Spells/Dnd5eSpellContentLibrary.h"
 #include "Dnd5eOptionLibrary.generated.h"
 USTRUCT(BlueprintType)
 struct DND5E_API FDnd5eOptionResolution
@@ -26,6 +27,7 @@ class DND5E_API UDnd5eOptionLibrary : public UBlueprintFunctionLibrary
 {
  GENERATED_BODY()
 public:
+ UFUNCTION(BlueprintCallable, Category="Dnd5e|Option") static bool CollectOptionReferences(const FDnd5eCharacterOption& Owner,TArray<FDnd5eContentReferenceOccurrence>& Occurrences,TArray<FDnd5eDiagnostic>& Diagnostics);
  UFUNCTION(BlueprintCallable, Category="Dnd5e|Option") static FDnd5eOptionReferenceReport ReportClassReferences(UDnd5eOptionCatalogObject* Catalog,const FDnd5eClassRecord& Owner);
  UFUNCTION(BlueprintCallable, Category="Dnd5e|Option") static FDnd5eOptionReferenceReport ReportOptionReferences(UDnd5eOptionCatalogObject* Catalog,const FDnd5eCharacterOption& Owner);
 };

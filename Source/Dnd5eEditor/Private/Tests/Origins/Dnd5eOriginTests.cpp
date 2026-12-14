@@ -195,6 +195,30 @@ bool FDnd5eOriginSessionTest::RunTest(const FString& Parameters)
  const FString NS=TEXT("origin-local");
  if (!TestTrue(TEXT("Load origin and option catalogs"),Session->LoadSelection(Root,NS,true,Root).Status==EDnd5eJsonReadStatus::Success&&Changes==1&&Session->GetCatalog()&&Session->GetOptionCatalog())) { return false; }
  auto* Catalog=Session->GetCatalog();auto* Options=Session->GetOptionCatalog();
+ int32 BackgroundReprints=0,UnqualifiedSpecies=0;
+ for (const auto& OptionId:Options->QueryIds(NS,Dnd5e::Category::CharacterOption))
+ {
+  FDnd5eCharacterOption Definition;
+  if (!TestTrue(TEXT("Creation option exists"),Options->TryGetRecord(OptionId,Definition))) { continue; }
+  for (const auto& Group:Definition.Prerequisites)
+  {
+   for (const auto& Condition:Group.AllOf)
+   {
+    for (const auto& Choice:Condition.Choices)
+    {
+     TArray<FDnd5eRecordId> Candidates;
+     if (Choice.Selector.Category==Dnd5e::Category::Species&&Catalog->MatchSelector(NS,Choice.Selector,Candidates)==EDnd5eOptionMatchStatus::MissingSource) { ++UnqualifiedSpecies; }
+    }
+   }
+  }
+  for (const auto& Target:Definition.ReprintSelectors)
+  {
+   TArray<FDnd5eRecordId> Matches;
+   if (Catalog->MatchSelector(NS,Target,Matches)==EDnd5eOptionMatchStatus::Matched&&Matches.Num()==1&&Matches[0].Category==Dnd5e::Category::Background) { ++BackgroundReprints; }
+  }
+ }
+ TestEqual(TEXT("Species prerequisites keep their omitted publication"),UnqualifiedSpecies,6);
+ TestEqual(TEXT("Both creation reprints resolve to supplied backgrounds"),BackgroundReprints,2);
  int32 Occurrences=0,Fixed=0,Matched=0,Decoded=0,OriginLinks=0,Omitted=0,Missing=0;
  TSet<FString> Images;
  for (const auto& Id:Catalog->QueryIds(NS,FGameplayTag{}))

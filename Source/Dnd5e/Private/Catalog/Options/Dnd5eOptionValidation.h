@@ -1,6 +1,5 @@
 #pragma once
 #include "Options/Dnd5eCharacterOption.h"
-#include "Options/Dnd5eCharacterOption.h"
 #include "Content/Dnd5eContentValidationLibrary.h"
 #include "Dnd5eTags.h"
 namespace Dnd5e::OptionValidation
@@ -32,6 +31,7 @@ namespace Dnd5e::OptionValidation
   for (const auto& A:R.Prerequisites)
   {
    if (A.AllOf.IsEmpty()||A.AllOf.Num()>64) { return Fail(TEXT("Invalid prerequisite conjunction.")); }
+   if (!Inlines(Id,A.Note)) { return Fail(TEXT("Invalid prerequisite note.")); }
    for (const auto& Q:A.AllOf)
    {
     if (Q.Kind>EDnd5eOptionRequirementKind::OtherSummary||!Inlines(Id,Q.Display)) { return Fail(TEXT("Invalid prerequisite.")); }

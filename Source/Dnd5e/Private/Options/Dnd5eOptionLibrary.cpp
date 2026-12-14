@@ -1,38 +1,74 @@
 #include "Options/Dnd5eOptionLibrary.h"
 #include "Spells/Dnd5eSpellContentLibrary.h"
+#include "Grants/Dnd5eDeclarationReferences.h"
 #include "Dnd5eTags.h"
 namespace
 {
- void Collect(const FDnd5eRecordHeader& Header,const TArray<FDnd5eContentBlock>& Blocks,const FString& Prefix,UDnd5eOptionCatalogObject* Catalog,FDnd5eOptionReferenceReport& Out)
+ void ResolveOptions(const FDnd5eRecordHeader& Header,const TArray<FDnd5eContentReferenceOccurrence>& Refs,
+  UDnd5eOptionCatalogObject* Catalog,FDnd5eOptionReferenceReport& Out)
  {
-  FDnd5eSpell Proxy;Proxy.Header=Header;Proxy.Description=Blocks;TArray<FDnd5eContentReferenceOccurrence> Refs;TArray<FDnd5eDiagnostic> Issues;
-  if (!UDnd5eSpellContentLibrary::CollectSpellReferences(Proxy,Refs,Issues)) { Out.bCollected=false; }Out.Diagnostics.Append(Issues);
   for (const auto& Ref:Refs)
   {
-   const auto& R=Ref.Reference;const auto Category=R.bHasTargetSelector?R.TargetSelector.Category:R.TargetRecordId.Category;if (!Dnd5e::Options::IsCategory(Category)) { continue; }
-   auto& Row=Out.Resolutions.AddDefaulted_GetRef();Row.ContentPath=Prefix+Ref.ContentPath.RightChop(FString(TEXT("/Description")).Len());Row.Selector=R.TargetSelector;FDnd5eCharacterOption Value;Row.Status=Catalog->ResolveReference(Header.RecordId.DatasetNamespace,R,Value,Row.Candidates);
+   const auto& R=Ref.Reference;
+   const auto Category=R.bHasTargetSelector?R.TargetSelector.Category:R.TargetRecordId.Category;
+   if (!Dnd5e::Options::IsCategory(Category)) { continue; }
+   auto& Row=Out.Resolutions.AddDefaulted_GetRef();
+   Row.ContentPath=Ref.ContentPath;
+   Row.Selector=R.TargetSelector;FDnd5eCharacterOption Value;
+   Row.Status=Catalog->ResolveReference(Header.RecordId.DatasetNamespace,R,Value,Row.Candidates);
   }
- }
- void Progressions(const FDnd5eRecordHeader& Header,const TArray<FDnd5eGrantProgression>& Values,UDnd5eOptionCatalogObject* Catalog,FDnd5eOptionReferenceReport& Out)
- {
-  for (int32 I=0;I<Values.Num();++I) { for (int32 J=0;J<Values[I].Steps.Num();++J) { for (int32 K=0;K<Values[I].Steps[J].Required.Num();++K)
-  {
-   auto& R=Out.Resolutions.AddDefaulted_GetRef();R.ContentPath=FString::Printf(TEXT("/GrantProgressions/%d/Steps/%d/Required/%d"),I,J,K);R.Selector=Values[I].Steps[J].Required[K];R.Status=Catalog->MatchSelector(Header.RecordId.DatasetNamespace,R.Selector,R.Candidates);
-  } } }
  }
  FDnd5eOptionReferenceReport Start(UDnd5eOptionCatalogObject* Catalog)
  {
   FDnd5eOptionReferenceReport R;R.bCollected=IsValid(Catalog);if (!R.bCollected) { auto& D=R.Diagnostics.AddDefaulted_GetRef();D.Severity=EDnd5eDiagnosticSeverity::Error;D.Code=TEXT("Dnd5e.Options.InvalidCatalog");D.Message=TEXT("Supply a valid option catalog."); }return R;
  }
 }
+bool UDnd5eOptionLibrary::CollectOptionReferences(const FDnd5eCharacterOption& Owner,TArray<FDnd5eContentReferenceOccurrence>& Occurrences,TArray<FDnd5eDiagnostic>& Diagnostics)
+{
+ using namespace Dnd5e::DeclarationReferences;
+ Occurrences.Reset();Diagnostics.Reset();
+ FDnd5eRecordId Id;
+ if (!Dnd5e::Options::TryMakeId(Owner.Header.RecordId.DatasetNamespace,Owner.Identity,Id)||Id!=Owner.Header.RecordId)
+ { return CollectionFailure(Owner,TEXT("/Header/RecordId"),TEXT("Invalid option identity."),Diagnostics); }
+ TArray<FDnd5eContentReferenceOccurrence> Out;
+ if (!Blocks(Owner,Owner.Description,TEXT("/Description"),Out,Diagnostics)||
+     !Blocks(Owner,Owner.SupplementaryContent.Entries,TEXT("/SupplementaryContent/Entries"),Out,Diagnostics)||
+     !Blocks(Owner,Owner.SupplementaryContent.Images,TEXT("/SupplementaryContent/Images"),Out,Diagnostics)||
+     !CollectRequirements(Owner,Out,Diagnostics)||!CollectProgressions(Owner,Out,Diagnostics)||
+     !CollectSpellGrantsAndReprints(Owner,Out,Diagnostics)) { return false; }
+ if (Owner.bIsGeneratedVersion)
+ {
+  const auto& Parent=Owner.VersionParent;
+  if (Out.Num()>=Limit||Parent.DatasetNamespace!=Id.DatasetNamespace||Parent.Category!=Id.Category||Parent==Id||Parent.SourceKey.IsEmpty())
+  { return CollectionFailure(Owner,TEXT("/VersionParent"),TEXT("Invalid option parent."),Diagnostics); }
+  auto& Occurrence=Out.AddDefaulted_GetRef();
+  Occurrence.ContentPath=TEXT("/VersionParent");
+  Occurrence.Reference.bHasTargetRecordId=true;Occurrence.Reference.TargetRecordId=Parent;
+ }
+ Occurrences=MoveTemp(Out);return true;
+}
 FDnd5eOptionReferenceReport UDnd5eOptionLibrary::ReportClassReferences(UDnd5eOptionCatalogObject* Catalog,const FDnd5eClassRecord& Owner)
 {
- auto R=Start(Catalog);if (!R.bCollected) { return R; }Collect(Owner.Header,Owner.Description,TEXT("/Description"),Catalog,R);Collect(Owner.Header,Owner.LevelTables,TEXT("/LevelTables"),Catalog,R);
- Collect(Owner.Header,Owner.SupplementaryContent.Entries,TEXT("/SupplementaryContent/Entries"),Catalog,R);Progressions(Owner.Header,Owner.GrantProgressions,Catalog,R);return R;
+ using namespace Dnd5e::DeclarationReferences;
+ auto R=Start(Catalog);if (!R.bCollected) { return R; }
+ TArray<FDnd5eContentReferenceOccurrence> Refs;
+ R.bCollected=Blocks(Owner,Owner.Description,TEXT("/Description"),Refs,R.Diagnostics)&&
+  Blocks(Owner,Owner.LevelTables,TEXT("/LevelTables"),Refs,R.Diagnostics)&&
+  Blocks(Owner,Owner.SupplementaryContent.Entries,TEXT("/SupplementaryContent/Entries"),Refs,R.Diagnostics)&&
+  CollectProgressions(Owner,Refs,R.Diagnostics);
+ if (R.bCollected) { ResolveOptions(Owner.Header,Refs,Catalog,R); }
+ return R;
 }
 FDnd5eOptionReferenceReport UDnd5eOptionLibrary::ReportOptionReferences(UDnd5eOptionCatalogObject* Catalog,const FDnd5eCharacterOption& Owner)
 {
- auto R=Start(Catalog);if (!R.bCollected) { return R; }Collect(Owner.Header,Owner.Description,TEXT("/Description"),Catalog,R);Collect(Owner.Header,Owner.SupplementaryContent.Entries,TEXT("/SupplementaryContent/Entries"),Catalog,R);Progressions(Owner.Header,Owner.GrantProgressions,Catalog,R);
- for (int32 I=0;I<Owner.Prerequisites.Num();++I) { for (int32 J=0;J<Owner.Prerequisites[I].AllOf.Num();++J) { for (int32 K=0;K<Owner.Prerequisites[I].AllOf[J].Choices.Num();++K)
- { const auto& S=Owner.Prerequisites[I].AllOf[J].Choices[K].Selector;if (!Dnd5e::Options::IsCategory(S.Category)) { continue; }auto& X=R.Resolutions.AddDefaulted_GetRef();X.ContentPath=FString::Printf(TEXT("/Prerequisites/%d/AllOf/%d/Choices/%d"),I,J,K);X.Selector=S;X.Status=Catalog->MatchSelector(Owner.Header.RecordId.DatasetNamespace,S,X.Candidates); } } }return R;
+ auto R=Start(Catalog);if (!R.bCollected) { return R; }
+ TArray<FDnd5eContentReferenceOccurrence> Refs;
+ R.bCollected=CollectOptionReferences(Owner,Refs,R.Diagnostics);
+ if (R.bCollected)
+ {
+  // The browser presents lineage and reprint destinations separately.
+  Refs.RemoveAll([](const auto& Ref){return Ref.ContentPath==TEXT("/VersionParent")||Ref.ContentPath.StartsWith(TEXT("/ReprintSelectors/"));});
+  ResolveOptions(Owner.Header,Refs,Catalog,R);
+ }
+ return R;
 }

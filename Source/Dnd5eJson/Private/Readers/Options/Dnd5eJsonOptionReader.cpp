@@ -109,7 +109,8 @@ namespace
    const TArray<TSharedPtr<FJsonValue>>* A=nullptr;if (!RequireArray(Reprints,AppendPointer(At,TEXT("reprintedAs")),A,S)) { return false; }
    for (const auto& V:*A)
    {
-    FString Uid,Tag=Row.Category==Dnd5e::Category::Feat?TEXT("feat"):TEXT("optfeature");
+    FString Uid,Tag=Row.Category==Dnd5e::Category::Feat?TEXT("feat"):
+     Row.Category==Dnd5e::Category::CharacterOption?TEXT("charoption"):TEXT("optfeature");
     if (V->Type==EJson::Object)
     { const auto R=V->AsObject();if (!CheckAllowedKeys(*R,{TEXT("uid"),TEXT("tag")},At,S)||!ReadRequiredString(*R,TEXT("uid"),At,Uid,S)||!ReadRequiredString(*R,TEXT("tag"),At,Tag,S)) { return false; } }
     else if (!GrantValues::Text(V,At,Uid,S)) { return false; }
@@ -117,8 +118,7 @@ namespace
     if (Parts.Num()!=2||!IsValidIdentityText(Parts[0])||!IsValidIdentityText(Parts[1])||!TryReadRecordSelector(Tag,Parts,Sel,Display)) { return Fail(S,Codes::InvalidFieldValue,At,TEXT("Invalid option reprint UID or target category.")); }Out.ReprintSelectors.Add(MoveTemp(Sel));
    }
   }
-  const TSet<FString> Known={TEXT("name"),TEXT("source"),TEXT("page"),TEXT("entries"),TEXT("featureType"),TEXT("category"),TEXT("prerequisite"),TEXT("ability"),TEXT("additionalSpells"),TEXT("optionalfeatureProgression"),TEXT("featProgression"),TEXT("consumes"),TEXT("repeatable"),TEXT("repeatableHidden"),TEXT("isClassFeatureVariant"),TEXT("traitTags"),TEXT("senses"),TEXT("bonusSenses"),TEXT("skillProficiencies"),TEXT("toolProficiencies"),TEXT("languageProficiencies"),TEXT("armorProficiencies"),TEXT("weaponProficiencies"),TEXT("savingThrowProficiencies"),TEXT("skillToolLanguageProficiencies"),TEXT("expertise"),TEXT("resist"),TEXT("immune"),TEXT("conditionImmune"),TEXT("otherSources"),TEXT("additionalSources"),TEXT("reprintedAs"),TEXT("srd"),TEXT("srd52"),TEXT("basicRules"),TEXT("basicRules2024"),TEXT("hasFluff"),TEXT("hasFluffImages"),TEXT("_versions")};
-  for (const TCHAR* F:{TEXT("hasFluff"),TEXT("hasFluffImages")}) { bool Flag=false;if (!ReadOptionalBool(O,F,At,Flag,S)) { return false; } }
+  const TSet<FString> Known={TEXT("name"),TEXT("source"),TEXT("page"),TEXT("entries"),TEXT("featureType"),TEXT("optionType"),TEXT("category"),TEXT("prerequisite"),TEXT("ability"),TEXT("additionalSpells"),TEXT("optionalfeatureProgression"),TEXT("featProgression"),TEXT("consumes"),TEXT("repeatable"),TEXT("repeatableHidden"),TEXT("isClassFeatureVariant"),TEXT("traitTags"),TEXT("senses"),TEXT("bonusSenses"),TEXT("skillProficiencies"),TEXT("toolProficiencies"),TEXT("languageProficiencies"),TEXT("armorProficiencies"),TEXT("weaponProficiencies"),TEXT("savingThrowProficiencies"),TEXT("skillToolLanguageProficiencies"),TEXT("expertise"),TEXT("resist"),TEXT("immune"),TEXT("conditionImmune"),TEXT("otherSources"),TEXT("additionalSources"),TEXT("reprintedAs"),TEXT("srd"),TEXT("srd52"),TEXT("basicRules"),TEXT("basicRules2024"),TEXT("hasFluff"),TEXT("hasFluffImages"),TEXT("_versions")};
   for (const auto& F:GrantValues::Keys(O))
   {
    if (Known.Contains(F)) { continue; }FDnd5eOptionExtension X;X.Field=F;X.Metadata=MakeContentMetadata(AppendPointer(At,F),S);if (!SerializeValue(FindExactField(O,*F),X.SourceJson,AppendPointer(At,F),S)) { return false; }Out.PreservedFields.Add(MoveTemp(X));AddDiagnostic(S,EDnd5eDiagnosticSeverity::Warning,TEXT("Dnd5e.Options.PreservedDeclaration"),AppendPointer(At,F),TEXT("Unknown option declaration retained explicitly."));
@@ -129,7 +129,11 @@ FDnd5eJsonOptionReadResult FDnd5eJsonOptionReader::ReadDocuments(const TArray<FD
 {
  using namespace Dnd5eJsonReader; FDnd5eJsonOptionReadResult Result; Result.Status=EDnd5eJsonReadStatus::Failure;
  if (Documents.IsEmpty() || Documents.Num()>1024) { FDnd5eDiagnostic D; D.Severity=EDnd5eDiagnosticSeverity::Error; D.Code=TEXT("Dnd5e.Options.InvalidInput"); D.Message=TEXT("Supply 1 to 1024 documents."); Result.Diagnostics.Add(D); return Result; }
- const FKind Kinds[]={{TEXT("feat"),Dnd5e::Category::Feat},{TEXT("optionalfeature"),Dnd5e::Category::OptionalFeature},{TEXT("featFluff"),Dnd5e::Category::Feat,true},{TEXT("optionalfeatureFluff"),Dnd5e::Category::OptionalFeature,true}};
+ const FKind Kinds[]={
+  {TEXT("feat"),Dnd5e::Category::Feat},{TEXT("featFluff"),Dnd5e::Category::Feat,true},
+  {TEXT("optionalfeature"),Dnd5e::Category::OptionalFeature},{TEXT("optionalfeatureFluff"),Dnd5e::Category::OptionalFeature,true},
+  {TEXT("charoption"),Dnd5e::Category::CharacterOption},{TEXT("charoptionFluff"),Dnd5e::Category::CharacterOption,true}
+ };
  TArray<FRow> Rows; TMap<FString,int32> Indices; int64 Total=0;
  for (const auto& Document:Documents)
  {
@@ -149,7 +153,7 @@ FDnd5eJsonOptionReadResult FDnd5eJsonOptionReader::ReadDocuments(const TArray<FD
    const TArray<TSharedPtr<FJsonValue>>* Values=nullptr; if (!RequireArray(Array,AppendPointer(TEXT(""),Kind.Field),Values,State)) { return Result; }
    for (int32 Index=0;Index<Values->Num();++Index)
    {
-    if (Rows.Num()>=100000) { Fail(State,Codes::ResourceLimitExceeded,TEXT(""),TEXT("Class row limit exceeded.")); return Result; }
+    if (Rows.Num()>=100000) { Fail(State,Codes::ResourceLimitExceeded,TEXT(""),TEXT("Option row limit exceeded.")); return Result; }
     FRow Row; Row.Document=&Document; Row.Pointer=AppendPointer(AppendPointer(TEXT(""),Kind.Field),FString::FromInt(Index)); Row.Category=Kind.Category; Row.bFluff=Kind.bFluff;
     if (!RequireObject((*Values)[Index],Row.Pointer,Row.Original,State)||!ReadIdentity(*Row.Original,Row.Pointer,Kind.Category,Row.Identity,State)||!Dnd5e::Options::TryMakeId(Document.Context.DatasetNamespace,Row.Identity,Row.Id))
     { Fail(State,Codes::InvalidFieldValue,Row.Pointer,TEXT("Invalid qualified option row identity.")); return Result; }

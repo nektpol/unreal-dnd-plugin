@@ -1065,6 +1065,7 @@ const TArray<FModelContract>& ModelContracts()
 		} },
 		{ TEXT("FDnd5eOptionPrerequisite"), &FDnd5eOptionPrerequisite::StaticStruct, {
 			{ TEXT("AllOf"), TEXT("TArray<FDnd5eOptionRequirement>"), TEXT("") },
+			{ TEXT("Note"), TEXT("TArray<FDnd5eInlineContent>"), TEXT("") },
 			{ TEXT("Metadata"), TEXT("FDnd5eContentMetadata"), TEXT("") },
 		} },
 		{ TEXT("FDnd5eAbilityIncrease"), &FDnd5eAbilityIncrease::StaticStruct, {
@@ -1098,6 +1099,7 @@ const TArray<FModelContract>& ModelContracts()
 			{ TEXT("Identity"), TEXT("FDnd5eRecordSelector"), TEXT("") },
 			{ TEXT("Description"), TEXT("TArray<FDnd5eContentBlock>"), TEXT("") },
 			{ TEXT("FeatureTypes"), TEXT("TArray<FString>"), TEXT("") },
+			{ TEXT("CreationTypes"), TEXT("TArray<FString>"), TEXT("") },
 			{ TEXT("FeatCategory"), TEXT("FString"), TEXT("") },
 			{ TEXT("Prerequisites"), TEXT("TArray<FDnd5eOptionPrerequisite>"), TEXT("") },
 			{ TEXT("AbilityIncreases"), TEXT("TArray<FDnd5eAbilityIncreaseOption>"), TEXT("") },
@@ -1117,6 +1119,8 @@ const TArray<FModelContract>& ModelContracts()
 			{ TEXT("bRepeatableHidden"), TEXT("bool"), TEXT("false") },
 			{ TEXT("bIsVariantFeature"), TEXT("bool"), TEXT("false") },
 			{ TEXT("bHasSupplementaryContent"), TEXT("bool"), TEXT("false") },
+			{ TEXT("SupplementaryTextHint"), TEXT("EDnd5eDataAvailability"), TEXT("EDnd5eDataAvailability::Unknown") },
+			{ TEXT("SupplementaryImagesHint"), TEXT("EDnd5eDataAvailability"), TEXT("EDnd5eDataAvailability::Unknown") },
 			{ TEXT("SupplementaryContent"), TEXT("FDnd5eSupplementaryContent"), TEXT("") },
 			{ TEXT("ReprintSelectors"), TEXT("TArray<FDnd5eRecordSelector>"), TEXT("") },
 			{ TEXT("OtherSources"), TEXT("TArray<FDnd5eRecordProvenance>"), TEXT("") },

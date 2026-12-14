@@ -67,6 +67,8 @@ bool FDnd5eClassArtworkTest::RunTest(const FString& Parameters)
  { const TWeakObjectPtr<UTexture2D> Weak(Art->Texture.Get());CollectGarbage(RF_NoFlags);TestTrue(TEXT("Artwork ownership survives GC"),Weak.IsValid()&&Art->Brush.GetResourceObject()==Weak.Get()); }
  Media.RelativePath=TEXT("../escape.png");TestFalse(TEXT("Artwork rejects parent traversal"),Dnd5eBrowserArtwork::LoadLocal(Media,Root,64).IsValid());Media.Kind=EDnd5eMediaReferenceKind::ExternalUrl;Media.Url=TEXT("https://example.invalid/art.png");TestFalse(TEXT("Local artwork loader does not fetch external references"),Dnd5eBrowserArtwork::LoadLocal(Media,Root,64).IsValid());
  TestTrue(TEXT("Option artwork selects its own context"),Widget->SelectOptionById(Options.Records[0].Header.RecordId)&&Widget->ArtworkLabel==TEXT("Gift"));Widget->ShowPage(7);TestEqual(TEXT("Option Images shows the option"),Widget->ArtworkLabel,FString(TEXT("Gift")));Widget->ShowPage(4);Widget->ShowPage(7);TestEqual(TEXT("Returning through class lore restores class artwork context"),Widget->ArtworkLabel,FString(TEXT("Invented")));
+ Widget->ShowPage(6);Widget->ShowPage(7);
+ TestEqual(TEXT("Reopening Images from the option restores its artwork"),Widget->ArtworkLabel,FString(TEXT("Gift")));
  TestFalse(TEXT("Reference inventory is lazy"),Widget->bReferencesBuilt);Widget->ShowPage(8);TestTrue(TEXT("Reference page opens with complete owner data"),Widget->bReferencesBuilt&&Widget->Switcher->GetActiveWidgetIndex()==8);
  TArray<FDnd5eDiagnostic> Issues;Catalog->ReplaceRecords({},Issues);Session->OnCatalogChanged().Broadcast();TestTrue(TEXT("Reload clears removed artwork and typed records"),Widget->SelectedArtwork.IsEmpty()&&Widget->Selection->Class.Header.DisplayName.IsEmpty());
  return !HasAnyErrors();

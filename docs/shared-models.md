@@ -14,7 +14,7 @@ The implemented Content and supporting value types are a normalized model, not t
 
 Related shared [rule definitions](rule-definitions.md) reuse these identities, provenance, source memberships, timing values, media references and Content. `ValidateContent(Owner, Blocks)` now exposes bounded Content validation independently of spells.
 
-Related [optional features and feats](character-options.md) reuse spell grants, proficiency choices, ability minimums, distances and progressions. Casting-ability choices/inheritance, unions of training pools and wildcard progression counts remain unevaluated declarations.
+Related [character creation options, optional features and feats](character-options.md) reuse spell grants, proficiency choices, ability minimums, distances and progressions. Casting-ability choices/inheritance, unions of training pools and wildcard progression counts remain unevaluated declarations.
 
 Related [class and feature data](class-data.md) reuses these values. The shared Choice block adds optional cardinality and ordered Content options; `TryGetChoice` returns its exact payload or resets output.
 

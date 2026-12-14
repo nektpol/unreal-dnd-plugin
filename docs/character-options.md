@@ -1,14 +1,35 @@
-# Optional features and feats
+# Character creation options, optional features and feats
 
-Character options import selected local feat and optional-feature documents into a source-qualified read-only catalog. They reuse shared Content, provenance, source memberships, spell grants, proficiency choice values, ability minimums, distances and grant progressions. They do not evaluate eligibility or apply a selection to a character.
+The option catalog combines three categories of character data. Use it to inspect prerequisites, rules text, choices, artwork and published versions. The importer leaves eligibility checks and character changes to consumers.
 
 ## Files and API
 
-Runtime code is grouped under `Options` and `Catalog/Options`; JSON adapters are under `Readers/Options`. `FDnd5eCharacterOption` represents either existing Category.Feat or Category.OptionalFeature identities. No new gameplay tags are required.
+`FDnd5eCharacterOption` lives under `Options`, with catalog code under `Catalog/Options` and JSON adapters under `Readers/Options`. Each category uses its existing gameplay tag.
 
-`FDnd5eJsonOptionReader::ReadDocuments` accepts document text and explicit namespace/path contexts. It reads `feat`, `optionalfeature`, `featFluff` and `optionalfeatureFluff` arrays. `UDnd5eJsonOptionLibrary::BuildCatalog` publishes a complete replacement only after conversion and native validation succeed. `LoadCatalog` selects `feats.json` and `optionalfeatures.json` from an explicit local data root, plus `fluff-feats.json` and `fluff-optionalfeatures.json` when supplementary loading is enabled. Shared local-file checks reject unsafe paths, oversized inputs and invalid contexts. No network access or automatic packaging is performed.
+| Category | Primary file and array | Supplementary file and array |
+| --- | --- | --- |
+| `CharacterOption` | `charcreationoptions.json` → `charoption` | `fluff-charcreationoptions.json` → `charoptionFluff` |
+| `Feat` | `feats.json` → `feat` | `fluff-feats.json` → `featFluff` |
+| `OptionalFeature` | `optionalfeatures.json` → `optionalfeature` | `fluff-optionalfeatures.json` → `optionalfeatureFluff` |
 
-`UDnd5eOptionCatalogObject` exposes Blueprint-callable replacement, copied record retrieval, category/namespace ID queries, selector matching, reference resolution and progression-definition queries. Exact identities use namespace, category, normalized name and publication; escaping preserves part boundaries. Display names do not merge same-name publications. Failed replacement preserves the previous catalog, and failed lookup resets its output.
+`FDnd5eJsonOptionReader::ReadDocuments` accepts selected document text with namespace and relative path contexts in any order. `UDnd5eJsonOptionLibrary::BuildCatalog` validates the complete set before publishing a replacement. An invalid document, malformed record or duplicate identity leaves the active catalog intact.
+
+`UDnd5eJsonOptionLibrary::LoadCatalog` reads an explicit local directory. It supports the original feat and optional-feature pair, a standalone character creation file, or all three primary files together. When either member of the pair is present, both are required. Enabling supplementary loading requires a matching supplementary file for every selected primary file. Disable it for a primary-only load. Files stay local and outside the packaged plugin.
+
+`UDnd5eOptionCatalogObject` exposes Blueprint-callable replacement, copied record retrieval, namespace and category queries, selector matching, reference resolution and progression queries. The key combines namespace, category, normalized name and publication. A feat and a secret with the same name and publication have distinct IDs. Failed lookup resets its output.
+
+### Character creation types
+
+`CreationTypes` stores the ordered, nonempty `optionType` array for character creation records. Every code must be a nonblank string. Unknown codes remain readable verbatim. These codes are independent of feat categories and class progression filters.
+
+| Code | Display label | Supplied records |
+| --- | --- | ---: |
+| `CS` | Character Secret | 17 |
+| `SG` | Supernatural Gift | 10 |
+| `RF:B` | Background Replacement Feature | 9 |
+| `DG` | Dark Gift | 8 |
+
+To retrieve the 44 records through C++ or Blueprints, call `QueryIds` with the loaded namespace and `Dnd5e.Category.CharacterOption`, then use `TryGetRecord` for the selected ID. In C++ the native tag is `Dnd5e::Category::CharacterOption`.
 
 ## Record chapters
 
@@ -20,11 +41,13 @@ Runtime code is grouped under `Options` and `Catalog/Options`; JSON adapters are
 | Identity | `FDnd5eRecordSelector{}` | Explicit name, publication and category |
 | Description | `TArray<FDnd5eContentBlock>{}` | Shared structured entries |
 | FeatureTypes | `TArray<FString>{}` | Authored optional-feature type codes |
+| CreationTypes | `TArray<FString>{}` | Authored character creation type codes |
 | FeatCategory | `FString{}` | Authored feat category code |
 | TraitLabels | `TArray<FString>{}` | Authored trait index labels |
 | bIsVariantFeature | `bool = false` | Explicit class-feature variant flag |
 | OtherSources / AdditionalSources | `TArray<FDnd5eRecordProvenance>{}` each | Separate citation lists, using the shared source-citation reader |
 | ReprintSelectors | `TArray<FDnd5eRecordSelector>{}` | Explicit reprint destinations, including cross-category targets declared through a tag/UID object |
+| SupplementaryTextHint / SupplementaryImagesHint | `EDnd5eDataAvailability::Unknown` each | Source flags for lore and artwork, independent of which supplementary files were loaded |
 | bHasSupplementaryContent | `bool = false` | Whether selected lore/images were attached |
 | SupplementaryContent | `FDnd5eSupplementaryContent{}` | Shared lore and artwork definitions |
 | SourceRecordJson | `FString{}` | Complete assembled source evidence |
@@ -34,7 +57,7 @@ Unknown future top-level fields produce PreservedDeclaration diagnostics. Unsupp
 
 ### Prerequisites
 
-`Prerequisites` is `TArray<FDnd5eOptionPrerequisite>{}`. Its outer elements are alternatives (**OR**); each element's `TArray<FDnd5eOptionRequirement> AllOf{}` is a conjunction (**AND**). Metadata retains the original declaration and location.
+`Prerequisites` is `TArray<FDnd5eOptionPrerequisite>{}`. Its outer elements are alternatives (**OR**). Each element's `TArray<FDnd5eOptionRequirement> AllOf{}` is a conjunction (**AND**). Metadata retains the original declaration and location. Each alternative can carry a separate `TArray<FDnd5eInlineContent> Note{}`. The browser places that note after the conditions. A note alone cannot satisfy the requirement for a condition.
 
 `EDnd5eOptionRequirementKind` distinguishes level, ability, feat, optional feature, species, background, spell, proficiency, campaign, named feature, item description, pact, feat category, exclusive feat category, the three distinct spellcasting predicates, other prose and summarized prose.
 
@@ -66,19 +89,21 @@ Shared spell grants now support `FGameplayTagContainer AbilityChoices{}` and `bo
 
 Lore copies resolve by category, publication and namespace, with cycle/depth checks. Contributing origins and inherited field locations are retained. The inspected feat `_versions` generate independent qualified records with `bool bIsGeneratedVersion = false` by default, `FDnd5eRecordId VersionParent{}` and `FString VersionDeclarationJson{}`. The nine supplied versions apply explicit overrides and checked named/indexed array replacements/removals. The complete original version declaration remains available alongside the assembled record. Unsupported modifier modes fail; duplicate generated identities fail atomically.
 
-## Class references and progression definitions
+## References and progression definitions
 
-`UDnd5eOptionLibrary::ReportClassReferences` walks class Content and explicit required progression selectors. `ReportOptionReferences` also inspects prerequisite feat/optional-feature selectors. Both return detached `FDnd5eOptionReferenceReport` values containing collection status, diagnostics and `TArray<FDnd5eOptionResolution>{}`. A resolution retains its model path, selector, match status and candidate IDs.
+`UDnd5eOptionLibrary::CollectOptionReferences` returns located references from description, supplementary entries and images, ability and prerequisite displays, notes, structured target selectors, progression requirements, spell grants, reprints and generated version parents. Failure clears the result. The inventory includes destinations outside the option catalog.
 
-A supplied publication resolves case-insensitively within the exact requested namespace. MissingSource retains candidates without selecting a publication, even when only one candidate exists. Conflicting explicit IDs/selectors are InvalidInput. Reprints retain their own targets rather than rewriting the original record.
+`ReportClassReferences` and `ReportOptionReferences` resolve option links and return detached `FDnd5eOptionReferenceReport` values. Each resolution carries a model path, selector, match status and candidate IDs. The option report keeps lineage and reprints separate for display. A qualified `{@charoption Name|Source}` link has an exact option ID. A missing publication yields `MissingSource` with candidates, even when only one candidate exists.
 
-`QueryProgression` matches the authored `featureType` or feat `category` codes. Results are available definitions from the chosen namespace, **not an eligibility result or granted selections**. Required selectors are resolved separately. Class source, feature source, edition and character eligibility are not inferred from a category filter.
+A plain reprint UID inherits its owner's category. A tagged UID keeps its explicit category. For a background reprint, pass the target selector to `UDnd5eOriginCatalogObject::MatchSelector` in the same namespace. Both supplied background targets match. Six species choices across two secrets omit the publication and remain unqualified.
+
+`QueryProgression` matches authored optional-feature `featureType` or feat `category` codes. It returns matching definitions without evaluating eligibility or granting selections.
 
 ## Editor inspection
 
-See [Class editor browser](class-browser.md). Enable **Load Character Options** and select **Option Dataset Root**, pointing to the containing `data` directory. When that field is empty, the toolbar uses the parent of the class directory. Loading stages class and option catalogs together: failure in either preserves both active catalogs and sends no refresh event.
+See [Class editor browser](class-browser.md). Enable **Load Character Options** and select **Option Dataset Root**, pointing to the containing `data` directory. When that field is empty, the toolbar uses the parent of the class directory. Loading stages class and option catalogs together. A failure in either preserves both active catalogs and sends no refresh event.
 
-**Options & feats** lists every loaded definition and displays prerequisites, prose, ability/training/sense/spell grants, resource costs, lore, citations and reprints. Class progression candidates and explicit resolved references offer Inspect buttons. Typed details contains a read-only detached option snapshot. The shared Images page displays local class/option artwork, including WebP, with titles, credits and background hints. Set Artwork Root to the supplied image pack's `img` directory. Full image metadata remains in Typed details.
+**Options & feats** lists every loaded definition and displays prerequisites, prose, ability/training/sense/spell grants, resource costs, lore, citations and reprints. Use **Character creation only** to show just those definitions in a mixed catalog. Selecting a linked feat or optional feature restores the full list. Class progression candidates and explicit resolved references offer Inspect buttons. Typed details contains a read-only detached option snapshot. The shared Images page displays local class/option artwork, including WebP, with titles, credits and background hints. Set Artwork Root to the supplied image pack's `img` directory. Full image metadata remains in Typed details.
 
 ## Verification
 
@@ -86,8 +111,10 @@ Portable tests cover alternative/conjunction semantics, ability choices and caps
 
 ### Supplied snapshot results
 
-The full 2.39.0 snapshot converts 305 primary feats, 221 optional features and nine generated feat versions (535 records). All 45 supplementary rows attach. The assembled records contain 350 prerequisite alternatives, 179 ability-increase alternatives, 205 spell-grant sets, 66 training/defense grant fields, eight sense grants and 134 reprint selectors. The audit independently traverses 1,514 Content references and reports zero preserved declaration fields and zero unsupported Content diagnostics.
+The supplied 2.39.0 snapshot produces **579 records** from 305 feats, 221 optional features, 44 character creation options and nine generated feat versions. All 50 supplementary rows attach. Five character creation records include local artwork. All five images decode successfully.
 
-Across the complete class snapshot, 236 option references are collected: all 175 explicit-source targets match, 61 omitted-source references retain MissingSource, and zero explicit targets are absent. All 40 class optional-feature/feat progression declarations have supplied matching definitions. These counts describe the selected files, not automatic eligibility, filter execution or complete interpretation of prose mechanics.
+The assembled records contain 352 prerequisite alternatives, 179 ability increase alternatives, 205 spell grant sets, 66 training and defense grant fields, eight sense grants and 136 reprint selectors. The audit counts 1,580 Content references and 2,266 occurrences when structured fields are included. It finds zero preserved declaration fields and zero unsupported Content diagnostics.
+
+The class audit counts 236 option references. All 175 explicit targets match and 61 omit the publication. All 40 class optional-feature and feat progression declarations have matching definitions.
 
 See [automated tests](testing.md) for the current Win64 build, selected test count and reflected model coverage.

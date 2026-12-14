@@ -17,6 +17,8 @@
 #include "Dnd5eTags.h"
 #include "Options/Dnd5eOptionLibrary.h"
 #include "Browser/Options/Dnd5eOptionBrowserDetails.h"
+#include "Browser/Media/Dnd5eBrowserArtwork.h"
+#include "Content/Dnd5eContentLibrary.h"
 namespace
 {
  FDnd5eJsonDocument Doc(const FString& Text,const FString& File=TEXT("options.json")) { FDnd5eJsonDocument D;D.JsonText=Text;D.Context.DatasetNamespace=TEXT("option-test");D.Context.RelativeFilePath=File;return D; }
@@ -75,6 +77,14 @@ bool FDnd5eOptionSnapshotTest::RunTest(const FString& Parameters)
  const TStrongObjectPtr<UDnd5eOptionCatalogObject> C(NewObject<UDnd5eOptionCatalogObject>());const auto R=UDnd5eJsonOptionLibrary::LoadCatalog(C.Get(),Root,TEXT("option-local"),true);Diagnostics(*this,R);
  if (!TestTrue(TEXT("Complete local option snapshot imports"),R.Status==EDnd5eJsonReadStatus::Success)) { return false; }
  TestEqual(TEXT("305 feats plus nine versions"),C->QueryIds(TEXT("option-local"),Dnd5e::Category::Feat).Num(),314);TestEqual(TEXT("Optional features"),C->QueryIds(TEXT("option-local"),Dnd5e::Category::OptionalFeature).Num(),221);TestEqual(TEXT("Authored versions generated"),R.VersionsGenerated,9);TestEqual(TEXT("All lore attaches or contributes to copied lore"),R.UnmatchedSupplements,0);
+ const int32 CreationCount=C->QueryIds(TEXT("option-local"),Dnd5e::Category::CharacterOption).Num();
+ TestEqual(TEXT("Character creation options"),CreationCount,44);
+ TestEqual(TEXT("All supplementary rows attach"),R.SupplementsAttached,50);
+ FString ArtRoot;
+ const bool bArtwork=FParse::Value(FCommandLine::Get(),TEXT("Dnd5eBestiaryArtworkRoot="),ArtRoot);
+ TMap<FString,int32> TypeCounts;
+ TSet<FString> Images;
+ int32 CreationNotes=0,CreationReprints=0,CreationCitations=0,Decoded=0,Collected=0;
  int32 Preserved=0,Opaque=0,References=0,Prerequisites=0,Increases=0,SpellSets=0,Training=0,Senses=0,Reprints=0;
  for (const auto& D:R.Diagnostics) { if (D.Code==TEXT("Dnd5e.Json.PreservedUnsupportedContent")) { ++Opaque;AddError(D.RelativeFilePath+TEXT(" ")+D.JsonPointer+TEXT(" ")+D.Message); } }
  for (const auto& V:R.Records)
@@ -83,6 +93,34 @@ bool FDnd5eOptionSnapshotTest::RunTest(const FString& Parameters)
   if (!Source) { continue; }
   const auto Count=[&](const TCHAR* Field) { const TArray<TSharedPtr<FJsonValue>>* A=nullptr;return Source->TryGetArrayField(Field,A)?A->Num():0; };
   TestEqual(TEXT("Every prerequisite alternative is modeled"),V.Prerequisites.Num(),Count(TEXT("prerequisite")));TestEqual(TEXT("Every ability alternative is modeled"),V.AbilityIncreases.Num(),Count(TEXT("ability")));TestEqual(TEXT("Every spell set is modeled"),V.AdditionalSpells.Num(),Count(TEXT("additionalSpells")));TestEqual(TEXT("Every reprint selector is modeled"),V.ReprintSelectors.Num(),Count(TEXT("reprintedAs")));
+  TArray<FDnd5eContentReferenceOccurrence> AllRefs;TArray<FDnd5eDiagnostic> Problems;
+  if (!UDnd5eOptionLibrary::CollectOptionReferences(V,AllRefs,Problems)) { AddError(TEXT("Unable to traverse ")+V.Header.DisplayName); }
+  Collected+=AllRefs.Num();
+  if (V.Identity.Category==Dnd5e::Category::CharacterOption)
+  {
+   TestEqual(TEXT("Authored types retained"),V.CreationTypes.Num(),Count(TEXT("optionType")));
+   TestTrue(TEXT("Creation prose and category-specific fields"),!V.Description.IsEmpty()&&V.FeatureTypes.IsEmpty()&&V.FeatCategory.IsEmpty());
+   for (const auto& Code:V.CreationTypes) { ++TypeCounts.FindOrAdd(Code); }
+   for (const auto& Group:V.Prerequisites)
+   {
+    TestTrue(TEXT("Note stays outside the species choices"),!Group.Note.IsEmpty()&&Group.AllOf.Num()==1&&Group.AllOf[0].Kind==EDnd5eOptionRequirementKind::Species&&Group.AllOf[0].Choices.Num()==3);
+    if (!Group.Note.IsEmpty()) { ++CreationNotes; }
+   }
+   for (const auto& Target:V.ReprintSelectors)
+   {
+    TestTrue(TEXT("Explicit background reprint"),Target.Category==Dnd5e::Category::Background&&Target.bHasSource);
+    ++CreationReprints;
+   }
+   CreationCitations+=V.OtherSources.Num();
+   TestTrue(TEXT("Image hints agree with the selected supplements"),(V.SupplementaryImagesHint==EDnd5eDataAvailability::Present)==!V.SupplementaryContent.Images.IsEmpty());
+   for (const auto& Block:V.SupplementaryContent.Images)
+   {
+    FDnd5eImageContent Image;
+    if (!TestTrue(TEXT("Typed creation artwork"),UDnd5eContentLibrary::TryGetImage(Block,Image)&&Image.Resource.Kind==EDnd5eMediaReferenceKind::DatasetRelative)) { continue; }
+    Images.Add(Image.Resource.RelativePath);
+    if (bArtwork&&TestTrue(TEXT("Local creation artwork decodes"),Dnd5eBrowserArtwork::LoadLocal(Image.Resource,ArtRoot,160).IsValid())) { ++Decoded; }
+   }
+  }
   Prerequisites+=V.Prerequisites.Num();Increases+=V.AbilityIncreases.Num();SpellSets+=V.AdditionalSpells.Num();Training+=V.Grants.Num();Senses+=V.Senses.Num();Reprints+=V.ReprintSelectors.Num();
   for (const auto& Set:V.AdditionalSpells) { FDnd5eAbilityGroup G;G.Abilities=Set.AbilityChoices;TestTrue(TEXT("Spell ability alternatives use existing ability identities"),G.Abilities.IsEmpty()||Dnd5e::Grants::ValidatePrimaryAbilities({G})); }
   for (const auto& Alt:V.Prerequisites) { for (const auto& Req:Alt.AllOf) { FDnd5eParagraphContent P;P.Inlines=Req.Display;FDnd5eContentBlock B;B.Kind=Dnd5e::Content::Block::Paragraph;B.Payload=FInstancedStruct::Make<FDnd5eParagraphContent>(P);TestTrue(TEXT("Prerequisite presentation uses valid Content"),UDnd5eContentValidationLibrary::ValidateContent(V.Header.RecordId,{B}).bValid); } }
@@ -90,6 +128,12 @@ bool FDnd5eOptionSnapshotTest::RunTest(const FString& Parameters)
   { TestTrue(TEXT("Actual converted Content validates"),UDnd5eContentValidationLibrary::ValidateContent(V.Header.RecordId,*Blocks).bValid);FDnd5eSpell Proxy;Proxy.Header=V.Header;Proxy.Description=*Blocks;TArray<FDnd5eContentReferenceOccurrence> Occ;TArray<FDnd5eDiagnostic> Issues;TestTrue(TEXT("Actual Content is independently traversable"),UDnd5eSpellContentLibrary::CollectSpellReferences(Proxy,Occ,Issues));References+=Occ.Num(); }
  }
   FString Report=TEXT("Metric\tCount\n")+FString::Printf(TEXT("Records\t%d\nVersions\t%d\nAttachedLore\t%d\nPrerequisiteAlternatives\t%d\nAbilityIncreaseAlternatives\t%d\nSpellSets\t%d\nGrantFields\t%d\nSenseGrants\t%d\nReprintSelectors\t%d\nContentReferences\t%d\nPreservedFields\t%d\nUnsupportedContent\t%d\n"),R.Records.Num(),R.VersionsGenerated,R.SupplementsAttached,Prerequisites,Increases,SpellSets,Training,Senses,Reprints,References,Preserved,Opaque);
+ TestTrue(TEXT("All four creation types accounted for"),TypeCounts.Num()==4&&TypeCounts.FindRef(TEXT("SG"))==10&&TypeCounts.FindRef(TEXT("DG"))==8&&TypeCounts.FindRef(TEXT("CS"))==17&&TypeCounts.FindRef(TEXT("RF:B"))==9);
+ TestTrue(TEXT("All creation notes, reprints and citations"),CreationNotes==2&&CreationReprints==2&&CreationCitations==2);
+ TestEqual(TEXT("Distinct creation images"),Images.Num(),5);
+ if (bArtwork) { TestEqual(TEXT("Every creation image decodes"),Decoded,5); }
+ Report+=FString::Printf(TEXT("AllReferenceOccurrences\t%d\nCreationOptions\t%d\nCreationNotes\t%d\nCreationReprints\t%d\nCreationCitations\t%d\nCreationImages\t%d\nCreationImagesDecoded\t%d\n"),
+  Collected,CreationCount,CreationNotes,CreationReprints,CreationCitations,Images.Num(),Decoded);
  const FString AuditDir=FPaths::Combine(FPaths::ProjectSavedDir(),TEXT("Automation/OptionAudit"));IFileManager::Get().MakeDirectory(*AuditDir,true);TestTrue(TEXT("Write local aggregate audit"),FFileHelper::SaveStringToFile(Report,*FPaths::Combine(AuditDir,TEXT("coverage.tsv"))));
  const TStrongObjectPtr<UDnd5eClassCatalogObject> Classes(NewObject<UDnd5eClassCatalogObject>());const auto ClassRead=UDnd5eJsonClassLibrary::LoadCatalog(Classes.Get(),FPaths::Combine(Root,TEXT("class")),TEXT("option-local"),true);TestTrue(TEXT("Class snapshot also imports for cross-domain audit"),ClassRead.Status==EDnd5eJsonReadStatus::Success);
  int32 Required=0,Matched=0,MissingSource=0,Absent=0,Progressions=0;
@@ -102,7 +146,7 @@ bool FDnd5eOptionSnapshotTest::RunTest(const FString& Parameters)
  Report+=FString::Printf(TEXT("ClassOptionReferences\t%d\nClassMatchedReferences\t%d\nClassMissingSource\t%d\nClassAbsentTargets\t%d\nClassOptionProgressions\t%d\n"),Required,Matched,MissingSource,Absent,Progressions);FFileHelper::SaveStringToFile(Report,*FPaths::Combine(AuditDir,TEXT("coverage.tsv")));AddInfo(Report);
  const TStrongObjectPtr<UDnd5eEditorClassDatasetSubsystem> Session(NewObject<UDnd5eEditorClassDatasetSubsystem>());int32 Changes=0;Session->OnCatalogChanged().AddLambda([&](){++Changes;});
  const auto Loaded=Session->LoadSelection(FPaths::Combine(Root,TEXT("class")),TEXT("option-session"),true,Root).Status;
- TestTrue(TEXT("Class and option catalogs publish together"),Loaded==EDnd5eJsonReadStatus::Success&&Session->GetRecordCount()==2536&&Session->GetOptionCatalog()&&Session->GetOptionCatalog()->GetRecordCount()==535&&Changes==1);
+ TestTrue(TEXT("Class and option catalogs publish together"),Loaded==EDnd5eJsonReadStatus::Success&&Session->GetRecordCount()==2536&&Session->GetOptionCatalog()&&Session->GetOptionCatalog()->GetRecordCount()==579&&Changes==1);
  auto* ActiveClass=Session->GetCatalog();auto* ActiveOptions=Session->GetOptionCatalog();CollectGarbage(RF_NoFlags);
  const auto Failed=Session->LoadSelection(FPaths::Combine(Root,TEXT("class")),TEXT("option-session"),true,FPaths::Combine(Root,TEXT("does-not-exist"))).Status;
  TestTrue(TEXT("Option load failure preserves both catalogs and sends no refresh"),Failed==EDnd5eJsonReadStatus::Failure&&Session->GetCatalog()==ActiveClass&&Session->GetOptionCatalog()==ActiveOptions&&Changes==1);

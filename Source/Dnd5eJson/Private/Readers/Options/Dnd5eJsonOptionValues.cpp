@@ -7,7 +7,8 @@ namespace
  using namespace Dnd5eJsonReader;using namespace Dnd5eJsonReader::GrantValues;
  bool Strings(const TSharedPtr<FJsonValue>& V,const FString& At,TArray<FString>& Out,FReadState& S)
  {
-  const TArray<TSharedPtr<FJsonValue>>* A=nullptr;if (!RequireArray(V,At,A,S)||A->Num()>1024) { return false; }
+  const TArray<TSharedPtr<FJsonValue>>* A=nullptr;if (!RequireArray(V,At,A,S)) { return false; }
+  if (A->Num()>1024) { return Fail(S,Codes::ResourceLimitExceeded,At,TEXT("Option string list limit exceeded.")); }
   for (int32 I=0;I<A->Num();++I) { FString T;if (!Text((*A)[I],AppendPointer(At,FString::FromInt(I)),T,S)) { return false; }Out.Add(MoveTemp(T)); }return true;
  }
  bool Choice(const TSharedPtr<FJsonValue>& V,const FString& At,FDnd5eProficiencyChoice& Out,FReadState& S)
@@ -133,13 +134,34 @@ namespace Dnd5eJsonReader
  template<typename Record>
  bool ReadSharedDeclarations(const FJsonObject& O,const FString& At,Record& Out,FReadState& S,bool bOrigin)
  {
+  for (const TCHAR* F:{TEXT("hasFluff"),TEXT("hasFluffImages")})
+  {
+   if (!FindExactField(O,F)) { continue; }
+   bool Flag=false;if (!ReadOptionalBool(O,F,At,Flag,S)) { return false; }
+   auto& Hint=FCString::Strcmp(F,TEXT("hasFluff"))==0?Out.SupplementaryTextHint:Out.SupplementaryImagesHint;
+   Hint=Flag?EDnd5eDataAvailability::Present:EDnd5eDataAvailability::Absent;
+  }
   if (const auto V=FindExactField(O,TEXT("prerequisite")))
   {
    const TArray<TSharedPtr<FJsonValue>>* A=nullptr;const FString P=AppendPointer(At,TEXT("prerequisite"));if (!RequireArray(V,P,A,S)||A->Num()>1024) { return false; }
    for (int32 I=0;I<A->Num();++I)
    {
     TSharedPtr<FJsonObject> Alt;FDnd5eOptionPrerequisite Req;const FString Q=AppendPointer(P,FString::FromInt(I));if (!RequireObject((*A)[I],Q,Alt,S)||!Metadata((*A)[I],Q,Req.Metadata,S)) { return false; }
-    for (const auto& F:Keys(*Alt)) { FDnd5eOptionRequirement R;if (!Requirement(F,FindExactField(*Alt,*F),AppendPointer(Q,F),R,S)) { return false; }Req.AllOf.Add(MoveTemp(R)); }Out.Prerequisites.Add(MoveTemp(Req));
+    for (const auto& F:Keys(*Alt))
+    {
+     const FString Path=AppendPointer(Q,F);
+     if (F.Equals(TEXT("note"),ESearchCase::CaseSensitive))
+     {
+      FString Note;
+      if (!Text(FindExactField(*Alt,*F),Path,Note,S)||!ReadInlines(Note,Path,Req.Note,S)) { return false; }
+      continue;
+     }
+     FDnd5eOptionRequirement R;
+     if (!Requirement(F,FindExactField(*Alt,*F),Path,R,S)) { return false; }
+     Req.AllOf.Add(MoveTemp(R));
+    }
+    if (Req.AllOf.IsEmpty()) { return Fail(S,Codes::InvalidFieldValue,Q,TEXT("Expected a prerequisite condition.")); }
+    Out.Prerequisites.Add(MoveTemp(Req));
    }
   }
   if (const auto V=FindExactField(O,TEXT("ability")))
@@ -201,6 +223,15 @@ namespace Dnd5eJsonReader
   if (!ReadSharedDeclarations(O,At,Out,S,false)) { return false; }
   if (const auto V=FindExactField(O,TEXT("optionalfeatureProgression"))) { if (!ReadGrantProgressions(V,AppendPointer(At,TEXT("optionalfeatureProgression")),Dnd5e::Category::OptionalFeature,Out.GrantProgressions,S)) { return false; } }
   if (const auto V=FindExactField(O,TEXT("featProgression"))) { if (!ReadGrantProgressions(V,AppendPointer(At,TEXT("featProgression")),Dnd5e::Category::Feat,Out.GrantProgressions,S)) { return false; } }
+  const auto Types=FindExactField(O,TEXT("optionType"));
+  const FString TypePath=AppendPointer(At,TEXT("optionType"));
+  if (Out.Identity.Category==Dnd5e::Category::CharacterOption)
+  {
+   if (!Types) { return Fail(S,Codes::MissingRequiredField,TypePath,TEXT("Missing character creation option types.")); }
+   if (!Strings(Types,TypePath,Out.CreationTypes,S)) { return false; }
+   if (Out.CreationTypes.IsEmpty()) { return Fail(S,Codes::InvalidFieldValue,TypePath,TEXT("Supply at least one creation type.")); }
+  }
+  else if (Types) { return Fail(S,Codes::InvalidFieldValue,TypePath,TEXT("Only character creation options declare optionType.")); }
   if (const auto V=FindExactField(O,TEXT("featureType"))) { if (!Strings(V,AppendPointer(At,TEXT("featureType")),Out.FeatureTypes,S)) { return false; } }
   if (FindExactField(O,TEXT("category"))&&!ReadRequiredString(O,TEXT("category"),At,Out.FeatCategory,S)) { return false; }
   Out.bHasRepeatable=FindExactField(O,TEXT("repeatable")).IsValid();

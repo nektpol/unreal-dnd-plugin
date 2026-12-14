@@ -26,13 +26,23 @@ The sidebar lists class publications separately and supports a simple name filte
 | Choices & grants | Equipment bundle alternatives, quantities, money, proficiency choices, spell grants/filters, usage pools and progression choices |
 | Lore | Attached class and subclass prose with shared rich Content styles |
 | Typed details | Read-only reflected class, subclass, inspected feature and selected option snapshots |
-| Options & feats | All loaded option definitions, prerequisites, prose, grants, lore, citations and linked reprints |
+| Options & feats | Character creation options, optional features and feats with prerequisites, notes, prose, grants, lore, citations and reprints |
 | Images | Local class/subclass or selected option artwork, title, credit and background hints |
 | References | Located Content and structured targets for the class, subclass and declared feature records |
 
 Spell details distinguish owner-level unlocks from accessible spell levels, shared pools from per-spell uses, and known/prepared/innate/expanded grants. Ability-based counts and filters stay as declarations. Selecting an option does not apply equipment, prepare spells, spend resources or evaluate formulas.
 
 Feature references to loaded class/subclass features can expand into nested previews. Missing targets remain visible. Imported optional-feature/feat targets now resolve through the [option catalog](character-options.md). Explicit matches have Inspect buttons. Progression groups list matching definitions with their publications; this does not evaluate character eligibility. Missing-source references retain their status without silently choosing a publication. Source citations and reprint declarations retain their publications. The Images page loads local PNG/JPEG/WebP artwork through the same shared decoder as Bestiary. It keeps texture ownership through garbage collection, honors light/dark background hints, and displays titles, credits and alternate-text tooltips. Selecting another class/subclass or option resets the gallery. Artwork loading is bounded to eight displayed images and 256 inspected image/gallery entries; full references remain in Typed details. External image URLs stay as explicit references and are not fetched.
+
+## Inspect character creation options
+
+1. After **Load classes**, open **Options & feats**. The complete 2.39.0 dataset shows 579 definitions.
+2. Select **Character creation only (44)**. The browser selects the first creation record. In a creation-only dataset the list already contains just those records.
+3. Choose a publication and type in the dropdown. For a Character Secret with a prerequisite, the note appears below the conditions. For a Background Replacement Feature, any background reprint shows its destination and publication.
+4. For a record with an image, choose **View artwork**. Return to **Options & feats** or open **Typed details** to inspect the structured data.
+5. Clear the checkbox to see feats and optional features again. Opening a linked feat also restores the complete list.
+
+The creation definitions come from the [option dataset](character-options.md). They are available independently of which class is selected. The References page continues to show the class and its features.
 
 ## Preview bounds and ownership
 
