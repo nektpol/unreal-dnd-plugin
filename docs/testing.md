@@ -2,9 +2,9 @@
 
 Runtime APIs and editor integration are tested by Dnd5eEditor under the Dnd5e automation prefix. The suite uses Unreal's C++ automation framework, editor context, product filter, and WITH_DEV_AUTOMATION_TESTS guard. Tests are not part of the packaged runtime module. Runtime models/helpers are exercised across the module boundary; editor settings/session behavior has separate cases.
 
-On 14 December 2026 the Win64 Development Editor build succeeded with Unreal Engine 5.8. **All 1,227 selected tests passed**, including the four reward tests, nine option tests and six Origins tests. The run supplied roots for rewards, Origins, options, classes, shared rules, Bestiary, SRD Bestiary and local artwork. The host log is `Saved/Logs/RewardsVerified.log`. Test selection depends on the dataset arguments.
+On 16 December 2026 the Win64 Development Editor build succeeded with Unreal Engine 5.8. **All 1,239 selected tests passed**, including the four Psionics tests and four Rewards tests. The run supplied roots for Psionics, rewards, Origins, options, classes, shared rules, Bestiary, SRD Bestiary and local artwork. The host log is `Saved/Logs/PsionicsVerified.log`. Test selection depends on the dataset arguments.
 
-The fixed model manifest covers 165 structs and 922 fields. The native tag manifest contains 196 identities. Creature models and loader/browser behaviors also have dedicated Bestiary tests. Schema/default/copy/serialization, Blueprint access and reflected invocation, extraction reset/copy behavior, and domain behavior are checked separately. Do not interpret a storage contract as proof of full D&D rule semantics. Older batch counts later in this document describe historical verification runs.
+The fixed model manifest covers 169 structs and 943 fields. The native tag manifest contains 197 identities. Creature models and loader/browser behaviors also have dedicated Bestiary tests. Schema/default/copy/serialization, Blueprint access and reflected invocation, extraction reset/copy behavior, and domain behavior are checked separately. Do not interpret a storage contract as proof of full D&D rule semantics. Older batch counts later in this document describe historical verification runs.
 
 ## Coverage
 
@@ -83,7 +83,7 @@ The fixed model and tag manifests are compiled test expectations, reviewed again
 
 Storage probes deliberately populate every reflected field, including FName diagnostic codes using controlled test identifiers and inactive optional fields, to detect dropped data. They are serialization probes, not validated D&D definitions. The separately authored synthetic spell exercises contextual composition. Neither probe pretends that an extraction helper validates a rule: correctly typed default payloads remain extractable under the documented contract.
 
-The extraction tests load development-only child tags from temporary INI sources under the host Saved/Automation directory, then delete the generated files. Editor modules cannot declare native gameplay tags, so these fixtures are not native declarations or persistent project-config edits. Their in-memory dictionary nodes may remain until the editor worker exits/restarts. They prove that hierarchical descendants cannot bypass exact discriminator matching. The 196 documented exported native identities belong to the runtime module.
+The extraction tests load development-only child tags from temporary INI sources under the host Saved/Automation directory, then delete the generated files. Editor modules cannot declare native gameplay tags, so these fixtures are not native declarations or persistent project-config edits. Their in-memory dictionary nodes may remain until the editor worker exits/restarts. They prove that hierarchical descendants cannot bypass exact discriminator matching. The 197 documented exported native identities belong to the runtime module.
 
 ## Running the suite
 
@@ -136,7 +136,7 @@ All test sources live under Source/Dnd5eEditor/Private/Tests and are guarded by 
 | Dnd5eScaledRollTests.cpp | Scaling parser matrix, extractor/display/failure behavior, and opt-in raw-source versus typed-output audit |
 | Dnd5eModelTests.cpp | Parameterized model/default/Blueprint-reflection cases, copies/serialization, and 17 enum contracts |
 | Dnd5eExtractionTests.cpp | Parameterized extraction failure matrix, inner dice values, transient child-tag fixture loading, and reflected Blueprint function signatures |
-| Dnd5eNativeTagContracts.inl | Frozen expected symbol/string pairs for all 196 exported native identities |
+| Dnd5eNativeTagContracts.inl | Frozen expected symbol/string pairs for all 197 exported native identities |
 | Dnd5eTagTests.cpp | Native registration, uniqueness, hierarchy/role checks, and configured legacy text-import redirects |
 | Dnd5eJsonContractTests.cpp | Cross-module JSON request/result storage tests, diagnostic codes/locations, and value replacement |
 | Dnd5eJsonSpellReaderTests.cpp | Synthetic reader scenarios, rejected-field matrix, recursive Content/inline conversion, new scaling values, percentile/sentinel bounds, input/conversion budgets, and optional explicit-file/directory audits |
@@ -519,3 +519,18 @@ Select `Dnd5e.Rewards`. To exercise the 2.39.0 local coverage check, supply `-Dn
 | `LocalSnapshot` | File loading, catalog round trips, type counts, validation, exact reprint targets, reference traversal, rejected secondary loads and primary-only replacement |
 
 The verified [Rewards](rewards.md) run recorded 278 records, nine types, eight records with rarity, 89 grant sets, 113 spell selections (22 with explicit sources and 18 with cast levels), 30 facility links, 14 reward reprints, 11 feat reprints, three embedded object stat blocks and 466 reference occurrences. No declarations or unsupported Content needed preservation. This count includes references with omitted sources. The aggregate report is `Saved/Automation/RewardAudit/coverage.tsv` in the host project. Slate tests inspect the widget tree under NullRHI and do not compare rendered screenshots.
+
+## Psionics
+
+Select `Dnd5e.Psionics`. The optional snapshot test uses `-Dnd5ePsionicsRoot="<absolute data directory>"` and reads `psionics.json`. Without that argument, it reports the missing local root and skips the snapshot checks. The other cases use synthetic data.
+
+| Test under `Dnd5e.Psionics` | Checks |
+| --- | --- |
+| `Reader.ModesAndReferences` | Typed discipline and talent records, fixed and ranged costs, a parent with alternatives, concentration, reference paths, publication isolation and conflicting IDs |
+| `Reader.AtomicRejection` | Invalid kinds, misplaced fields, empty focus, costs, durations, nested alternatives, duplicate IDs, future fields, unsupported inheritance and preservation of the active catalog |
+| `Editor.SelectionAndReload` | Slate text for modes and alternatives, located references, read-only inspector lifetime, switching kinds and clearing stale selections |
+| `LocalSnapshot` | Loading the supplied file, type and order counts, readable Content, embedded table, psi-based roll annotations, publication-aware lookup, reference totals and failed reloads |
+
+The [Psionics browser](psionics.md) tests exercise the Slate widget tree under NullRHI. The aggregate snapshot report goes to `Saved/Automation/PsionicAudit/coverage.tsv` in the host project.
+
+The 2.39.0 audit loaded 40 disciplines across five orders and 12 talents, with 40 focus descriptions, 172 modes, seven submodes, 77 concentration durations, 32 psi-scaled rolls and one table. It found 141 fixed costs, 37 ranged costs and one parent with costs on its alternatives. Every primary field and Content element mapped successfully. The 170 reference occurrences cover 71 statuses, 68 conditions, 24 skills and seven creatures. All omit their publication, so they remain typed selectors without inferred record IDs.

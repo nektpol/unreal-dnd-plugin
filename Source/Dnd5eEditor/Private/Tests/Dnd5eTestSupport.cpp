@@ -6,6 +6,7 @@
 #include "Readers/Options/Dnd5eJsonOptionReader.h"
 #include "Readers/Origins/Dnd5eJsonOriginReader.h"
 #include "Readers/Rewards/Dnd5eJsonRewardReader.h"
+#include "Readers/Psionics/Dnd5eJsonPsionicReader.h"
 #include "Options/Dnd5eOptionLibrary.h"
 #include "Readers/Rules/Dnd5eJsonRuleDefinitionReader.h"
 #include "Readers/Items/Dnd5eJsonItemDefinitionReader.h"

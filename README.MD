@@ -10,6 +10,8 @@ The [item foundation](docs/item-model.md) now provides a Blueprint-visible item 
 
 [Character creation options, optional features and feats](docs/character-options.md) share a source-qualified catalog. In **Tools → Dnd5e Class Browser**, load classes and open **Options & feats**. Select **Character creation only** to inspect character secrets, supernatural gifts, background replacement features and dark gifts, including notes, reprints and artwork.
 
+[Psionics](docs/psionics.md) includes disciplines and talents. Open **Tools → Dnd5e Psionics Browser** to inspect psychic focus, mode and submode costs, concentration times, tables and references.
+
 [Rewards](docs/rewards.md) have a dedicated catalog and editor browser. Open **Tools → Dnd5e Reward Browser** to inspect descriptions, embedded object statistics, spell grants, facility links and reprints, including linked feats.
 
 [Species, subraces and backgrounds](docs/origins.md) share the Origins catalog. The editor browser shows inherited traits, versions, features, grants, equipment, local artwork, lore, references and typed records. Open **Tools → Dnd5e Species and Backgrounds** to select a local data directory and load origins.

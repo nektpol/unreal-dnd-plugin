@@ -46,6 +46,7 @@
 { &Dnd5e::Category::OptionalFeature, TEXT("Dnd5e.Category.OptionalFeature") },
 { &Dnd5e::Category::CharacterOption, TEXT("Dnd5e.Category.CharacterOption") },
 { &Dnd5e::Category::Reward, TEXT("Dnd5e.Category.Reward") },
+{ &Dnd5e::Category::Psionic, TEXT("Dnd5e.Category.Psionic") },
 { &Dnd5e::Category::Facility, TEXT("Dnd5e.Category.Facility") },
 { &Dnd5e::Category::Item, TEXT("Dnd5e.Category.Item") },
 { &Dnd5e::Category::ItemGroup, TEXT("Dnd5e.Category.ItemGroup") },

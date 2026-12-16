@@ -1,18 +1,11 @@
 // Developed by Neko Creative Technologies
 #include "Rewards/Dnd5eRewardLibrary.h"
 #include "Grants/Dnd5eDeclarationReferences.h"
-#include "Records/Dnd5eIdentityInternal.h"
+#include "Records/Dnd5ePublicationLookup.h"
 
 bool Dnd5e::Rewards::TryMakeId(const FString& Namespace,const FDnd5eRecordSelector& Selector,FDnd5eRecordId& Out)
 {
- using namespace Dnd5e::IdentityInternal;
- Out={};
- FString Scope,Name,Source;
- if (Selector.Category!=Dnd5e::Category::Reward||Selector.Qualifier.IsValid()||!Selector.bHasSource||
-     !NormalizeIdPart(Namespace,false,Scope)||!NormalizeIdPart(Selector.Name,true,Name)||!NormalizeIdPart(Selector.SourceId,true,Source)) { return false; }
- Out.DatasetNamespace=Scope;Out.Category=Selector.Category;
- Out.SourceKey=TEXT("dnd5e:reward:v1:")+EscapeIdPart(Name)+TEXT("|")+EscapeIdPart(Source);
- return true;
+ return Dnd5e::PublicationLookup::MakeId(Namespace,Selector,Out,Dnd5e::Category::Reward,TEXT("dnd5e:reward:v1:"));
 }
 
 bool UDnd5eRewardLibrary::CollectRewardReferences(const FDnd5eReward& Owner,TArray<FDnd5eContentReferenceOccurrence>& Occurrences,TArray<FDnd5eDiagnostic>& Diagnostics)

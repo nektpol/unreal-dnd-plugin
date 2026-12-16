@@ -2,22 +2,11 @@
 #include "Catalog/Rewards/Dnd5eRewardCatalog.h"
 #include "Content/Dnd5eContentValidationLibrary.h"
 #include "Dnd5eTags.h"
-
-namespace Dnd5e::Rewards
-{
- bool Same(const FString& A,const FString& B)
- { return A.TrimStartAndEnd().Equals(B.TrimStartAndEnd(),ESearchCase::IgnoreCase); }
-
- bool ValidLink(const FDnd5eRecordSelector& S)
- {
-  return !S.Qualifier.IsValid()&&!S.Name.TrimStartAndEnd().IsEmpty()&&
-   (S.bHasSource?!S.SourceId.TrimStartAndEnd().IsEmpty():S.SourceId.IsEmpty());
- }
-}
+#include "Records/Dnd5ePublicationLookup.h"
 
 bool FDnd5eRewardCatalog::ReplaceRecords(const TArray<FDnd5eReward>& Values,TArray<FDnd5eDiagnostic>& Issues)
 {
- using namespace Dnd5e::Rewards;
+ using namespace Dnd5e::PublicationLookup;
  Issues.Reset();
  TMap<FDnd5eRecordId,int32> Map;
  const FDnd5eRecordProvenance* Origin=nullptr;
@@ -34,7 +23,7 @@ bool FDnd5eRewardCatalog::ReplaceRecords(const TArray<FDnd5eReward>& Values,TArr
   const auto& R=Values[I];const auto& Id=R.Header.RecordId;
   Origin=R.Header.Provenance.IsEmpty()?nullptr:&R.Header.Provenance[0];
   FDnd5eRecordId Expected;
-  if (!TryMakeId(Id.DatasetNamespace,R.Identity,Expected)||Expected!=Id||Map.Contains(Id)||!Origin||
+  if (!Dnd5e::Rewards::TryMakeId(Id.DatasetNamespace,R.Identity,Expected)||Expected!=Id||Map.Contains(Id)||!Origin||
       !Same(Origin->SourceId,R.Identity.SourceId)||R.Header.DisplayName.TrimStartAndEnd().IsEmpty()||R.RewardType.TrimStartAndEnd().IsEmpty())
   { return Fail(TEXT("Invalid or duplicate reward identity or type.")); }
   if (!UDnd5eContentValidationLibrary::ValidateContent(Id,R.Description).bValid||
@@ -69,46 +58,17 @@ TArray<FDnd5eRecordId> FDnd5eRewardCatalog::QueryIds(const FString& Namespace,co
  for (const auto& R:Records)
  {
   if ((Namespace.IsEmpty()||R.Header.RecordId.DatasetNamespace==Namespace)&&
-      (RewardType.IsEmpty()||Dnd5e::Rewards::Same(RewardType,R.RewardType))) { Out.Add(R.Header.RecordId); }
+      (RewardType.IsEmpty()||Dnd5e::PublicationLookup::Same(RewardType,R.RewardType))) { Out.Add(R.Header.RecordId); }
  }
  return Out;
 }
 
 EDnd5eOptionMatchStatus FDnd5eRewardCatalog::MatchSelector(const FString& Namespace,const FDnd5eRecordSelector& S,TArray<FDnd5eRecordId>& Candidates) const
 {
- using Status=EDnd5eOptionMatchStatus;
- Candidates.Reset();
- if (S.Category!=Dnd5e::Category::Reward) { return Status::UnsupportedCategory; }
- if (Namespace.TrimStartAndEnd().IsEmpty()||!Dnd5e::Rewards::ValidLink(S)) { return Status::InvalidInput; }
- if (S.bHasSource)
- {
-  FDnd5eRecordId Id;
-  if (!Dnd5e::Rewards::TryMakeId(Namespace,S,Id)) { return Status::InvalidInput; }
-  if (!Indices.Contains(Id)) { return Status::NoMatch; }
-  Candidates.Add(Id);return Status::Matched;
- }
- for (const auto& R:Records)
- {
-  if (R.Header.RecordId.DatasetNamespace==Namespace&&Dnd5e::Rewards::Same(S.Name,R.Identity.Name)) { Candidates.Add(R.Header.RecordId); }
- }
- return Status::MissingSource;
+ return Dnd5e::PublicationLookup::Match(Namespace,S,Candidates,Dnd5e::Category::Reward,Dnd5e::Rewards::TryMakeId,Records,Indices);
 }
 
 EDnd5eOptionMatchStatus FDnd5eRewardCatalog::ResolveReference(const FString& Namespace,const FDnd5eReferenceContent& Ref,FDnd5eReward& Out,TArray<FDnd5eRecordId>& Candidates) const
 {
- using Status=EDnd5eOptionMatchStatus;
- Out={};Candidates.Reset();
- if (Ref.bHasTargetRecordId)
- {
-  const auto& Id=Ref.TargetRecordId;FDnd5eRecordId Expected;
-  if (Id.Category!=Dnd5e::Category::Reward) { return Status::UnsupportedCategory; }
-  if (Id.DatasetNamespace!=Namespace||Id.SourceKey.IsEmpty()||
-      (Ref.bHasTargetSelector&&(!Dnd5e::Rewards::TryMakeId(Namespace,Ref.TargetSelector,Expected)||Expected!=Id))) { return Status::InvalidInput; }
-  if (!TryGetRecord(Id,Out)) { return Status::NoMatch; }
-  Candidates.Add(Id);return Status::Matched;
- }
- if (!Ref.bHasTargetSelector) { return Status::InvalidInput; }
- const auto Result=MatchSelector(Namespace,Ref.TargetSelector,Candidates);
- if (Result==Status::Matched) { TryGetRecord(Candidates[0],Out); }
- return Result;
+ return Dnd5e::PublicationLookup::Resolve(Namespace,Ref,Out,Candidates,Dnd5e::Category::Reward,Dnd5e::Rewards::TryMakeId,*this);
 }

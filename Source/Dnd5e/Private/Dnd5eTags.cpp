@@ -86,6 +86,7 @@ namespace Dnd5e
 		UE_DEFINE_GAMEPLAY_TAG_COMMENT(OptionalFeature, "Dnd5e.Category.OptionalFeature", "Optional feature record category");
 		UE_DEFINE_GAMEPLAY_TAG_COMMENT(CharacterOption, "Dnd5e.Category.CharacterOption", "Character creation option record category");
 		UE_DEFINE_GAMEPLAY_TAG_COMMENT(Reward, "Dnd5e.Category.Reward", "Reward record category");
+		UE_DEFINE_GAMEPLAY_TAG_COMMENT(Psionic, "Dnd5e.Category.Psionic", "Psionic record category");
 		UE_DEFINE_GAMEPLAY_TAG(Facility, "Dnd5e.Category.Facility");
 		UE_DEFINE_GAMEPLAY_TAG_COMMENT(Item, "Dnd5e.Category.Item", "Item selector domain");
 		UE_DEFINE_GAMEPLAY_TAG_COMMENT(ItemGroup, "Dnd5e.Category.ItemGroup", "Named item group record");

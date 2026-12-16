@@ -1256,6 +1256,35 @@ const TArray<FModelContract>& ModelContracts()
 			{ TEXT("SupplementsAttached"), TEXT("int32"), TEXT("0"), true },
 			{ TEXT("UnmatchedSupplements"), TEXT("int32"), TEXT("0"), true },
 		}, TEXT("/Script/Dnd5eJson") },
+		{ TEXT("FDnd5ePsionicEffect"), &FDnd5ePsionicEffect::StaticStruct, {
+			{ TEXT("Name"), TEXT("FString"), TEXT("") },
+			{ TEXT("bHasCost"), TEXT("bool"), TEXT("false") },
+			{ TEXT("MinCost"), TEXT("int32"), TEXT("0") },
+			{ TEXT("MaxCost"), TEXT("int32"), TEXT("0") },
+			{ TEXT("bRequiresConcentration"), TEXT("bool"), TEXT("false") },
+			{ TEXT("ConcentrationDuration"), TEXT("FDnd5eTimeSpan"), TEXT("") },
+			{ TEXT("Description"), TEXT("TArray<FDnd5eContentBlock>"), TEXT("") },
+		} },
+		{ TEXT("FDnd5ePsionicMode"), &FDnd5ePsionicMode::StaticStruct, {
+			{ TEXT("Effect"), TEXT("FDnd5ePsionicEffect"), TEXT("") },
+			{ TEXT("Submodes"), TEXT("TArray<FDnd5ePsionicEffect>"), TEXT("") },
+		} },
+		{ TEXT("FDnd5ePsionic"), &FDnd5ePsionic::StaticStruct, {
+			{ TEXT("Header"), TEXT("FDnd5eRecordHeader"), TEXT("") },
+			{ TEXT("Identity"), TEXT("FDnd5eRecordSelector"), TEXT("") },
+			{ TEXT("Kind"), TEXT("EDnd5ePsionicKind"), TEXT("EDnd5ePsionicKind::Unspecified") },
+			{ TEXT("Order"), TEXT("FString"), TEXT("") },
+			{ TEXT("Description"), TEXT("TArray<FDnd5eContentBlock>"), TEXT("") },
+			{ TEXT("Focus"), TEXT("TArray<FDnd5eContentBlock>"), TEXT("") },
+			{ TEXT("Modes"), TEXT("TArray<FDnd5ePsionicMode>"), TEXT("") },
+			{ TEXT("PreservedFields"), TEXT("TArray<FDnd5eOptionExtension>"), TEXT("") },
+			{ TEXT("SourceRecordJson"), TEXT("FString"), TEXT("") },
+		} },
+		{ TEXT("FDnd5eJsonPsionicReadResult"), &FDnd5eJsonPsionicReadResult::StaticStruct, {
+			{ TEXT("Status"), TEXT("EDnd5eJsonReadStatus"), TEXT("EDnd5eJsonReadStatus::NotAttempted"), true },
+			{ TEXT("Records"), TEXT("TArray<FDnd5ePsionic>"), TEXT(""), true },
+			{ TEXT("Diagnostics"), TEXT("TArray<FDnd5eDiagnostic>"), TEXT(""), true },
+		}, TEXT("/Script/Dnd5eJson") },
 	};
 	return Cases;
 }

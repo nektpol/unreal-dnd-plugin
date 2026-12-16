@@ -21,7 +21,9 @@ public:
  void LoadOriginDataset();
  void OpenOriginDatasetSettings();
  void LoadRewardDataset();
+ void LoadPsionicDataset();
  void OpenRewardDatasetSettings();
+ void OpenPsionicDatasetSettings();
 
 private:
 	void RegisterMenus();
@@ -45,8 +47,11 @@ private:
  TSharedRef<SDockTab> SpawnOriginBrowser(const FSpawnTabArgs& Args);
  TWeakPtr<SDockTab> OriginBrowserTab;
 void OpenRewardBrowser();
+void OpenPsionicBrowser();
  TSharedRef<SDockTab> SpawnRewardBrowser(const FSpawnTabArgs& Args);
+ TSharedRef<SDockTab> SpawnPsionicBrowser(const FSpawnTabArgs& Args);
  TWeakPtr<SDockTab> RewardBrowserTab;
+ TWeakPtr<SDockTab> PsionicBrowserTab;
 	bool bEditorUiRegistered = false;
 	void OpenBestiaryBrowser();
 	TSharedRef<SDockTab> SpawnBestiaryBrowser(const FSpawnTabArgs& Args);
