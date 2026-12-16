@@ -8,7 +8,8 @@ Rewards describe benefits, drawbacks and other gifts in the supplied reference d
 2. Set **Dataset Root** to the directory containing `rewards.json`. Set a stable **Dataset Namespace** such as `local-rewards`.
 3. **Include Supplementary** also reads `fluff-rewards.json`. Turn it off for a primary-only directory. **Artwork Root** selects a local image directory for supplied images.
 4. Enable **Load Character Options** to expand reprints published as feats. An empty **Option Dataset Root** uses the reward directory. The [option loader](character-options.md) uses the same namespace and supplementary setting.
-5. Choose **Load rewards**. Loading is explicit. Settings persist per project and user. A failed reload keeps the last successful selection of catalogs available.
+5. Enable **Load Facilities** to expand related [Bastions](bastions.md) in the overview. An empty **Facility Dataset Root** uses the reward directory. The facility loader shares the reward namespace and supplementary setting.
+6. Choose **Load rewards**. Loading is explicit. Settings persist per project and user. A failed reload keeps the last successful selection of catalogs available.
 
 **Overview** shows the reward type, supplied rarity, description, inline object statistics, facility links, reprints and additional citations. Select a matched reward reprint to open that publication. Expand a matched feat to inspect its definition. A missing definition leaves its target visible.
 
@@ -49,10 +50,10 @@ Use `UDnd5eContentLibrary::TryGetInlineObject` to extract an embedded object fro
 
 `MatchSelector` and `ResolveReference` return `EDnd5eOptionMatchStatus`. Only `Matched` authorizes retrieval. `MissingSource` can return candidate IDs, even a single candidate. A contradictory ID and selector produce `InvalidInput`. Another category gives `UnsupportedCategory` and an absent qualified target gives `NoMatch`.
 
-`UDnd5eRewardLibrary::CollectRewardReferences` collects located occurrences from primary and supplementary Content, named spells, reprints and facilities. A failure clears partial output. A reference occurrence describes the source declaration whether or not a target catalog is loaded. Route feat targets to the option catalog. Facility names and publications are available as selectors pending a facility catalog. Omitted spell publications stay omitted.
+`UDnd5eRewardLibrary::CollectRewardReferences` collects located occurrences from primary and supplementary Content, named spells, reprints and facilities. A failure clears partial output. A reference occurrence describes the source declaration whether or not a target catalog is loaded. Route feat targets to the option catalog. Source-qualified `seeAlsoFacility` references carry exact IDs. Use `UDnd5eFacilityCatalogObject::ResolveReference` in the same namespace to look up the facility. Omitted spell publications stay omitted.
 
 ## Verified local data
 
-The inspected 2.39.0 data contains 278 rewards across nine types. Its 89 spell-grant sets contain 113 named spell selections, including 18 explicit cast levels. Of the 25 reprints, 14 target rewards and 11 target feats. The data also includes three embedded objects and 30 links to 12 facilities. The supplementary array is empty, so this snapshot supplies no separate lore or images.
+The inspected 2.39.0 data contains 278 rewards across nine types. Its 89 spell-grant sets contain 113 named spell selections, including 18 explicit cast levels. Of the 25 reprints, 14 target rewards and 11 target feats. The data also includes three embedded objects and 30 links from 29 rewards to 12 facilities. All 30 pairs have matching links in the facility descriptions. The supplementary array is empty, so this snapshot supplies no separate lore or images.
 
 [Automated tests](testing.md#rewards) describe the reproducible local check. The plugin ships without the source dataset.

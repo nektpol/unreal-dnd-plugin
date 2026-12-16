@@ -1,5 +1,6 @@
 // Developed by Neko Creative Technologies
 #include "Browser/Rewards/SDnd5eRewardBrowser.h"
+#include "Browser/Bastions/Dnd5eFacilityBrowserDetails.h"
 #include "Browser/Classes/Dnd5eClassBrowserDetails.h"
 #include "Browser/Options/Dnd5eOptionBrowserDetails.h"
 #include "Browser/Media/Dnd5eBrowserArtwork.h"
@@ -152,8 +153,22 @@ void SDnd5eRewardBrowser::Rebuild()
  if (!R.Facilities.IsEmpty())
  {
   Heading(Overview,TEXT("Related facilities"));
-  for (const auto& Facility:R.Facilities)
-  { Text(Overview,FText::FromString(Facility.Name+TEXT("  •  ")+(Facility.bHasSource?Facility.SourceId:TEXT("Source omitted")))); }
+  auto* Facilities=Session->GetFacilityCatalog();
+  for (const auto& Target:R.Facilities)
+  {
+   const FString Label=Target.Name+TEXT("  •  ")+(Target.bHasSource?Target.SourceId:TEXT("Source omitted"));
+   TArray<FDnd5eRecordId> Matches;
+   FDnd5eFacility Facility;
+   if (Facilities&&Facilities->MatchSelector(R.Header.RecordId.DatasetNamespace,Target,Matches)==EDnd5eOptionMatchStatus::Matched&&
+       Facilities->TryGetRecord(Matches[0],Facility))
+   {
+    auto Body=SNew(SVerticalBox);
+    Dnd5eFacilityBrowserDetails::Overview(*Body,Facility);
+    Overview.AddSlot().AutoHeight().Padding(0,0,0,6)[SNew(SExpandableArea).InitiallyCollapsed(true)
+     .HeaderContent()[SNew(STextBlock).Text(FText::FromString(Label))].BodyContent()[Body]];
+   }
+   else { Text(Overview,FText::FromString(Label+(Facilities?TEXT(" (no exact match)"):TEXT(" (facility definitions not loaded)")))); }
+  }
  }
  if (!R.ReprintSelectors.IsEmpty())
  {
@@ -222,6 +237,11 @@ void SDnd5eRewardBrowser::AddRelations(SVerticalBox& Box)
      .Text(FText::FromString(Target.Name+TEXT("  •  ")+Context+TEXT("  •  ")+Occurrence.ContentPath))
      .OnClicked_Lambda([this,Id](){SelectById(Id);return FReply::Handled();})];
     continue;
+   }
+   if (Target.Category==Dnd5e::Category::Facility&&Session->GetFacilityCatalog())
+   {
+    const auto Status=Session->GetFacilityCatalog()->MatchSelector(R.Header.RecordId.DatasetNamespace,Target,Matches);
+    Context+=Status==EDnd5eOptionMatchStatus::Matched?TEXT(" (matched)"):TEXT(" (no exact match)");
    }
    if (Target.bHasSource&&Dnd5e::Options::IsCategory(Target.Category)&&Session->GetOptionCatalog())
    {

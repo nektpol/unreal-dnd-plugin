@@ -26,12 +26,36 @@ namespace
   {
    TArray<FString> Groups;for (const auto& G:R.AbilityAlternatives) { TArray<FString> All;for (const auto& A:G.Minimums) { All.Add(Dnd5eClassBrowserDetails::Ability(A.Ability)+FString::Printf(TEXT(" %d+"),A.Minimum)); }Groups.Add(TEXT("(")+FString::Join(All,TEXT(" and "))+TEXT(")")); }return FString::Join(Groups,TEXT(" OR "));
   }
+  if (R.Kind==K::Membership) { return TEXT("Membership in ")+FString::Join(R.Values,TEXT(" or ")); }
+  if (R.Kind==K::SpellcastingFocus)
+  {
+   if (R.bFlag) { return TEXT("Ability to use a spellcasting focus"); }
+   const TMap<FString,FString> Names={{TEXT("arcane"),TEXT("an arcane focus")},{TEXT("holy"),TEXT("a holy symbol")},
+    {TEXT("druid"),TEXT("a druidic focus")},{TEXT("artisansTool"),TEXT("artisan's tools")},{TEXT("tool"),TEXT("a tool")}};
+   TArray<FString> Labels;
+   for (const auto& V:R.Values) { const auto* Name=Names.Find(V);Labels.Add(Name?*Name:V); }
+   return TEXT("Ability to use ")+FString::Join(Labels,TEXT(" or "))+TEXT(" as a spellcasting focus");
+  }
   if (R.Kind==K::Spellcasting) { return R.bFlag?TEXT("Ability to cast at least one spell"):TEXT("Spellcasting predicate: false"); }
   if (R.Kind==K::Spellcasting2020) { return R.bFlag?TEXT("Spellcasting or Pact Magic feature"):TEXT("Spellcasting/Pact Magic predicate: false"); }
   if (R.Kind==K::SpellcastingFeature) { return R.bFlag?TEXT("Spellcasting feature"):TEXT("Spellcasting feature predicate: false"); }
   if (!R.Display.IsEmpty()) { return Dnd5eBrowserText::FormatInlines(R.Display); }
   if (!R.ProficiencyAlternatives.IsEmpty())
-  { TArray<FString> Alts;for (const auto& Alt:R.ProficiencyAlternatives) { TArray<FString> All;for (const auto& Pred:Alt.AllOf) { All.Add(Pred.Domain+TEXT(": ")+Pred.Value); }Alts.Add(TEXT("(")+FString::Join(All,TEXT(" and "))+TEXT(")")); }return TEXT("Proficiency: ")+FString::Join(Alts,TEXT(" OR ")); }
+  {
+   TArray<FString> Alts;
+   for (const auto& Alt:R.ProficiencyAlternatives)
+   {
+    TArray<FString> All;
+    for (const auto& Pred:Alt.AllOf)
+    {
+     if (Pred.Domain==TEXT("skill")) { All.Add(Pred.bAny?FString(TEXT("a skill")):Pred.Value); }
+     else { All.Add(Pred.Domain+TEXT(": ")+Pred.Value); }
+    }
+    Alts.Add(TEXT("(")+FString::Join(All,TEXT(" and "))+TEXT(")"));
+   }
+   const FString Label=R.Kind==K::Expertise?TEXT("Expertise in "):TEXT("Proficiency: ");
+   return Label+FString::Join(Alts,TEXT(" OR "));
+  }
   FString Prefix;
   switch (R.Kind)
   {

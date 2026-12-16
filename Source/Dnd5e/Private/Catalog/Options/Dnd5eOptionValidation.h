@@ -23,24 +23,49 @@ namespace Dnd5e::OptionValidation
   FDnd5eParagraphContent P;P.Inlines=Values;FDnd5eContentBlock B;B.Kind=Dnd5e::Content::Block::Paragraph;B.Payload=FInstancedStruct::Make<FDnd5eParagraphContent>(P);
   return UDnd5eContentValidationLibrary::ValidateContent(Id,{B}).bValid;
  }
- template<typename Record,typename OnError>
- bool ValidateDeclarations(const Record& R, OnError Fail, bool bAllowPenalty=false)
+ template<typename OnError>
+ bool ValidatePrerequisites(const FDnd5eRecordId& Id,const TArray<FDnd5eOptionPrerequisite>& Alternatives,OnError Fail)
  {
-  const auto& Id=R.Header.RecordId;
-  if (R.Prerequisites.Num()>1024||R.AbilityIncreases.Num()>1024||R.Grants.Num()>1024) { return Fail(TEXT("Option declaration limit exceeded.")); }
-  for (const auto& A:R.Prerequisites)
+  using K=EDnd5eOptionRequirementKind;
+  if (Alternatives.Num()>1024) { return Fail(TEXT("Prerequisite limit exceeded.")); }
+  for (const auto& A:Alternatives)
   {
    if (A.AllOf.IsEmpty()||A.AllOf.Num()>64) { return Fail(TEXT("Invalid prerequisite conjunction.")); }
    if (!Inlines(Id,A.Note)) { return Fail(TEXT("Invalid prerequisite note.")); }
    for (const auto& Q:A.AllOf)
    {
-    if (Q.Kind>EDnd5eOptionRequirementKind::OtherSummary||!Inlines(Id,Q.Display)) { return Fail(TEXT("Invalid prerequisite.")); }
+    if (Q.Kind>K::Expertise||!Inlines(Id,Q.Display)) { return Fail(TEXT("Invalid prerequisite.")); }
     if (Q.Kind==EDnd5eOptionRequirementKind::Level&&(Q.Level<1||Q.Level>20)) { return Fail(TEXT("Invalid prerequisite level.")); }
-    for (const auto& Alt:Q.ProficiencyAlternatives) { if (Alt.AllOf.IsEmpty()) { return Fail(TEXT("Empty proficiency requirement.")); }for (const auto& Pred:Alt.AllOf) { if ((Pred.Domain!=TEXT("armor")&&Pred.Domain!=TEXT("weapon")&&Pred.Domain!=TEXT("weaponGroup"))||Pred.Value.IsEmpty()) { return Fail(TEXT("Invalid proficiency predicate.")); } } }
+    if (Q.Kind==K::Membership||Q.Kind==K::SpellcastingFocus)
+    {
+     if ((Q.Kind==K::Membership&&Q.bFlag)||Q.bFlag!=Q.Values.IsEmpty()||Q.Values.Num()>1024||
+         Q.Values.ContainsByPredicate([](const FString& V){return V.TrimStartAndEnd().IsEmpty();}))
+     { return Fail(TEXT("Expected named alternatives or an unrestricted spellcasting focus.")); }
+    }
+    if ((Q.Kind==K::Proficiency||Q.Kind==K::Expertise)&&Q.ProficiencyAlternatives.IsEmpty()) { return Fail(TEXT("Missing proficiency requirement.")); }
+    for (const auto& Alt:Q.ProficiencyAlternatives)
+    {
+     if (Alt.AllOf.IsEmpty()) { return Fail(TEXT("Empty proficiency requirement.")); }
+     for (const auto& Pred:Alt.AllOf)
+     {
+      const bool bSkill=Pred.Domain==TEXT("skill");
+      if ((!bSkill&&(Q.Kind==K::Expertise||Pred.bAny||(Pred.Domain!=TEXT("armor")&&Pred.Domain!=TEXT("weapon")&&Pred.Domain!=TEXT("weaponGroup"))))||
+          (Pred.bAny?!Pred.Value.IsEmpty():Pred.Value.TrimStartAndEnd().IsEmpty()))
+      { return Fail(TEXT("Invalid proficiency predicate.")); }
+     }
+    }
     FDnd5eAbilityRequirements Ab;Ab.AnyGroups=Q.AbilityAlternatives;if (!Dnd5e::Grants::ValidateRequirements(Ab)) { return Fail(TEXT("Invalid ability requirement alternatives.")); }
     for (const auto& C:Q.Choices) { if (!Inlines(Id,C.Display)||(C.Selector.bHasSource&&C.Selector.SourceId.TrimStartAndEnd().IsEmpty())) { return Fail(TEXT("Invalid prerequisite target.")); } }
    }
   }
+  return true;
+ }
+ template<typename Record,typename OnError>
+ bool ValidateDeclarations(const Record& R, OnError Fail, bool bAllowPenalty=false)
+ {
+  const auto& Id=R.Header.RecordId;
+  if (!ValidatePrerequisites(Id,R.Prerequisites,Fail)) { return false; }
+  if (R.AbilityIncreases.Num()>1024||R.Grants.Num()>1024) { return Fail(TEXT("Option declaration limit exceeded.")); }
   for (const auto& A:R.AbilityIncreases)
   {
    if ((A.Fixed.IsEmpty()&&A.ChooseFrom.IsEmpty())||A.Count<1||A.Amount<1||A.Maximum<1||A.Maximum>30||(!A.ChooseFrom.IsEmpty()&&A.Count>A.ChooseFrom.Num())||!Inlines(Id,A.Display)) { return Fail(TEXT("Invalid ability increase.")); }

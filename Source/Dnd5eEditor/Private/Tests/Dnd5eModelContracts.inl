@@ -1043,6 +1043,7 @@ const TArray<FModelContract>& ModelContracts()
 		{ TEXT("FDnd5eOptionProficiencyPredicate"), &FDnd5eOptionProficiencyPredicate::StaticStruct, {
 			{ TEXT("Domain"), TEXT("FString"), TEXT("") },
 			{ TEXT("Value"), TEXT("FString"), TEXT("") },
+			{ TEXT("bAny"), TEXT("bool"), TEXT("false") },
 		} },
 		{ TEXT("FDnd5eOptionProficiencyAlternative"), &FDnd5eOptionProficiencyAlternative::StaticStruct, {
 			{ TEXT("AllOf"), TEXT("TArray<FDnd5eOptionProficiencyPredicate>"), TEXT("") },
@@ -1284,6 +1285,36 @@ const TArray<FModelContract>& ModelContracts()
 			{ TEXT("Status"), TEXT("EDnd5eJsonReadStatus"), TEXT("EDnd5eJsonReadStatus::NotAttempted"), true },
 			{ TEXT("Records"), TEXT("TArray<FDnd5ePsionic>"), TEXT(""), true },
 			{ TEXT("Diagnostics"), TEXT("TArray<FDnd5eDiagnostic>"), TEXT(""), true },
+		}, TEXT("/Script/Dnd5eJson") },
+		{ TEXT("FDnd5eFacilityStaffing"), &FDnd5eFacilityStaffing::StaticStruct, {
+			{ TEXT("Space"), TEXT("EDnd5eFacilitySpace"), TEXT("EDnd5eFacilitySpace::Unspecified") },
+			{ TEXT("Kind"), TEXT("EDnd5eHirelingCountKind"), TEXT("EDnd5eHirelingCountKind::Unspecified") },
+			{ TEXT("Count"), TEXT("int32"), TEXT("0") },
+			{ TEXT("Maximum"), TEXT("int32"), TEXT("0") },
+		} },
+		{ TEXT("FDnd5eFacility"), &FDnd5eFacility::StaticStruct, {
+			{ TEXT("Header"), TEXT("FDnd5eRecordHeader"), TEXT("") },
+			{ TEXT("Identity"), TEXT("FDnd5eRecordSelector"), TEXT("") },
+			{ TEXT("Kind"), TEXT("EDnd5eFacilityKind"), TEXT("EDnd5eFacilityKind::Unspecified") },
+			{ TEXT("Level"), TEXT("int32"), TEXT("0") },
+			{ TEXT("Spaces"), TEXT("TArray<EDnd5eFacilitySpace>"), TEXT("") },
+			{ TEXT("Hirelings"), TEXT("TArray<FDnd5eFacilityStaffing>"), TEXT("") },
+			{ TEXT("Orders"), TEXT("TArray<EDnd5eFacilityOrder>"), TEXT("") },
+			{ TEXT("Prerequisites"), TEXT("TArray<FDnd5eOptionPrerequisite>"), TEXT("") },
+			{ TEXT("Description"), TEXT("TArray<FDnd5eContentBlock>"), TEXT("") },
+			{ TEXT("SupplementaryTextHint"), TEXT("EDnd5eDataAvailability"), TEXT("EDnd5eDataAvailability::Unknown") },
+			{ TEXT("SupplementaryImagesHint"), TEXT("EDnd5eDataAvailability"), TEXT("EDnd5eDataAvailability::Unknown") },
+			{ TEXT("bHasSupplementaryContent"), TEXT("bool"), TEXT("false") },
+			{ TEXT("SupplementaryContent"), TEXT("FDnd5eSupplementaryContent"), TEXT("") },
+			{ TEXT("PreservedFields"), TEXT("TArray<FDnd5eOptionExtension>"), TEXT("") },
+			{ TEXT("SourceRecordJson"), TEXT("FString"), TEXT("") },
+		} },
+		{ TEXT("FDnd5eJsonFacilityReadResult"), &FDnd5eJsonFacilityReadResult::StaticStruct, {
+			{ TEXT("Status"), TEXT("EDnd5eJsonReadStatus"), TEXT("EDnd5eJsonReadStatus::NotAttempted"), true },
+			{ TEXT("Records"), TEXT("TArray<FDnd5eFacility>"), TEXT(""), true },
+			{ TEXT("Diagnostics"), TEXT("TArray<FDnd5eDiagnostic>"), TEXT(""), true },
+			{ TEXT("SupplementsAttached"), TEXT("int32"), TEXT("0"), true },
+			{ TEXT("UnmatchedSupplements"), TEXT("int32"), TEXT("0"), true },
 		}, TEXT("/Script/Dnd5eJson") },
 	};
 	return Cases;

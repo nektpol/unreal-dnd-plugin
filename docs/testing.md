@@ -2,9 +2,9 @@
 
 Runtime APIs and editor integration are tested by Dnd5eEditor under the Dnd5e automation prefix. The suite uses Unreal's C++ automation framework, editor context, product filter, and WITH_DEV_AUTOMATION_TESTS guard. Tests are not part of the packaged runtime module. Runtime models/helpers are exercised across the module boundary; editor settings/session behavior has separate cases.
 
-On 16 December 2026 the Win64 Development Editor build succeeded with Unreal Engine 5.8. **All 1,239 selected tests passed**, including the four Psionics tests and four Rewards tests. The run supplied roots for Psionics, rewards, Origins, options, classes, shared rules, Bestiary, SRD Bestiary and local artwork. The host log is `Saved/Logs/PsionicsVerified.log`. Test selection depends on the dataset arguments.
+On 16 December 2026 the Win64 Development Editor build succeeded with Unreal Engine 5.8. **All 1,253 selected tests passed**, including the Bastions, Psionics and Rewards groups. The run supplied roots for Bastions, Psionics, Rewards, Origins, options, classes, shared rules, Bestiary, SRD Bestiary and local artwork. The host log is `Saved/Logs/BastionsVerified.log`. Test selection depends on the dataset arguments.
 
-The fixed model manifest covers 169 structs and 943 fields. The native tag manifest contains 197 identities. Creature models and loader/browser behaviors also have dedicated Bestiary tests. Schema/default/copy/serialization, Blueprint access and reflected invocation, extraction reset/copy behavior, and domain behavior are checked separately. Do not interpret a storage contract as proof of full D&D rule semantics. Older batch counts later in this document describe historical verification runs.
+The fixed model manifest covers 172 structs and 968 fields. The native tag manifest contains 197 identities. Creature models and loader/browser behaviors also have dedicated Bestiary tests. Schema/default/copy/serialization, Blueprint access and reflected invocation, extraction reset/copy behavior, and domain behavior are checked separately. Do not interpret a storage contract as proof of full D&D rule semantics. Older batch counts later in this document describe historical verification runs.
 
 ## Coverage
 
@@ -515,7 +515,7 @@ Select `Dnd5e.Rewards`. To exercise the 2.39.0 local coverage check, supply `-Dn
 | --- | --- |
 | `Reader.RecordsAndReferences` | Out-of-order supplements, publication isolation, spell choices and usage, embedded object extraction, four-part creature links, exact and source-omitted matches, and clearing partial results |
 | `Reader.AtomicRejection` | Invalid links, types, grants, duplicate records, unsupported inheritance, future field preservation and retention of a valid catalog after failure |
-| `Editor.SelectionAndReload` | Slate selection, facility and feat display, named spell resources, lore, lazy gallery, inspector ownership and stale selection cleanup |
+| `Editor.SelectionAndReload` | Slate selection, matched facility and feat previews, named spell resources, lore, lazy gallery, inspector ownership and stale selection cleanup |
 | `LocalSnapshot` | File loading, catalog round trips, type counts, validation, exact reprint targets, reference traversal, rejected secondary loads and primary-only replacement |
 
 The verified [Rewards](rewards.md) run recorded 278 records, nine types, eight records with rarity, 89 grant sets, 113 spell selections (22 with explicit sources and 18 with cast levels), 30 facility links, 14 reward reprints, 11 feat reprints, three embedded object stat blocks and 466 reference occurrences. No declarations or unsupported Content needed preservation. This count includes references with omitted sources. The aggregate report is `Saved/Automation/RewardAudit/coverage.tsv` in the host project. Slate tests inspect the widget tree under NullRHI and do not compare rendered screenshots.
@@ -534,3 +534,18 @@ Select `Dnd5e.Psionics`. The optional snapshot test uses `-Dnd5ePsionicsRoot="<a
 The [Psionics browser](psionics.md) tests exercise the Slate widget tree under NullRHI. The aggregate snapshot report goes to `Saved/Automation/PsionicAudit/coverage.tsv` in the host project.
 
 The 2.39.0 audit loaded 40 disciplines across five orders and 12 talents, with 40 focus descriptions, 172 modes, seven submodes, 77 concentration durations, 32 psi-scaled rolls and one table. It found 141 fixed costs, 37 ranged costs and one parent with costs on its alternatives. Every primary field and Content element mapped successfully. The 170 reference occurrences cover 71 statuses, 68 conditions, 24 skills and seven creatures. All omit their publication, so they remain typed selectors without inferred record IDs.
+
+## Bastions
+
+Select `Dnd5e.Bastions`. The first three tests use synthetic documents. For `LocalSnapshot` supply `-Dnd5eBastionsRoot="<absolute data directory>"` containing `bastions.json`, `fluff-bastions.json`, `rewards.json` and `fluff-rewards.json`. Without that argument the test reports that the local check was skipped. Supply `-Dnd5eBastionsArtworkRoot="<absolute img directory>"` to decode every linked image.
+
+| Test under `Dnd5e.Bastions` | Checks |
+| --- | --- |
+| `Reader.RecordsAndReferences` | Supplement joins in either document order, same names across publications, basic and special facilities, exact counts, ranges, open minimums, prerequisites, located links and contradictory IDs |
+| `Reader.AtomicRejection` | Invalid levels, kinds, staffing, space and order codes, prerequisites, duplicates, unsupported inheritance, future declarations and preservation of the prior catalog |
+| `Editor.SelectionAndReload` | Slate overview, linked and unloaded rewards, lore, gallery, read-only inspector lifetime, selection changes and reload cleanup |
+| `LocalSnapshot` | Coverage of primary and supplementary data, optional artwork, cross-links, publication in both editor sessions, failed companion loads and a primary-only reload |
+
+The [Bastions](bastions.md) audit for 2.39.0 found 70 facilities across five publications. Six are basic. The 64 special facilities include 21 at level 5, 22 at level 9, 14 at level 13 and seven at level 17. There are 92 space declarations, 68 staffing rules, all six order types and 36 prerequisite terms in 34 groups. Four facilities specify counts by room size. One gives an open minimum. All 16 supplements attached. One supplies lore and 15 supply images. All 15 decoded with the local artwork root. No primary fields or unsupported Content needed preservation.
+
+Of 240 reference occurrences, one points to another facility and 30 point to rewards. The reverse check found the same 30 pairs across 12 facilities and 29 rewards. Other categories remain available to their own catalogs. The audit writes `Saved/Automation/BastionAudit/coverage.tsv` in the host project. The editor tests inspect widget state under NullRHI. They do not compare rendered screenshots.

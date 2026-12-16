@@ -30,13 +30,16 @@ bool FDnd5eRewardBrowserTest::RunTest(const FString& Parameters)
  if (!TestNotNull(TEXT("Reward session exists"),Session)) { return false; }
  auto* Property=FindFProperty<FObjectPropertyBase>(Session->GetClass(),TEXT("Catalog"));
  auto* OptionProperty=FindFProperty<FObjectPropertyBase>(Session->GetClass(),TEXT("Options"));
- if (!Property||!OptionProperty) { return false; }
+ auto* FacilityProperty=FindFProperty<FObjectPropertyBase>(Session->GetClass(),TEXT("Facilities"));
+ if (!Property||!OptionProperty||!FacilityProperty) { return false; }
  TStrongObjectPtr<UDnd5eRewardCatalogObject> Saved(Session->GetCatalog()),Catalog(NewObject<UDnd5eRewardCatalogObject>());
  TStrongObjectPtr<UDnd5eOptionCatalogObject> SavedOptions(Session->GetOptionCatalog()),Options(NewObject<UDnd5eOptionCatalogObject>());
+ TStrongObjectPtr<UDnd5eFacilityCatalogObject> SavedFacilities(Session->GetFacilityCatalog()),Facilities(NewObject<UDnd5eFacilityCatalogObject>());
  ON_SCOPE_EXIT
  {
   Property->SetObjectPropertyValue_InContainer(Session,Saved.Get());
   OptionProperty->SetObjectPropertyValue_InContainer(Session,SavedOptions.Get());
+  FacilityProperty->SetObjectPropertyValue_InContainer(Session,SavedFacilities.Get());
   Session->OnCatalogChanged().Broadcast();
  };
  const auto Rewards=UDnd5eJsonRewardLibrary::BuildCatalog(Catalog.Get(),{Document(TEXT(R"json({
@@ -46,14 +49,19 @@ bool FDnd5eRewardBrowserTest::RunTest(const FString& Parameters)
   "rewardFluff":[{"name":"Sample Echo","source":"SYN","entries":["Invented lore."]}]
  })json"))});
  const auto Feats=UDnd5eJsonOptionLibrary::BuildCatalog(Options.Get(),{Document(TEXT(R"json({"feat":[{"name":"New Gift","source":"NEXT","entries":["New details."]}]})json"))});
- if (!TestTrue(TEXT("Synthetic browser fixtures build"),Rewards.Records.Num()==1&&Feats.Records.Num()==1)) { return false; }
+ const auto Halls=UDnd5eJsonFacilityLibrary::BuildCatalog(Facilities.Get(),{Document(TEXT(R"json({"facility":[{"name":"Invented Hall","source":"SYN",
+  "facilityType":"basic","space":["roomy"],"entries":["A room of echoes."]}]})json"))});
+ if (!TestTrue(TEXT("Synthetic browser fixtures build"),Rewards.Records.Num()==1&&Feats.Records.Num()==1&&Halls.Records.Num()==1)) { return false; }
  Property->SetObjectPropertyValue_InContainer(Session,Catalog.Get());
  OptionProperty->SetObjectPropertyValue_InContainer(Session,Options.Get());
+ FacilityProperty->SetObjectPropertyValue_InContainer(Session,Facilities.Get());
  const auto Widget=SNew(SDnd5eRewardBrowser);
  TestTrue(TEXT("Selection displays text, facility and feat"),Widget->Rows.Num()==1&&Widget->SelectById(Rewards.Records[0].Header.RecordId)&&
   Contains(*Widget->Pages[0],TEXT("invented story"))&&Contains(*Widget->Pages[0],TEXT("invented hall"))&&Contains(*Widget->Pages[0],TEXT("New Gift")));
  TestTrue(TEXT("Spell grants and lore readable"),Contains(*Widget->Pages[1],TEXT("invented song"))&&Contains(*Widget->Pages[1],TEXT("Glimmers"))&&Contains(*Widget->Pages[2],TEXT("Invented lore")));
  TestTrue(TEXT("Reference inventory includes located facility"),Contains(*Widget->Pages[4],TEXT("/Facilities/0")));
+ TestTrue(TEXT("The facility link matches the paired catalog"),Contains(*Widget->Pages[4],TEXT("invented hall"))&&
+  !Contains(*Widget->Pages[0],TEXT("facility definitions not loaded"))&&!Contains(*Widget->Pages[0],TEXT("no exact match"))&&Contains(*Widget->Pages[4],TEXT("SYN (matched)")));
  TestFalse(TEXT("Gallery initially lazy"),Widget->bImagesBuilt);
  Widget->ShowPage(3);TestTrue(TEXT("Empty art explained"),Widget->bImagesBuilt&&Contains(*Widget->Pages[3],TEXT("No artwork")));
  Widget->ShowPage(5);CollectGarbage(RF_NoFlags);

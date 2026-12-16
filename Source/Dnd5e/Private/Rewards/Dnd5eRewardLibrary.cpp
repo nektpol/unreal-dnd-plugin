@@ -1,5 +1,6 @@
 // Developed by Neko Creative Technologies
 #include "Rewards/Dnd5eRewardLibrary.h"
+#include "Bastions/Dnd5eFacility.h"
 #include "Grants/Dnd5eDeclarationReferences.h"
 #include "Records/Dnd5ePublicationLookup.h"
 
@@ -25,7 +26,10 @@ bool UDnd5eRewardLibrary::CollectRewardReferences(const FDnd5eReward& Owner,TArr
   const auto& Facility=Owner.Facilities[I];
   const FString Path=FString::Printf(TEXT("/Facilities/%d"),I);
   if (Facility.Category!=Dnd5e::Category::Facility) { return CollectionFailure(Owner,Path,TEXT("Expected a facility selector."),Diagnostics); }
-  if (!Selector(Owner,Facility,Path,TEXT(""),Out,Diagnostics)) { return false; }
+  FDnd5eRecordId Target;
+  if (Facility.bHasSource&&!Dnd5e::Bastions::TryMakeId(Id.DatasetNamespace,Facility,Target))
+  { return CollectionFailure(Owner,Path,TEXT("Invalid qualified facility selector."),Diagnostics); }
+  if (!Selector(Owner,Facility,Path,TEXT(""),Out,Diagnostics,Facility.bHasSource?&Target:nullptr)) { return false; }
  }
  Occurrences=MoveTemp(Out);return true;
 }

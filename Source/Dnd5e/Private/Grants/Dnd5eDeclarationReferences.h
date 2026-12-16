@@ -13,6 +13,7 @@ namespace Dnd5e::DeclarationReferences
   D.Severity=EDnd5eDiagnosticSeverity::Error;
   const auto Category=Owner.Identity.Category;
   if (Dnd5e::Options::IsCategory(Category)) { D.Code=TEXT("Dnd5e.Options.ReferenceCollection"); }
+  else if (Category==Dnd5e::Category::Facility) { D.Code=TEXT("Dnd5e.Bastions.ReferenceCollection"); }
   else if (Category==Dnd5e::Category::Reward) { D.Code=TEXT("Dnd5e.Rewards.ReferenceCollection"); }
   else if (Category==Dnd5e::Category::Psionic) { D.Code=TEXT("Dnd5e.Psionics.ReferenceCollection"); }
   else if (Category==Dnd5e::Category::Species||Category==Dnd5e::Category::Background) { D.Code=TEXT("Dnd5e.Origins.ReferenceCollection"); }
@@ -65,10 +66,8 @@ namespace Dnd5e::DeclarationReferences
   return true;
  }
  template<typename Record>
- bool CollectRequirements(const Record& Owner,TArray<FDnd5eContentReferenceOccurrence>& Out,TArray<FDnd5eDiagnostic>& Diagnostics)
+ bool CollectPrerequisites(const Record& Owner,TArray<FDnd5eContentReferenceOccurrence>& Out,TArray<FDnd5eDiagnostic>& Diagnostics)
  {
-  for (int32 I=0;I<Owner.AbilityIncreases.Num();++I)
-  { if (!Inlines(Owner,Owner.AbilityIncreases[I].Display,FString::Printf(TEXT("/AbilityIncreases/%d/Display"),I),Out,Diagnostics)) { return false; } }
   for (int32 I=0;I<Owner.Prerequisites.Num();++I)
   {
    const auto& Group=Owner.Prerequisites[I];
@@ -79,6 +78,18 @@ namespace Dnd5e::DeclarationReferences
     if (!Inlines(Owner,Term.Display,Path+TEXT("/Display"),Out,Diagnostics)) { return false; }
     if (Term.Class.Category.IsValid()&&!Selector(Owner,Term.Class,Path+TEXT("/Class"),TEXT(""),Out,Diagnostics)) { return false; }
     if (Term.Subclass.Category.IsValid()&&!Selector(Owner,Term.Subclass,Path+TEXT("/Subclass"),TEXT(""),Out,Diagnostics)) { return false; }
+    for (int32 Alt=0;Alt<Term.ProficiencyAlternatives.Num();++Alt)
+    {
+     const auto& Predicates=Term.ProficiencyAlternatives[Alt].AllOf;
+     for (int32 K=0;K<Predicates.Num();++K)
+     {
+      const auto& Pred=Predicates[K];
+      if (Pred.Domain!=TEXT("skill")||Pred.bAny) { continue; }
+      FDnd5eRecordSelector Skill;Skill.Category=Dnd5e::Category::Skill;Skill.Name=Pred.Value;
+      const auto P=Path+FString::Printf(TEXT("/ProficiencyAlternatives/%d/AllOf/%d/Value"),Alt,K);
+      if (!Selector(Owner,Skill,P,Pred.Value,Out,Diagnostics)) { return false; }
+     }
+    }
     for (int32 K=0;K<Term.Choices.Num();++K)
     {
      const auto& Choice=Term.Choices[K];const auto P=Path+FString::Printf(TEXT("/Choices/%d"),K);
@@ -88,6 +99,13 @@ namespace Dnd5e::DeclarationReferences
    }
   }
   return true;
+ }
+ template<typename Record>
+ bool CollectRequirements(const Record& Owner,TArray<FDnd5eContentReferenceOccurrence>& Out,TArray<FDnd5eDiagnostic>& Diagnostics)
+ {
+  for (int32 I=0;I<Owner.AbilityIncreases.Num();++I)
+  { if (!Inlines(Owner,Owner.AbilityIncreases[I].Display,FString::Printf(TEXT("/AbilityIncreases/%d/Display"),I),Out,Diagnostics)) { return false; } }
+  return CollectPrerequisites(Owner,Out,Diagnostics);
  }
  template<typename Record>
  bool CollectSpellGrantsAndReprints(const Record& Owner,TArray<FDnd5eContentReferenceOccurrence>& Out,TArray<FDnd5eDiagnostic>& Diagnostics)

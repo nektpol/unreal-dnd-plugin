@@ -8,6 +8,7 @@
 #include "Classes/Dnd5eClassTypes.h"
 #include "Options/Dnd5eCharacterOption.h"
 #include "Rewards/Dnd5eReward.h"
+#include "Bastions/Dnd5eFacility.h"
 #include "Psionics/Dnd5ePsionic.h"
 #include "Origins/Dnd5eOriginRecord.h"
 #include "Items/Dnd5eItemDefinitionIdentity.h"
@@ -161,7 +162,8 @@ namespace Dnd5eJsonReader
 		{
 			Reference.bHasTargetRecordId=true;
 		}
-		else if (Dnd5e::Psionics::TryMakeId(State.Context.DatasetNamespace,Reference.TargetSelector,Reference.TargetRecordId) ||
+		else if (Dnd5e::Bastions::TryMakeId(State.Context.DatasetNamespace,Reference.TargetSelector,Reference.TargetRecordId) ||
+			Dnd5e::Psionics::TryMakeId(State.Context.DatasetNamespace,Reference.TargetSelector,Reference.TargetRecordId) ||
 			Dnd5e::Rewards::TryMakeId(State.Context.DatasetNamespace,Reference.TargetSelector,Reference.TargetRecordId) ||
 			Dnd5e::Options::TryMakeId(State.Context.DatasetNamespace,Reference.TargetSelector,Reference.TargetRecordId) ||
 			Dnd5e::Origins::TryMakeId(State.Context.DatasetNamespace,Reference.TargetSelector,Reference.TargetRecordId))

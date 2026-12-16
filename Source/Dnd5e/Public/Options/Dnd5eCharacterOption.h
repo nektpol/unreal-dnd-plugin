@@ -9,7 +9,7 @@
 #include "Dnd5eCharacterOption.generated.h"
 
 UENUM(BlueprintType)
-enum class EDnd5eOptionRequirementKind : uint8 { Level, Ability, Feat, OptionalFeature, Species, Background, Spell, Proficiency, Campaign, Feature, Item, Pact, FeatCategory, ExclusiveFeatCategory, Spellcasting, Spellcasting2020, SpellcastingFeature, Other, OtherSummary };
+enum class EDnd5eOptionRequirementKind : uint8 { Level, Ability, Feat, OptionalFeature, Species, Background, Spell, Proficiency, Campaign, Feature, Item, Pact, FeatCategory, ExclusiveFeatCategory, Spellcasting, Spellcasting2020, SpellcastingFeature, Other, OtherSummary, Membership, SpellcastingFocus, Expertise };
 
 USTRUCT(BlueprintType)
 struct DND5E_API FDnd5eOptionExtension
@@ -38,6 +38,7 @@ struct DND5E_API FDnd5eOptionProficiencyPredicate
  GENERATED_BODY()
  UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Dnd5e|Option") FString Domain;
  UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Dnd5e|Option") FString Value;
+ UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Dnd5e|Option") bool bAny = false;
 };
 USTRUCT(BlueprintType)
 struct DND5E_API FDnd5eOptionProficiencyAlternative

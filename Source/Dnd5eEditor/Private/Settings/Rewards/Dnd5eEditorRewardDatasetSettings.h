@@ -14,6 +14,8 @@ public:
  UPROPERTY(Config, EditAnywhere, Category="Dataset") bool bIncludeSupplementary = true;
  UPROPERTY(Config, EditAnywhere, Category="Options") bool bLoadCharacterOptions = false;
  UPROPERTY(Config, EditAnywhere, Category="Options") FDirectoryPath OptionDatasetRoot;
+ UPROPERTY(Config, EditAnywhere, Category="Bastions") bool bLoadFacilities = false;
+ UPROPERTY(Config, EditAnywhere, Category="Bastions") FDirectoryPath FacilityDatasetRoot;
  UPROPERTY(Config, EditAnywhere, Category="Artwork") FDirectoryPath ArtworkRoot;
  virtual FName GetContainerName() const override { return TEXT("Editor"); }
  virtual FName GetCategoryName() const override { return TEXT("General"); }

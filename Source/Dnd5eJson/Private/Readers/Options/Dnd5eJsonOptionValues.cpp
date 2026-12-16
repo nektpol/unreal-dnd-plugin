@@ -60,7 +60,8 @@ namespace
  bool Requirement(const FString& Key,const TSharedPtr<FJsonValue>& V,const FString& At,FDnd5eOptionRequirement& Out,FReadState& S)
  {
   using K=EDnd5eOptionRequirementKind;
-  const TMap<FString,K> Kinds={{TEXT("level"),K::Level},{TEXT("ability"),K::Ability},{TEXT("feat"),K::Feat},{TEXT("optionalfeature"),K::OptionalFeature},{TEXT("race"),K::Species},{TEXT("background"),K::Background},{TEXT("spell"),K::Spell},{TEXT("proficiency"),K::Proficiency},{TEXT("campaign"),K::Campaign},{TEXT("feature"),K::Feature},{TEXT("item"),K::Item},{TEXT("pact"),K::Pact},{TEXT("featCategory"),K::FeatCategory},{TEXT("exclusiveFeatCategory"),K::ExclusiveFeatCategory},{TEXT("spellcasting"),K::Spellcasting},{TEXT("spellcasting2020"),K::Spellcasting2020},{TEXT("spellcastingFeature"),K::SpellcastingFeature},{TEXT("other"),K::Other},{TEXT("otherSummary"),K::OtherSummary}};
+  const TMap<FString,K> Kinds={{TEXT("level"),K::Level},{TEXT("ability"),K::Ability},{TEXT("feat"),K::Feat},{TEXT("optionalfeature"),K::OptionalFeature},{TEXT("race"),K::Species},{TEXT("background"),K::Background},{TEXT("spell"),K::Spell},{TEXT("proficiency"),K::Proficiency},{TEXT("campaign"),K::Campaign},{TEXT("feature"),K::Feature},{TEXT("item"),K::Item},{TEXT("pact"),K::Pact},{TEXT("featCategory"),K::FeatCategory},{TEXT("exclusiveFeatCategory"),K::ExclusiveFeatCategory},{TEXT("spellcasting"),K::Spellcasting},{TEXT("spellcasting2020"),K::Spellcasting2020},{TEXT("spellcastingFeature"),K::SpellcastingFeature},{TEXT("other"),K::Other},{TEXT("otherSummary"),K::OtherSummary},
+   {TEXT("membership"),K::Membership},{TEXT("spellcastingFocus"),K::SpellcastingFocus},{TEXT("expertise"),K::Expertise}};
   const auto* Kind=Kinds.Find(Key);if (!Kind) { return Fail(S,Codes::UnsupportedRequiredValue,At,TEXT("Unsupported prerequisite predicate.")); }Out.Kind=*Kind;if (!Metadata(V,At,Out.Metadata,S)) { return false; }
   if (*Kind==K::Level)
   {
@@ -90,15 +91,42 @@ namespace
    else { TSharedPtr<FJsonObject> O;if (!RequireObject(V,At,O,S)||!CheckAllowedKeys(*O,{TEXT("entry"),TEXT("entrySummary")},At,S)||!ReadRequiredString(*O,TEXT("entry"),At,T,S)) { return false; }if (FindExactField(*O,TEXT("entrySummary"))&&!ReadRequiredString(*O,TEXT("entrySummary"),At,Out.Summary,S)) { return false; } }
    return ReadInlines(T,At,Out.Display,S);
   }
-  if (*Kind==K::Proficiency)
+  if (*Kind==K::Membership||*Kind==K::SpellcastingFocus)
   {
-   const TArray<TSharedPtr<FJsonValue>>* A=nullptr;if (!RequireArray(V,At,A,S)||A->Num()>1024) { return false; }
+   if (*Kind==K::SpellcastingFocus&&V->Type==EJson::Boolean&&V->AsBool()) { Out.bFlag=true;return true; }
+   if (!Strings(V,At,Out.Values,S)) { return false; }
+   return !Out.Values.IsEmpty()||Fail(S,Codes::InvalidFieldValue,At,TEXT("Expected at least one prerequisite choice."));
+  }
+  if (*Kind==K::Proficiency||*Kind==K::Expertise)
+  {
+   const TArray<TSharedPtr<FJsonValue>>* A=nullptr;if (!RequireArray(V,At,A,S)) { return false; }
+   if (A->IsEmpty()||A->Num()>1024) { return Fail(S,Codes::InvalidFieldValue,At,TEXT("Expected proficiency alternatives.")); }
    for (int32 I=0;I<A->Num();++I)
    {
-    TSharedPtr<FJsonObject> O;const FString P=AppendPointer(At,FString::FromInt(I));FDnd5eOptionProficiencyAlternative Op;
-    if (!RequireObject((*A)[I],P,O,S)||!CheckAllowedKeys(*O,{TEXT("armor"),TEXT("weapon"),TEXT("weaponGroup")},P,S)) { return false; }
-    for (const auto& F:Keys(*O)) { FString T;if (!Text(FindExactField(*O,*F),AppendPointer(P,F),T,S)) { return false; }FDnd5eOptionProficiencyPredicate Predicate;Predicate.Domain=F;Predicate.Value=T;Op.AllOf.Add(MoveTemp(Predicate)); }Out.ProficiencyAlternatives.Add(MoveTemp(Op));
-   }return true;
+    TSharedPtr<FJsonObject> O;const FString P=AppendPointer(At,FString::FromInt(I));
+    if (!RequireObject((*A)[I],P,O,S)||!CheckAllowedKeys(*O,{TEXT("armor"),TEXT("weapon"),TEXT("weaponGroup"),TEXT("skill")},P,S)) { return false; }
+    auto& Op=Out.ProficiencyAlternatives.AddDefaulted_GetRef();
+    for (const auto& F:Keys(*O))
+    {
+     const auto Input=FindExactField(*O,*F);const auto Path=AppendPointer(P,F);
+     if (F==TEXT("skill"))
+     {
+      if (Input->Type==EJson::Boolean&&Input->AsBool())
+      { auto& Pred=Op.AllOf.AddDefaulted_GetRef();Pred.Domain=F;Pred.bAny=true;continue; }
+      TArray<FString> Skills;if (!Strings(Input,Path,Skills,S)) { return false; }
+      if (Skills.IsEmpty()) { return Fail(S,Codes::InvalidFieldValue,Path,TEXT("Expected one or more skills.")); }
+      for (const auto& Skill:Skills) { auto& Pred=Op.AllOf.AddDefaulted_GetRef();Pred.Domain=F;Pred.Value=Skill; }
+     }
+     else
+     {
+      if (*Kind==K::Expertise) { return Fail(S,Codes::UnsupportedRequiredValue,Path,TEXT("Only skill expertise is supported.")); }
+      auto& Pred=Op.AllOf.AddDefaulted_GetRef();Pred.Domain=F;
+      if (!Text(Input,Path,Pred.Value,S)) { return false; }
+     }
+    }
+    if (Op.AllOf.IsEmpty()) { return Fail(S,Codes::InvalidFieldValue,P,TEXT("Empty proficiency alternative.")); }
+   }
+   return true;
   }
   if (*Kind==K::Feat||*Kind==K::OptionalFeature||*Kind==K::Species||*Kind==K::Background||*Kind==K::Spell)
   {
@@ -131,19 +159,20 @@ namespace
 namespace Dnd5eJsonReader
 {
  using namespace GrantValues;
- template<typename Record>
- bool ReadSharedDeclarations(const FJsonObject& O,const FString& At,Record& Out,FReadState& S,bool bOrigin)
+ bool ReadRequirementsAndHints(const FJsonObject& O,const FString& At,TArray<FDnd5eOptionPrerequisite>& Prerequisites,
+  EDnd5eDataAvailability& TextHint,EDnd5eDataAvailability& ImageHint,FReadState& S)
  {
   for (const TCHAR* F:{TEXT("hasFluff"),TEXT("hasFluffImages")})
   {
    if (!FindExactField(O,F)) { continue; }
    bool Flag=false;if (!ReadOptionalBool(O,F,At,Flag,S)) { return false; }
-   auto& Hint=FCString::Strcmp(F,TEXT("hasFluff"))==0?Out.SupplementaryTextHint:Out.SupplementaryImagesHint;
+   auto& Hint=FCString::Strcmp(F,TEXT("hasFluff"))==0?TextHint:ImageHint;
    Hint=Flag?EDnd5eDataAvailability::Present:EDnd5eDataAvailability::Absent;
   }
   if (const auto V=FindExactField(O,TEXT("prerequisite")))
   {
-   const TArray<TSharedPtr<FJsonValue>>* A=nullptr;const FString P=AppendPointer(At,TEXT("prerequisite"));if (!RequireArray(V,P,A,S)||A->Num()>1024) { return false; }
+   const TArray<TSharedPtr<FJsonValue>>* A=nullptr;const FString P=AppendPointer(At,TEXT("prerequisite"));if (!RequireArray(V,P,A,S)) { return false; }
+   if (A->Num()>1024) { return Fail(S,Codes::ResourceLimitExceeded,P,TEXT("Prerequisite limit exceeded.")); }
    for (int32 I=0;I<A->Num();++I)
    {
     TSharedPtr<FJsonObject> Alt;FDnd5eOptionPrerequisite Req;const FString Q=AppendPointer(P,FString::FromInt(I));if (!RequireObject((*A)[I],Q,Alt,S)||!Metadata((*A)[I],Q,Req.Metadata,S)) { return false; }
@@ -161,9 +190,15 @@ namespace Dnd5eJsonReader
      Req.AllOf.Add(MoveTemp(R));
     }
     if (Req.AllOf.IsEmpty()) { return Fail(S,Codes::InvalidFieldValue,Q,TEXT("Expected a prerequisite condition.")); }
-    Out.Prerequisites.Add(MoveTemp(Req));
+    Prerequisites.Add(MoveTemp(Req));
    }
   }
+  return true;
+ }
+ template<typename Record>
+ bool ReadSharedDeclarations(const FJsonObject& O,const FString& At,Record& Out,FReadState& S,bool bOrigin)
+ {
+  if (!ReadRequirementsAndHints(O,At,Out.Prerequisites,Out.SupplementaryTextHint,Out.SupplementaryImagesHint,S)) { return false; }
   if (const auto V=FindExactField(O,TEXT("ability")))
   {
    const TArray<TSharedPtr<FJsonValue>>* A=nullptr;const FString P=AppendPointer(At,TEXT("ability"));if (!RequireArray(V,P,A,S)||A->Num()>1024) { return false; }
