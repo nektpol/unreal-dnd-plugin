@@ -23,9 +23,16 @@ namespace Dnd5eJsonReader::Publications
   return true;
  }
 
+ struct FDomain
+ {
+  const TCHAR* Primary;
+  const TCHAR* Supplement;
+  FGameplayTag Category;
+ };
+
  template<typename RecordType,typename ResultType,typename CatalogType>
- ResultType Read(const TArray<FDnd5eJsonDocument>& Documents,const TCHAR* PrimaryField,const TCHAR* SupplementField,
-  FGameplayTag Category,FName InvalidInputCode,bool (*MakeId)(const FString&,const FDnd5eRecordSelector&,FDnd5eRecordId&),
+ ResultType Read(const TArray<FDnd5eJsonDocument>& Documents,std::initializer_list<FDomain> Domains,
+  FName InvalidInputCode,bool (*MakeId)(const FString&,const FDnd5eRecordSelector&,FDnd5eRecordId&),
   bool (*ReadPrimary)(const FJsonObject&,const FString&,RecordType&,FReadState&),bool bAllowSupplementCopies=false)
  {
   ResultType Result;Result.Status=EDnd5eJsonReadStatus::Failure;
@@ -36,6 +43,8 @@ namespace Dnd5eJsonReader::Publications
   }
   TArray<RecordType> Records;
   TMap<FDnd5eRecordId,FSupplement> Supplements;
+  TSet<FString> Allowed={TEXT("_meta")};
+  for (const auto& Domain:Domains) { Allowed.Add(Domain.Primary);Allowed.Add(Domain.Supplement); }
   int64 Total=0;
   for (const auto& Document:Documents)
   {
@@ -43,10 +52,15 @@ namespace Dnd5eJsonReader::Publications
    Total+=Document.JsonText.Len();
    if (Total>67108864) { Fail(S,Codes::ResourceLimitExceeded,TEXT(""),TEXT("Publication document aggregate limit exceeded."));return Result; }
    TSharedPtr<FJsonValue> Root;TSharedPtr<FJsonObject> Object;
-   if (!ValidateReadContext(S)||!ValidateDocumentText(S)||!PreflightJson(S)||!ParseJsonDocument(Root,S)||!RequireObject(Root,TEXT(""),Object,S)||
-       !CheckAllowedKeys(*Object,{TEXT("_meta"),PrimaryField,SupplementField},TEXT(""),S)) { return Result; }
+   if (!ValidateReadContext(S)||!ValidateDocumentText(S)||!PreflightJson(S)||!ParseJsonDocument(Root,S)||!RequireObject(Root,TEXT(""),Object,S)) { return Result; }
+   for (const auto& Pair:Object->Values)
+   {
+    const FString Key(Pair.Key.Len(),*Pair.Key);
+    if (!Allowed.Contains(Key)) { Fail(S,Codes::UnsupportedRequiredValue,AppendPointer(TEXT(""),Key),TEXT("Unknown publication array."));return Result; }
+   }
    bool bRecognized=false;
-   for (const TCHAR* Field:{PrimaryField,SupplementField})
+   for (const auto& Domain:Domains)
+   for (const TCHAR* Field:{Domain.Primary,Domain.Supplement})
    {
     const auto V=FindExactField(*Object,Field);
     if (!V) { continue; }
@@ -59,7 +73,7 @@ namespace Dnd5eJsonReader::Publications
     {
      const auto& Row=(*Rows)[I];TSharedPtr<FJsonObject> O;
      const auto At=AppendPointer(Path,FString::FromInt(I));
-     FDnd5eRecordSelector Identity;Identity.Category=Category;Identity.bHasSource=true;
+     FDnd5eRecordSelector Identity;Identity.Category=Domain.Category;Identity.bHasSource=true;
      FDnd5eRecordId Id;S.SourceId.Reset();
      if (!RequireObject(Row,At,O,S)||!ReadRequiredString(*O,TEXT("name"),At,Identity.Name,S)||!ReadRequiredString(*O,TEXT("source"),At,Identity.SourceId,S)) { return Result; }
      if (!MakeId(Document.Context.DatasetNamespace,Identity,Id))
@@ -68,7 +82,7 @@ namespace Dnd5eJsonReader::Publications
      FDnd5eRecordProvenance Origin;Origin.SourceId=S.SourceId;Origin.RelativeFilePath=Document.Context.RelativeFilePath;Origin.JsonPointer=At;
      if (!SerializeValue(Row,Origin.AdditionalMetadataJson,At,S)) { return Result; }
      if (const auto Page=FindExactField(*O,TEXT("page"));Page&&!ReadPage(Page,AppendPointer(At,TEXT("page")),Origin.Page,S)) { return Result; }
-     if (FCString::Strcmp(Field,SupplementField)==0)
+     if (Field==Domain.Supplement)
      {
       if (Supplements.Contains(Id)) { Fail(S,Codes::InvalidFieldValue,At,TEXT("Duplicate supplementary record."));return Result; }
       auto& Extra=Supplements.Add(Id);Extra.Origin=MoveTemp(Origin);
@@ -77,7 +91,7 @@ namespace Dnd5eJsonReader::Publications
       {
        const FString P=AppendPointer(At,TEXT("_copy"));
        TSharedPtr<FJsonObject> Source;
-       FDnd5eRecordSelector Parent;Parent.Category=Category;Parent.bHasSource=true;
+       FDnd5eRecordSelector Parent;Parent.Category=Domain.Category;Parent.bHasSource=true;
        if (!CheckAllowedKeys(*O,{TEXT("name"),TEXT("source"),TEXT("page"),TEXT("_copy")},At,S)||
            !RequireObject(Copy,P,Source,S)||!CheckAllowedKeys(*Source,{TEXT("name"),TEXT("source")},P,S)||
            !ReadRequiredString(*Source,TEXT("name"),P,Parent.Name,S)||!ReadRequiredString(*Source,TEXT("source"),P,Parent.SourceId,S)) { return Result; }

@@ -95,6 +95,10 @@ The `actions` wrapper supports one structured weapon attack. Its attack and hit 
 - `MatchSelector` and `ResolveReference` return `EDnd5eOptionMatchStatus`. Only `Matched` authorizes retrieval. `MissingSource` may provide candidate IDs. A conflicting selector and ID or an ID from another namespace yields `InvalidInput`. An absent qualified target yields `NoMatch` and another category yields `UnsupportedCategory`.
 - `UDnd5eObjectLibrary::CollectObjectReferences` visits primary and supplementary Content, special statistics, defense text, action names and bodies, and reprints. Paths such as `/Actions/0/HitEntries/0` preserve location. Book, adventure and quick-reference links retain their own Content payloads.
 
+### References to hazards
+
+To look up a hazard from an object, load both catalogs under the same namespace. Pass a reference collected by `CollectObjectReferences` to the [trap and hazard catalog](traps-hazards.md#catalog-and-references) through `ResolveReference`. The catalog returns `Matched` for an exact publication and `MissingSource` for an omitted one. The Objects browser shows these external links as text.
+
 ## Shared artwork
 
 A token selector can refer to an image belonging to another name and publication. Its relative path is `objects/tokens/<source>/<name>.webp`. Gallery images instead come from the supplementary rows. A pure `_copy` with a name and explicit source can reuse another supplement in the same namespace. The source can appear later or have no corresponding primary definition. The catalog retains provenance for the matched row and every source in its copy chain.

@@ -12,6 +12,8 @@ The [item foundation](docs/item-model.md) now provides a Blueprint-visible item 
 
 [Psionics](docs/psionics.md) includes disciplines and talents. Open **Tools → Dnd5e Psionics Browser** to inspect psychic focus, mode and submode costs, concentration times, tables and references.
 
+[Traps and Hazards](docs/traps-hazards.md) share a catalog and keep separate publication identities. Open **Tools → Dnd5e Traps and Hazards Browser** to inspect tier ratings, triggers, effects, initiative, countermeasures, diagrams and reprints.
+
 [Objects](docs/objects.md) includes standalone objects and siege weapons. Open **Tools → Dnd5e Objects Browser** to inspect statistics, actions, tokens, gallery artwork and reprints.
 
 [Bastions](docs/bastions.md) covers basic and special facilities. Open **Tools → Dnd5e Bastions Browser** to inspect spaces, hirelings, orders, prerequisites, linked rewards, lore and artwork.

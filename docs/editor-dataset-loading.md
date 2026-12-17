@@ -2,6 +2,8 @@
 
 Dnd5eEditor provides local dataset settings, load actions, editor-session catalogs, and Message Log results for spells and items. Separate searchable browsers use the spell and item editor catalogs. The editor actions call the existing [spell file loader](json-spell-file-loader.md) and [item file loader](item-model.md#load-offline-files).
 
+For [Traps and Hazards](traps-hazards.md#editor-browser), use **Tools → Dnd5e Traps and Hazards Browser → Dataset settings**. Select the directory containing `trapshazards.json`. Enable supplementary loading for `fluff-trapshazards.json` and set the artwork root to the image directory containing both `traps/` and `hazards/`.
+
 For standalone objects and siege weapons, use **Tools → Dnd5e Objects Browser**. The [Objects settings](objects.md#editor-browser) select a directory, supplementary data and the local artwork root.
 
 ## Select files

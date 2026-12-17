@@ -6,6 +6,7 @@
 #include "Options/Dnd5eOptionLibrary.h"
 #include "Bastions/Dnd5eFacility.h"
 #include "Objects/Dnd5eObjectRecord.h"
+#include "TrapsHazards/Dnd5eTrapHazardRecord.h"
 #include "Grants/Dnd5eEquipmentGrant.h"
 #include "Grants/Dnd5eSpellGrant.h"
 #include "Catalog/Dnd5eItemDefinitionCatalog.h"
@@ -95,6 +96,9 @@ namespace
 			{ TEXT("EDnd5eFacilityKind"), &StaticEnum<EDnd5eFacilityKind>, { TEXT("Unspecified"), TEXT("Basic"), TEXT("Special") } },
 			{ TEXT("EDnd5eCreatureDefenseEntryKind"), &StaticEnum<EDnd5eCreatureDefenseEntryKind>, { TEXT("Type"), TEXT("Group"), TEXT("Special") } },
 			{ TEXT("EDnd5eObjectKind"), &StaticEnum<EDnd5eObjectKind>, { TEXT("Unspecified"), TEXT("Generic"), TEXT("SiegeWeapon"), TEXT("Other") } },
+			{ TEXT("EDnd5eTrapHazardKind"), &StaticEnum<EDnd5eTrapHazardKind>, { TEXT("Unspecified"), TEXT("MechanicalTrap"), TEXT("MagicalTrap"), TEXT("SimpleTrap"), TEXT("ComplexTrap"), TEXT("HauntedTrap"), TEXT("Trap"), TEXT("Hazard"), TEXT("Weather"), TEXT("EnvironmentalHazard"), TEXT("WildernessHazard"), TEXT("Generic"), TEXT("EldritchStorm") } },
+			{ TEXT("EDnd5eThreat"), &StaticEnum<EDnd5eThreat>, { TEXT("Unspecified"), TEXT("Setback"), TEXT("Nuisance"), TEXT("Moderate"), TEXT("Dangerous"), TEXT("Deadly") } },
+			{ TEXT("EDnd5eTrapInitiative"), &StaticEnum<EDnd5eTrapInitiative>, { TEXT("Unspecified"), TEXT("Count10"), TEXT("Count20"), TEXT("Counts20And10") } },
 			{ TEXT("EDnd5eFacilitySpace"), &StaticEnum<EDnd5eFacilitySpace>, { TEXT("Unspecified"), TEXT("Cramped"), TEXT("Roomy"), TEXT("Vast") } },
 			{ TEXT("EDnd5eFacilityOrder"), &StaticEnum<EDnd5eFacilityOrder>, { TEXT("Unspecified"), TEXT("Craft"), TEXT("Empower"), TEXT("Harvest"), TEXT("Recruit"), TEXT("Research"), TEXT("Trade") } },
 			{ TEXT("EDnd5eHirelingCountKind"), &StaticEnum<EDnd5eHirelingCountKind>, { TEXT("Unspecified"), TEXT("Exact"), TEXT("Minimum"), TEXT("Range") } },

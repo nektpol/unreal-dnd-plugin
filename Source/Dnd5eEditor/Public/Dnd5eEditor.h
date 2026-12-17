@@ -23,10 +23,12 @@ public:
  void LoadRewardDataset();
  void LoadFacilityDataset();
  void LoadObjectDataset();
+ void LoadTrapHazardDataset();
  void LoadPsionicDataset();
  void OpenRewardDatasetSettings();
  void OpenFacilityDatasetSettings();
  void OpenObjectDatasetSettings();
+ void OpenTrapHazardDatasetSettings();
  void OpenPsionicDatasetSettings();
 
 private:
@@ -53,14 +55,17 @@ private:
 void OpenRewardBrowser();
 void OpenFacilityBrowser();
 void OpenObjectBrowser();
+void OpenTrapHazardBrowser();
 void OpenPsionicBrowser();
  TSharedRef<SDockTab> SpawnRewardBrowser(const FSpawnTabArgs& Args);
  TSharedRef<SDockTab> SpawnFacilityBrowser(const FSpawnTabArgs& Args);
  TSharedRef<SDockTab> SpawnObjectBrowser(const FSpawnTabArgs& Args);
+ TSharedRef<SDockTab> SpawnTrapHazardBrowser(const FSpawnTabArgs& Args);
  TSharedRef<SDockTab> SpawnPsionicBrowser(const FSpawnTabArgs& Args);
  TWeakPtr<SDockTab> RewardBrowserTab;
  TWeakPtr<SDockTab> FacilityBrowserTab;
  TWeakPtr<SDockTab> ObjectBrowserTab;
+ TWeakPtr<SDockTab> TrapHazardBrowserTab;
  TWeakPtr<SDockTab> PsionicBrowserTab;
 	bool bEditorUiRegistered = false;
 	void OpenBestiaryBrowser();

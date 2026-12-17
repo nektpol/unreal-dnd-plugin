@@ -2,9 +2,9 @@
 
 Runtime APIs and editor integration are tested by Dnd5eEditor under the Dnd5e automation prefix. The suite uses Unreal's C++ automation framework, editor context, product filter, and WITH_DEV_AUTOMATION_TESTS guard. Tests are not part of the packaged runtime module. Runtime models/helpers are exercised across the module boundary; editor settings/session behavior has separate cases.
 
-On 17 December 2026 the Win64 Development Editor build succeeded with Unreal Engine 5.8. **All 1,273 selected tests passed**, including the Objects, Bastions, Psionics and Rewards groups. The run supplied roots for Objects, Bastions, Psionics, Rewards, Origins, options, classes, shared rules, Bestiary, SRD Bestiary and local artwork. The host log is `Saved/Logs/ObjectsFinal.log`. Test selection depends on the dataset arguments.
+On 17 December 2026 the Win64 Development Editor build succeeded with Unreal Engine 5.8. **All 1,288 selected tests passed**, including the Traps and Hazards, Objects, Bastions, Psionics and Rewards groups. The run supplied roots for Traps and Hazards, Objects, Bastions, Psionics, Rewards, Origins, options, classes, shared rules, Bestiary, SRD Bestiary and local artwork. The host log is `Saved/Logs/TrapsHazardsFinal.log`. Test selection depends on the dataset arguments.
 
-The fixed model manifest covers 179 structs and 1,021 fields. The Objects tests also check the default values, copies and serialization of the shared Bestiary defense lists and entries. The native tag manifest contains 197 identities. Creature models and loader/browser behaviors also have dedicated Bestiary tests. Schema/default/copy/serialization, Blueprint access and reflected invocation, extraction reset/copy behavior, and domain behavior are checked separately. Do not interpret a storage contract as proof of full D&D rule semantics. Older batch counts later in this document describe historical verification runs.
+The fixed model manifest covers 182 structs and 1,052 fields. The Objects tests also check the default values, copies and serialization of the shared Bestiary defense lists and entries. The native tag manifest contains 198 identities. Creature models and loader/browser behaviors also have dedicated Bestiary tests. Schema/default/copy/serialization, Blueprint access and reflected invocation, extraction reset/copy behavior, and domain behavior are checked separately. Do not interpret a storage contract as proof of full D&D rule semantics. Older batch counts later in this document describe historical verification runs.
 
 ## Coverage
 
@@ -83,7 +83,7 @@ The fixed model and tag manifests are compiled test expectations, reviewed again
 
 Storage probes deliberately populate every reflected field, including FName diagnostic codes using controlled test identifiers and inactive optional fields, to detect dropped data. They are serialization probes, not validated D&D definitions. The separately authored synthetic spell exercises contextual composition. Neither probe pretends that an extraction helper validates a rule: correctly typed default payloads remain extractable under the documented contract.
 
-The extraction tests load development-only child tags from temporary INI sources under the host Saved/Automation directory, then delete the generated files. Editor modules cannot declare native gameplay tags, so these fixtures are not native declarations or persistent project-config edits. Their in-memory dictionary nodes may remain until the editor worker exits/restarts. They prove that hierarchical descendants cannot bypass exact discriminator matching. The 197 documented exported native identities belong to the runtime module.
+The extraction tests load development-only child tags from temporary INI sources under the host Saved/Automation directory, then delete the generated files. Editor modules cannot declare native gameplay tags, so these fixtures are not native declarations or persistent project-config edits. Their in-memory dictionary nodes may remain until the editor worker exits/restarts. They prove that hierarchical descendants cannot bypass exact discriminator matching. The 198 documented exported native identities belong to the runtime module.
 
 ## Running the suite
 
@@ -136,7 +136,7 @@ All test sources live under Source/Dnd5eEditor/Private/Tests and are guarded by 
 | Dnd5eScaledRollTests.cpp | Scaling parser matrix, extractor/display/failure behavior, and opt-in raw-source versus typed-output audit |
 | Dnd5eModelTests.cpp | Parameterized model/default/Blueprint-reflection cases, copies/serialization, and 17 enum contracts |
 | Dnd5eExtractionTests.cpp | Parameterized extraction failure matrix, inner dice values, transient child-tag fixture loading, and reflected Blueprint function signatures |
-| Dnd5eNativeTagContracts.inl | Frozen expected symbol/string pairs for all 197 exported native identities |
+| Dnd5eNativeTagContracts.inl | Frozen expected symbol/string pairs for all 198 exported native identities |
 | Dnd5eTagTests.cpp | Native registration, uniqueness, hierarchy/role checks, and configured legacy text-import redirects |
 | Dnd5eJsonContractTests.cpp | Cross-module JSON request/result storage tests, diagnostic codes/locations, and value replacement |
 | Dnd5eJsonSpellReaderTests.cpp | Synthetic reader scenarios, rejected-field matrix, recursive Content/inline conversion, new scaling values, percentile/sentinel bounds, input/conversion budgets, and optional explicit-file/directory audits |
@@ -564,3 +564,18 @@ Select `Dnd5e.Objects`. The first three cases use synthetic data. To exercise th
 The [Objects](objects.md) audit for 2.39.0 covers 37 objects across 12 publications. The records comprise 26 siege weapons, one generic object and ten other objects. There are 33 supplied ability scores, five movement entries, one special AC, five special HP values and 30 actions. Seven actions store separate attack and hit entries. The reference inventory comprises 47 inline record references, seven resolved reprints, four document links and two quick references. The reader preserved no unsupported primary fields or Content.
 
 Of 11 supplementary rows, ten have primary counterparts and one supplies shared artwork to three of those ten. The 37 primary token uses, six alternate tokens and 13 gallery image uses resolve to 50 distinct local files. All 50 decoded on Win64. The host writes the aggregate report to `Saved/Automation/ObjectAudit/coverage.tsv`. Slate tests inspect the widget tree under NullRHI, so layout and appearance still require visual inspection.
+
+## Traps and Hazards
+
+Select `Dnd5e.TrapsHazards`. Three tests use synthetic documents. To run the local audit, add `-Dnd5eTrapsHazardsRoot="<absolute data directory>"` containing both `trapshazards.json` and `fluff-trapshazards.json`. The optional `-Dnd5eTrapsHazardsArtworkRoot="<absolute img directory>"` enables image decoding. Also supplying `-Dnd5eObjectsRoot="<absolute data directory>"` checks hazard references from Objects. Without the trap and hazard root, the local audit reports the missing input and skips that check.
+
+| Test under `Dnd5e.TrapsHazards` | Checks |
+| --- | --- |
+| `Reader.MixedPublications` | Same-name trap and hazard, distinct publication IDs, supplementary attachment, durations, ratings, zero bonus, reference paths, conflicts, omitted sources and unknown declarations |
+| `Reader.AtomicFailure` | Malformed tiers, threats, durations, initiative, bonuses, invalid reprints and duplicate rows. Direct catalog rejection and failed imports both preserve prior data |
+| `Editor.SelectionAndReload` | Slate content, publication switches, source locations, missing imagery, detection threshold, typed inspector lifetime and selection cleanup |
+| `LocalSnapshot` | File import, primary-only reload, category totals, complete sections, references, typed Content, image decoding and failure recovery |
+
+The 2.39.0 [Traps and Hazards](traps-hazards.md) audit loaded 37 traps and 73 hazards from 14 publications. It found 52 ratings across 46 records, 22 triggers, 10 effects, 14 countermeasure sections, four complex traps, four haunt bonuses and eight durations. All eight supplementary records attached and all eight gallery images decoded. The reader produced no preserved primary declarations or unsupported Content fallbacks.
+
+Of 359 record references, 23 are reprints and all 23 resolved. The two inline hazard references in the dataset have one exact match and one missing publication. The three hazard references in Objects have one exact match and two missing publications. Source-free references deliberately return candidates. The audit writes aggregate counts to `Saved/Automation/TrapsHazardsAudit/coverage.tsv`. Slate tests inspect the widget tree under NullRHI. They do not compare rendered pixels.

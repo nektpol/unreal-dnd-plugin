@@ -726,6 +726,8 @@ A supplied duration measurement requires a meaningful positive amount and known 
 
 ### Duration
 
+[Traps and Hazards](traps-hazards.md#kinds-and-ratings) reuse this value. Instantaneous trap durations set only the kind. Special trap durations store the supplied ending condition as Content in `Description`.
+
 `EDnd5eDurationKind : uint8` and `FDnd5eDuration` are in `Values/Dnd5eDuration.h`. Enum members: Unspecified, Instantaneous, Timed, Permanent, Special.
 
 | Field | C++ type and default | Meaning |
@@ -1700,7 +1702,7 @@ The reader assigns this qualifier only when the pantheon is supplied. The public
 
 SourceInclusion has Unspecified, Excluded, Included, IncludedWithAlternateName. DataAvailability has Unknown, Absent, Present. An absent source membership property creates no entry; explicit false creates Excluded. Hints report source availability, independently of loaded supplementary data. Native document kinds are Dnd5e.Document.Kind.Book/Adventure; inline wrappers are Content.Inline.DocumentLink/QuickReference/QueryLink with exact corresponding payloads. TryGetDocumentLink, TryGetQuickReference, and TryGetQueryLink follow the existing exact-kind/type, reset-on-failure, independent-copy contract.
 
-The spell adapter maps generic spell/item/creature/condition/status/action/skill/sense/hazard/variantrule/race/feat/background selectors and typed classFeature qualifiers. Only explicit-source spells receive the existing v1 spell ID. Other domains and omitted publications remain typed selectors without fabricated IDs. Document and query destinations retain locators/DSL and do not masquerade as record IDs or executable queries.
+The shared Content reader maps publication selectors across domains. A qualified reference can carry its domain ID, including [objects](objects.md), [traps and hazards](traps-hazards.md), spells and shared rules. An omitted publication stays explicit on the selector. The trap and hazard catalog restricts source-free candidates to the selector's category and dataset namespace. Document links and query destinations keep their own locators and expressions.
 
 Presentation additionally supports Content.Presentation.HangingList and NoWrap. Hanging lists use MarkerStyle=None while preserving labels/body order; fractional column weights and known alignments coexist with NoWrap. Unknown layout evidence remains retained, and evidence accumulation merges existing JSON instead of overwriting it.
 

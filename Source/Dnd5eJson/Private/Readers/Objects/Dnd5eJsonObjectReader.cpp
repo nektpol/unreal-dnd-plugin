@@ -188,6 +188,6 @@ namespace Dnd5eJsonReader::Objects
 FDnd5eJsonObjectReadResult FDnd5eJsonObjectReader::ReadDocuments(const TArray<FDnd5eJsonDocument>& Documents)
 {
  return Dnd5eJsonReader::Publications::Read<FDnd5eObjectRecord,FDnd5eJsonObjectReadResult,FDnd5eObjectCatalog>(
-  Documents,TEXT("object"),TEXT("objectFluff"),Dnd5e::Category::Object,TEXT("Dnd5e.Objects.InvalidInput"),
+  Documents,{{TEXT("object"),TEXT("objectFluff"),Dnd5e::Category::Object}},TEXT("Dnd5e.Objects.InvalidInput"),
   Dnd5e::Objects::TryMakeId,Dnd5eJsonReader::Objects::ReadPrimary,true);
 }

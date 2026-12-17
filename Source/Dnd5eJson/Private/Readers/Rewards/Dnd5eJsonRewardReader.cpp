@@ -71,6 +71,6 @@ namespace Dnd5eJsonReader::Rewards
 FDnd5eJsonRewardReadResult FDnd5eJsonRewardReader::ReadDocuments(const TArray<FDnd5eJsonDocument>& Documents)
 {
  return Dnd5eJsonReader::Publications::Read<FDnd5eReward,FDnd5eJsonRewardReadResult,FDnd5eRewardCatalog>(
-  Documents,TEXT("reward"),TEXT("rewardFluff"),Dnd5e::Category::Reward,TEXT("Dnd5e.Rewards.InvalidInput"),
+  Documents,{{TEXT("reward"),TEXT("rewardFluff"),Dnd5e::Category::Reward}},TEXT("Dnd5e.Rewards.InvalidInput"),
   Dnd5e::Rewards::TryMakeId,Dnd5eJsonReader::Rewards::ReadPrimary);
 }

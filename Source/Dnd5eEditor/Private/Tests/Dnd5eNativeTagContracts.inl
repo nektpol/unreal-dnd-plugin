@@ -58,6 +58,7 @@
 { &Dnd5e::Category::Skill, TEXT("Dnd5e.Category.Skill") },
 { &Dnd5e::Category::Sense, TEXT("Dnd5e.Category.Sense") },
 { &Dnd5e::Category::Hazard, TEXT("Dnd5e.Category.Hazard") },
+{ &Dnd5e::Category::Trap, TEXT("Dnd5e.Category.Trap") },
 { &Dnd5e::Category::Rule, TEXT("Dnd5e.Category.Rule") },
 { &Dnd5e::Category::ClassFeature, TEXT("Dnd5e.Category.ClassFeature") },
 { &Dnd5e::Document::Kind::Book, TEXT("Dnd5e.Document.Kind.Book") },

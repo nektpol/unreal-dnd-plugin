@@ -10,7 +10,7 @@ namespace
 	TArray<FTokenCase> Tokens()
 	{
 		TArray<FTokenCase> Cases;
-		for (const TCHAR* Tag : {TEXT("spell"), TEXT("item"), TEXT("creature"), TEXT("condition"), TEXT("status"), TEXT("action"), TEXT("skill"), TEXT("sense"), TEXT("language"), TEXT("disease"), TEXT("class"), TEXT("hazard"), TEXT("variantrule"), TEXT("race"), TEXT("feat"), TEXT("optfeature"), TEXT("background")})
+		for (const TCHAR* Tag : {TEXT("spell"), TEXT("item"), TEXT("creature"), TEXT("condition"), TEXT("status"), TEXT("action"), TEXT("skill"), TEXT("sense"), TEXT("language"), TEXT("disease"), TEXT("class"), TEXT("trap"), TEXT("hazard"), TEXT("variantrule"), TEXT("race"), TEXT("feat"), TEXT("optfeature"), TEXT("background")})
 		{
 			Cases.Add({FString(Tag) + TEXT("Explicit"), FString(TEXT("{@")) + Tag + TEXT(" Invented|SYN|label}"), TEXT("Reference")});
 			Cases.Add({FString(Tag) + TEXT("Omitted"), FString(TEXT("{@")) + Tag + TEXT(" Invented}"), TEXT("Reference")});
@@ -68,7 +68,16 @@ bool FDnd5eCoverageTokensTest::RunTest(const FString& Parameters)
 		const bool RuleId = C->Name == TEXT("conditionExplicit") || C->Name == TEXT("statusExplicit") || C->Name == TEXT("actionExplicit") ||
 			C->Name == TEXT("skillExplicit") || C->Name == TEXT("senseExplicit") || C->Name == TEXT("languageExplicit") || C->Name == TEXT("diseaseExplicit");
 		const bool ClassId=C->Name==TEXT("classExplicit") || C->Name==TEXT("FeatureFull") || C->Name==TEXT("SubclassFeatureFull");
-		TestEqual(TEXT("Complete references in supported domains receive normalized IDs"), Ref.bHasTargetRecordId, C->Name == TEXT("spellExplicit") || RuleId || ClassId || C->Name==TEXT("featExplicit") || C->Name==TEXT("optfeatureExplicit") || C->Name==TEXT("raceExplicit") || C->Name==TEXT("backgroundExplicit"));
+		const bool TrapId=C->Name==TEXT("trapExplicit"), HazardId=C->Name==TEXT("hazardExplicit");
+		TestEqual(TEXT("Complete references in supported domains receive normalized IDs"), Ref.bHasTargetRecordId,
+			C->Name==TEXT("spellExplicit") || RuleId || ClassId || TrapId || HazardId || C->Name==TEXT("featExplicit") ||
+			C->Name==TEXT("optfeatureExplicit") || C->Name==TEXT("raceExplicit") || C->Name==TEXT("backgroundExplicit"));
+		if (TrapId || HazardId)
+		{
+			TestEqual(TEXT("Trap and hazard publications use distinct keys"),Ref.TargetRecordId.SourceKey,
+				FString(TrapId?TEXT("dnd5e:trap:v1:invented|syn"):TEXT("dnd5e:hazard:v1:invented|syn")));
+			TestEqual(TEXT("ID and selector agree on category"),Ref.TargetRecordId.Category,Ref.TargetSelector.Category);
+		}
 		if (C->Name==TEXT("featExplicit")||C->Name==TEXT("optfeatureExplicit")) { TestEqual(TEXT("Option references use their qualified identity contract"),Ref.TargetRecordId.SourceKey,FString(TEXT("dnd5e:option:v1:invented|syn"))); }
 		if (RuleId) { TestEqual(TEXT("Rule identity uses the documented source key"), Ref.TargetRecordId.SourceKey, FString(TEXT("dnd5e:rule:v1:invented|syn"))); }
 		if (C->Name.StartsWith(TEXT("Feature"))) { const auto* Feature = Ref.TargetSelector.Qualifier.GetPtr<FDnd5eClassFeatureSelector>(); TestTrue(TEXT("Typed feature qualifier"), Feature && Feature->Level == (Explicit ? 20 : 3)); }

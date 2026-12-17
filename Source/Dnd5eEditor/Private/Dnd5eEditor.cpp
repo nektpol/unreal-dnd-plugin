@@ -35,10 +35,13 @@
 #include "Subsystems/Rewards/Dnd5eEditorRewardDatasetSubsystem.h"
 #include "Browser/Bastions/SDnd5eFacilityBrowser.h"
 #include "Browser/Objects/SDnd5eObjectBrowser.h"
+#include "Browser/TrapsHazards/SDnd5eTrapHazardBrowser.h"
 #include "Settings/Bastions/Dnd5eEditorFacilityDatasetSettings.h"
 #include "Settings/Objects/Dnd5eEditorObjectDatasetSettings.h"
+#include "Settings/TrapsHazards/Dnd5eEditorTrapHazardDatasetSettings.h"
 #include "Subsystems/Bastions/Dnd5eEditorFacilityDatasetSubsystem.h"
 #include "Subsystems/Objects/Dnd5eEditorObjectDatasetSubsystem.h"
+#include "Subsystems/TrapsHazards/Dnd5eEditorTrapHazardDatasetSubsystem.h"
 #include "Browser/Psionics/SDnd5ePsionicBrowser.h"
 #include "Settings/Psionics/Dnd5eEditorPsionicDatasetSettings.h"
 #include "Subsystems/Psionics/Dnd5eEditorPsionicDatasetSubsystem.h"
@@ -56,6 +59,7 @@ namespace
     const FName RewardBrowserTabName(TEXT("Dnd5eRewardBrowser"));
     const FName FacilityBrowserTabName(TEXT("Dnd5eFacilityBrowser"));
     const FName ObjectBrowserTabName(TEXT("Dnd5eObjectBrowser"));
+    const FName TrapHazardBrowserTabName(TEXT("Dnd5eTrapHazardBrowser"));
     const FName PsionicBrowserTabName(TEXT("Dnd5ePsionicBrowser"));
 
     void WriteDatasetDiagnostics(FMessageLog& Log, const TArray<FDnd5eDiagnostic>& Diagnostics)
@@ -98,6 +102,8 @@ void FDnd5eEditorModule::StartupModule()
         .SetDisplayName(LOCTEXT("FacilityBrowserTitle","Dnd5e Bastions Browser")).SetMenuType(ETabSpawnerMenuType::Hidden);
     FGlobalTabmanager::Get()->RegisterNomadTabSpawner(ObjectBrowserTabName,FOnSpawnTab::CreateRaw(this,&FDnd5eEditorModule::SpawnObjectBrowser))
         .SetDisplayName(LOCTEXT("ObjectBrowserTitle","Dnd5e Objects Browser")).SetMenuType(ETabSpawnerMenuType::Hidden);
+    FGlobalTabmanager::Get()->RegisterNomadTabSpawner(TrapHazardBrowserTabName,FOnSpawnTab::CreateRaw(this,&FDnd5eEditorModule::SpawnTrapHazardBrowser))
+        .SetDisplayName(LOCTEXT("TrapHazardBrowserTitle","Dnd5e Traps and Hazards Browser")).SetMenuType(ETabSpawnerMenuType::Hidden);
     FGlobalTabmanager::Get()->RegisterNomadTabSpawner(PsionicBrowserTabName,FOnSpawnTab::CreateRaw(this,&FDnd5eEditorModule::SpawnPsionicBrowser))
         .SetDisplayName(LOCTEXT("PsionicBrowserTitle","Dnd5e Psionics Browser")).SetMenuType(ETabSpawnerMenuType::Hidden);
     FMessageLogInitializationOptions Options;
@@ -142,7 +148,9 @@ void FDnd5eEditorModule::ShutdownModule()
         if (TSharedPtr<SDockTab> Tab=FacilityBrowserTab.Pin()) { Tab->SetContent(SNullWidget::NullWidget);Tab->RequestCloseTab(); }
         FGlobalTabmanager::Get()->UnregisterNomadTabSpawner(FacilityBrowserTabName);
         if (TSharedPtr<SDockTab> Tab=ObjectBrowserTab.Pin()) { Tab->SetContent(SNullWidget::NullWidget);Tab->RequestCloseTab(); }
+        if (TSharedPtr<SDockTab> Tab=TrapHazardBrowserTab.Pin()) { Tab->SetContent(SNullWidget::NullWidget);Tab->RequestCloseTab(); }
         FGlobalTabmanager::Get()->UnregisterNomadTabSpawner(ObjectBrowserTabName);
+        FGlobalTabmanager::Get()->UnregisterNomadTabSpawner(TrapHazardBrowserTabName);
         if (TSharedPtr<SDockTab> Tab=PsionicBrowserTab.Pin()) { Tab->SetContent(SNullWidget::NullWidget);Tab->RequestCloseTab(); }
         FGlobalTabmanager::Get()->UnregisterNomadTabSpawner(PsionicBrowserTabName);
     }
@@ -151,6 +159,7 @@ void FDnd5eEditorModule::ShutdownModule()
     RewardBrowserTab.Reset();
     FacilityBrowserTab.Reset();
     ObjectBrowserTab.Reset();
+    TrapHazardBrowserTab.Reset();
     PsionicBrowserTab.Reset();
     BestiaryBrowserTab.Reset();
     SpellBrowserTab.Reset();
@@ -188,6 +197,9 @@ void FDnd5eEditorModule::RegisterMenus()
     Section.AddMenuEntry("Dnd5eObjectDatasetSettings",LOCTEXT("ObjectSettings","Dnd5e Object Dataset Settings"),LOCTEXT("ObjectSettingsTip","Choose a local data directory and publication namespace."),FSlateIcon(),FUIAction(FExecuteAction::CreateRaw(this,&FDnd5eEditorModule::OpenObjectDatasetSettings)));
     Section.AddMenuEntry("Dnd5eLoadObjectDataset",LOCTEXT("LoadObjects","Load Dnd5e Object Dataset"),LOCTEXT("LoadObjectsTip","Load objects and optional supplementary artwork."),FSlateIcon(),FUIAction(FExecuteAction::CreateRaw(this,&FDnd5eEditorModule::LoadObjectDataset)));
     Section.AddMenuEntry("Dnd5eObjectBrowser",LOCTEXT("ObjectBrowser","Dnd5e Objects Browser"),LOCTEXT("ObjectBrowserTip","Inspect object statistics, actions, images and reprints."),FSlateIcon(),FUIAction(FExecuteAction::CreateRaw(this,&FDnd5eEditorModule::OpenObjectBrowser)));
+    Section.AddMenuEntry("Dnd5eTrapHazardDatasetSettings",LOCTEXT("TrapHazardSettings","Dnd5e Traps and Hazards Dataset Settings"),LOCTEXT("TrapHazardSettingsTip","Choose a local data directory and publication namespace."),FSlateIcon(),FUIAction(FExecuteAction::CreateRaw(this,&FDnd5eEditorModule::OpenTrapHazardDatasetSettings)));
+    Section.AddMenuEntry("Dnd5eLoadTrapHazardDataset",LOCTEXT("LoadTrapsHazards","Load Dnd5e Traps and Hazards Dataset"),LOCTEXT("LoadTrapsHazardsTip","Load traps and hazards and optional supplementary artwork."),FSlateIcon(),FUIAction(FExecuteAction::CreateRaw(this,&FDnd5eEditorModule::LoadTrapHazardDataset)));
+    Section.AddMenuEntry("Dnd5eTrapHazardBrowser",LOCTEXT("TrapHazardBrowser","Dnd5e Traps and Hazards Browser"),LOCTEXT("TrapHazardBrowserTip","Inspect trap triggers, hazard ratings, images and reprints."),FSlateIcon(),FUIAction(FExecuteAction::CreateRaw(this,&FDnd5eEditorModule::OpenTrapHazardBrowser)));
     Section.AddMenuEntry("Dnd5ePsionicDatasetSettings",LOCTEXT("PsionicSettings","Dnd5e Psionic Dataset Settings"),LOCTEXT("PsionicSettingsTip","Choose a local data directory and publication namespace."),FSlateIcon(),FUIAction(FExecuteAction::CreateRaw(this,&FDnd5eEditorModule::OpenPsionicDatasetSettings)));
     Section.AddMenuEntry("Dnd5eLoadPsionicDataset",LOCTEXT("LoadPsionics","Load Dnd5e Psionic Dataset"),LOCTEXT("LoadPsionicsTip","Load disciplines and talents from the selected local directory."),FSlateIcon(),FUIAction(FExecuteAction::CreateRaw(this,&FDnd5eEditorModule::LoadPsionicDataset)));
     Section.AddMenuEntry("Dnd5ePsionicBrowser",LOCTEXT("PsionicBrowser","Dnd5e Psionics Browser"),LOCTEXT("PsionicBrowserTip","Inspect talents, disciplines, psychic focus and mode costs."),FSlateIcon(),FUIAction(FExecuteAction::CreateRaw(this,&FDnd5eEditorModule::OpenPsionicBrowser)));
@@ -508,6 +520,28 @@ void FDnd5eEditorModule::OpenObjectBrowser() { FGlobalTabmanager::Get()->TryInvo
 TSharedRef<SDockTab> FDnd5eEditorModule::SpawnObjectBrowser(const FSpawnTabArgs& Args)
 {
  TSharedRef<SDockTab> Tab=SNew(SDockTab).TabRole(ETabRole::NomadTab)[SNew(SDnd5eObjectBrowser)];ObjectBrowserTab=Tab;return Tab;
+}
+void FDnd5eEditorModule::OpenTrapHazardDatasetSettings()
+{
+ const auto* Settings=GetDefault<UDnd5eEditorTrapHazardDatasetSettings>();
+ FModuleManager::LoadModuleChecked<ISettingsModule>(TEXT("Settings")).ShowViewer(Settings->GetContainerName(),Settings->GetCategoryName(),Settings->GetSectionName());
+}
+void FDnd5eEditorModule::LoadTrapHazardDataset()
+{
+ FMessageLog Log(DatasetLogName);Log.SuppressLoggingToOutputLog();Log.NewPage(LOCTEXT("TrapHazardLoadPage","Traps and hazards dataset load"));
+ auto* Session=GEditor?GEditor->GetEditorSubsystem<UDnd5eEditorTrapHazardDatasetSubsystem>():nullptr;
+ if (!Session) { Log.Error(LOCTEXT("TrapHazardSessionUnavailable","The editor traps and hazards dataset service is unavailable."));Log.Open(EMessageSeverity::Info,true);return; }
+ auto* Settings=GetMutableDefault<UDnd5eEditorTrapHazardDatasetSettings>();Settings->SaveConfig();
+ const auto& Result=Session->LoadSelection(Settings->DatasetRoot.Path,Settings->DatasetNamespace,Settings->bIncludeSupplementary);
+ if (Result.Status==EDnd5eJsonReadStatus::Success)
+ { Log.Info(FText::Format(LOCTEXT("TrapsHazardsLoaded","Loaded {0} traps and hazards with {1} diagnostics."),FText::AsNumber(Result.RecordCount),FText::AsNumber(Result.Diagnostics.Num()))); }
+ else { Log.Error(FText::Format(LOCTEXT("TrapHazardLoadFailure","Load failed. The active traps and hazards catalog still contains {0} records."),FText::AsNumber(Session->GetRecordCount()))); }
+ WriteDatasetDiagnostics(Log,Result.Diagnostics);Log.Open(EMessageSeverity::Info,true);
+}
+void FDnd5eEditorModule::OpenTrapHazardBrowser() { FGlobalTabmanager::Get()->TryInvokeTab(TrapHazardBrowserTabName); }
+TSharedRef<SDockTab> FDnd5eEditorModule::SpawnTrapHazardBrowser(const FSpawnTabArgs& Args)
+{
+ TSharedRef<SDockTab> Tab=SNew(SDockTab).TabRole(ETabRole::NomadTab)[SNew(SDnd5eTrapHazardBrowser)];TrapHazardBrowserTab=Tab;return Tab;
 }
 void FDnd5eEditorModule::OpenPsionicDatasetSettings()
 {

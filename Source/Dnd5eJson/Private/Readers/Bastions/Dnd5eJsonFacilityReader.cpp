@@ -128,6 +128,6 @@ namespace Dnd5eJsonReader::Bastions
 FDnd5eJsonFacilityReadResult FDnd5eJsonFacilityReader::ReadDocuments(const TArray<FDnd5eJsonDocument>& Documents)
 {
  return Dnd5eJsonReader::Publications::Read<FDnd5eFacility,FDnd5eJsonFacilityReadResult,FDnd5eFacilityCatalog>(
-  Documents,TEXT("facility"),TEXT("facilityFluff"),Dnd5e::Category::Facility,TEXT("Dnd5e.Bastions.InvalidInput"),
+  Documents,{{TEXT("facility"),TEXT("facilityFluff"),Dnd5e::Category::Facility}},TEXT("Dnd5e.Bastions.InvalidInput"),
   Dnd5e::Bastions::TryMakeId,Dnd5eJsonReader::Bastions::ReadPrimary);
 }

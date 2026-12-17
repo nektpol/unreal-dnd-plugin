@@ -46,7 +46,7 @@ namespace Dnd5e::PublicationLookup
   }
   for (const auto& R:Records)
   {
-   if (R.Header.RecordId.DatasetNamespace==Namespace&&Same(S.Name,R.Identity.Name)) { Candidates.Add(R.Header.RecordId); }
+   if (R.Identity.Category==Category&&R.Header.RecordId.DatasetNamespace==Namespace&&Same(S.Name,R.Identity.Name)) { Candidates.Add(R.Header.RecordId); }
   }
   return Status::MissingSource;
  }
