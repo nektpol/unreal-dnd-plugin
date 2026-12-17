@@ -5,6 +5,7 @@
 #include "Grants/Dnd5eGrantTypes.h"
 #include "Options/Dnd5eOptionLibrary.h"
 #include "Bastions/Dnd5eFacility.h"
+#include "Objects/Dnd5eObjectRecord.h"
 #include "Grants/Dnd5eEquipmentGrant.h"
 #include "Grants/Dnd5eSpellGrant.h"
 #include "Catalog/Dnd5eItemDefinitionCatalog.h"
@@ -92,6 +93,8 @@ namespace
 		{
 			{ TEXT("EDnd5eOptionRequirementKind"), &StaticEnum<EDnd5eOptionRequirementKind>, { TEXT("Level"), TEXT("Ability"), TEXT("Feat"), TEXT("OptionalFeature"), TEXT("Species"), TEXT("Background"), TEXT("Spell"), TEXT("Proficiency"), TEXT("Campaign"), TEXT("Feature"), TEXT("Item"), TEXT("Pact"), TEXT("FeatCategory"), TEXT("ExclusiveFeatCategory"), TEXT("Spellcasting"), TEXT("Spellcasting2020"), TEXT("SpellcastingFeature"), TEXT("Other"), TEXT("OtherSummary"), TEXT("Membership"), TEXT("SpellcastingFocus"), TEXT("Expertise") } },
 			{ TEXT("EDnd5eFacilityKind"), &StaticEnum<EDnd5eFacilityKind>, { TEXT("Unspecified"), TEXT("Basic"), TEXT("Special") } },
+			{ TEXT("EDnd5eCreatureDefenseEntryKind"), &StaticEnum<EDnd5eCreatureDefenseEntryKind>, { TEXT("Type"), TEXT("Group"), TEXT("Special") } },
+			{ TEXT("EDnd5eObjectKind"), &StaticEnum<EDnd5eObjectKind>, { TEXT("Unspecified"), TEXT("Generic"), TEXT("SiegeWeapon"), TEXT("Other") } },
 			{ TEXT("EDnd5eFacilitySpace"), &StaticEnum<EDnd5eFacilitySpace>, { TEXT("Unspecified"), TEXT("Cramped"), TEXT("Roomy"), TEXT("Vast") } },
 			{ TEXT("EDnd5eFacilityOrder"), &StaticEnum<EDnd5eFacilityOrder>, { TEXT("Unspecified"), TEXT("Craft"), TEXT("Empower"), TEXT("Harvest"), TEXT("Recruit"), TEXT("Research"), TEXT("Trade") } },
 			{ TEXT("EDnd5eHirelingCountKind"), &StaticEnum<EDnd5eHirelingCountKind>, { TEXT("Unspecified"), TEXT("Exact"), TEXT("Minimum"), TEXT("Range") } },

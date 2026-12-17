@@ -5,6 +5,7 @@
 #include "CoreMinimal.h"
 
 struct FDnd5eCreature;
+struct FDnd5eCreatureDefenseList;
 
 namespace Dnd5eBestiaryStatBlockText
 {
@@ -39,6 +40,7 @@ namespace Dnd5eBestiaryStatBlockText
 		FText ReferencesMarkup;
 	};
 
+	FString FormatDefenses(const FDnd5eCreatureDefenseList& List);
 	FStatBlock Build(const FDnd5eCreature& Creature);
 	FText Format(const FDnd5eCreature& Creature);
 }

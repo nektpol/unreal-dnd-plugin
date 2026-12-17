@@ -563,6 +563,11 @@ namespace
     }
 }
 
+FString Dnd5eBestiaryStatBlockText::FormatDefenses(const FDnd5eCreatureDefenseList& List)
+{
+    return FormatDefenseList(List);
+}
+
 Dnd5eBestiaryStatBlockText::FStatBlock Dnd5eBestiaryStatBlockText::Build(const FDnd5eCreature& Creature)
 {
     using namespace Dnd5eBrowserText;

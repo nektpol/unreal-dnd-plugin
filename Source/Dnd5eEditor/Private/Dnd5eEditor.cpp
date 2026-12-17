@@ -34,8 +34,11 @@
 #include "Settings/Rewards/Dnd5eEditorRewardDatasetSettings.h"
 #include "Subsystems/Rewards/Dnd5eEditorRewardDatasetSubsystem.h"
 #include "Browser/Bastions/SDnd5eFacilityBrowser.h"
+#include "Browser/Objects/SDnd5eObjectBrowser.h"
 #include "Settings/Bastions/Dnd5eEditorFacilityDatasetSettings.h"
+#include "Settings/Objects/Dnd5eEditorObjectDatasetSettings.h"
 #include "Subsystems/Bastions/Dnd5eEditorFacilityDatasetSubsystem.h"
+#include "Subsystems/Objects/Dnd5eEditorObjectDatasetSubsystem.h"
 #include "Browser/Psionics/SDnd5ePsionicBrowser.h"
 #include "Settings/Psionics/Dnd5eEditorPsionicDatasetSettings.h"
 #include "Subsystems/Psionics/Dnd5eEditorPsionicDatasetSubsystem.h"
@@ -52,6 +55,7 @@ namespace
     const FName OriginBrowserTabName(TEXT("Dnd5eOriginBrowser"));
     const FName RewardBrowserTabName(TEXT("Dnd5eRewardBrowser"));
     const FName FacilityBrowserTabName(TEXT("Dnd5eFacilityBrowser"));
+    const FName ObjectBrowserTabName(TEXT("Dnd5eObjectBrowser"));
     const FName PsionicBrowserTabName(TEXT("Dnd5ePsionicBrowser"));
 
     void WriteDatasetDiagnostics(FMessageLog& Log, const TArray<FDnd5eDiagnostic>& Diagnostics)
@@ -92,6 +96,8 @@ void FDnd5eEditorModule::StartupModule()
         .SetDisplayName(LOCTEXT("RewardBrowserTitle","Dnd5e Reward Browser")).SetMenuType(ETabSpawnerMenuType::Hidden);
     FGlobalTabmanager::Get()->RegisterNomadTabSpawner(FacilityBrowserTabName,FOnSpawnTab::CreateRaw(this,&FDnd5eEditorModule::SpawnFacilityBrowser))
         .SetDisplayName(LOCTEXT("FacilityBrowserTitle","Dnd5e Bastions Browser")).SetMenuType(ETabSpawnerMenuType::Hidden);
+    FGlobalTabmanager::Get()->RegisterNomadTabSpawner(ObjectBrowserTabName,FOnSpawnTab::CreateRaw(this,&FDnd5eEditorModule::SpawnObjectBrowser))
+        .SetDisplayName(LOCTEXT("ObjectBrowserTitle","Dnd5e Objects Browser")).SetMenuType(ETabSpawnerMenuType::Hidden);
     FGlobalTabmanager::Get()->RegisterNomadTabSpawner(PsionicBrowserTabName,FOnSpawnTab::CreateRaw(this,&FDnd5eEditorModule::SpawnPsionicBrowser))
         .SetDisplayName(LOCTEXT("PsionicBrowserTitle","Dnd5e Psionics Browser")).SetMenuType(ETabSpawnerMenuType::Hidden);
     FMessageLogInitializationOptions Options;
@@ -135,6 +141,8 @@ void FDnd5eEditorModule::ShutdownModule()
         FGlobalTabmanager::Get()->UnregisterNomadTabSpawner(RewardBrowserTabName);
         if (TSharedPtr<SDockTab> Tab=FacilityBrowserTab.Pin()) { Tab->SetContent(SNullWidget::NullWidget);Tab->RequestCloseTab(); }
         FGlobalTabmanager::Get()->UnregisterNomadTabSpawner(FacilityBrowserTabName);
+        if (TSharedPtr<SDockTab> Tab=ObjectBrowserTab.Pin()) { Tab->SetContent(SNullWidget::NullWidget);Tab->RequestCloseTab(); }
+        FGlobalTabmanager::Get()->UnregisterNomadTabSpawner(ObjectBrowserTabName);
         if (TSharedPtr<SDockTab> Tab=PsionicBrowserTab.Pin()) { Tab->SetContent(SNullWidget::NullWidget);Tab->RequestCloseTab(); }
         FGlobalTabmanager::Get()->UnregisterNomadTabSpawner(PsionicBrowserTabName);
     }
@@ -142,6 +150,7 @@ void FDnd5eEditorModule::ShutdownModule()
     OriginBrowserTab.Reset();
     RewardBrowserTab.Reset();
     FacilityBrowserTab.Reset();
+    ObjectBrowserTab.Reset();
     PsionicBrowserTab.Reset();
     BestiaryBrowserTab.Reset();
     SpellBrowserTab.Reset();
@@ -176,6 +185,9 @@ void FDnd5eEditorModule::RegisterMenus()
     Section.AddMenuEntry("Dnd5eFacilityDatasetSettings",LOCTEXT("FacilitySettings","Dnd5e Bastion Dataset Settings"),LOCTEXT("FacilitySettingsTip","Choose a local data directory and publication namespace."),FSlateIcon(),FUIAction(FExecuteAction::CreateRaw(this,&FDnd5eEditorModule::OpenFacilityDatasetSettings)));
     Section.AddMenuEntry("Dnd5eLoadFacilityDataset",LOCTEXT("LoadBastions","Load Dnd5e Bastion Dataset"),LOCTEXT("LoadBastionsTip","Load facilities, optional lore, artwork and reward definitions."),FSlateIcon(),FUIAction(FExecuteAction::CreateRaw(this,&FDnd5eEditorModule::LoadFacilityDataset)));
     Section.AddMenuEntry("Dnd5eFacilityBrowser",LOCTEXT("FacilityBrowser","Dnd5e Bastions Browser"),LOCTEXT("FacilityBrowserTip","Inspect facilities, requirements, staffing, orders and rewards."),FSlateIcon(),FUIAction(FExecuteAction::CreateRaw(this,&FDnd5eEditorModule::OpenFacilityBrowser)));
+    Section.AddMenuEntry("Dnd5eObjectDatasetSettings",LOCTEXT("ObjectSettings","Dnd5e Object Dataset Settings"),LOCTEXT("ObjectSettingsTip","Choose a local data directory and publication namespace."),FSlateIcon(),FUIAction(FExecuteAction::CreateRaw(this,&FDnd5eEditorModule::OpenObjectDatasetSettings)));
+    Section.AddMenuEntry("Dnd5eLoadObjectDataset",LOCTEXT("LoadObjects","Load Dnd5e Object Dataset"),LOCTEXT("LoadObjectsTip","Load objects and optional supplementary artwork."),FSlateIcon(),FUIAction(FExecuteAction::CreateRaw(this,&FDnd5eEditorModule::LoadObjectDataset)));
+    Section.AddMenuEntry("Dnd5eObjectBrowser",LOCTEXT("ObjectBrowser","Dnd5e Objects Browser"),LOCTEXT("ObjectBrowserTip","Inspect object statistics, actions, images and reprints."),FSlateIcon(),FUIAction(FExecuteAction::CreateRaw(this,&FDnd5eEditorModule::OpenObjectBrowser)));
     Section.AddMenuEntry("Dnd5ePsionicDatasetSettings",LOCTEXT("PsionicSettings","Dnd5e Psionic Dataset Settings"),LOCTEXT("PsionicSettingsTip","Choose a local data directory and publication namespace."),FSlateIcon(),FUIAction(FExecuteAction::CreateRaw(this,&FDnd5eEditorModule::OpenPsionicDatasetSettings)));
     Section.AddMenuEntry("Dnd5eLoadPsionicDataset",LOCTEXT("LoadPsionics","Load Dnd5e Psionic Dataset"),LOCTEXT("LoadPsionicsTip","Load disciplines and talents from the selected local directory."),FSlateIcon(),FUIAction(FExecuteAction::CreateRaw(this,&FDnd5eEditorModule::LoadPsionicDataset)));
     Section.AddMenuEntry("Dnd5ePsionicBrowser",LOCTEXT("PsionicBrowser","Dnd5e Psionics Browser"),LOCTEXT("PsionicBrowserTip","Inspect talents, disciplines, psychic focus and mode costs."),FSlateIcon(),FUIAction(FExecuteAction::CreateRaw(this,&FDnd5eEditorModule::OpenPsionicBrowser)));
@@ -474,6 +486,28 @@ void FDnd5eEditorModule::OpenFacilityBrowser() { FGlobalTabmanager::Get()->TryIn
 TSharedRef<SDockTab> FDnd5eEditorModule::SpawnFacilityBrowser(const FSpawnTabArgs& Args)
 {
  TSharedRef<SDockTab> Tab=SNew(SDockTab).TabRole(ETabRole::NomadTab)[SNew(SDnd5eFacilityBrowser)];FacilityBrowserTab=Tab;return Tab;
+}
+void FDnd5eEditorModule::OpenObjectDatasetSettings()
+{
+ const auto* Settings=GetDefault<UDnd5eEditorObjectDatasetSettings>();
+ FModuleManager::LoadModuleChecked<ISettingsModule>(TEXT("Settings")).ShowViewer(Settings->GetContainerName(),Settings->GetCategoryName(),Settings->GetSectionName());
+}
+void FDnd5eEditorModule::LoadObjectDataset()
+{
+ FMessageLog Log(DatasetLogName);Log.SuppressLoggingToOutputLog();Log.NewPage(LOCTEXT("ObjectLoadPage","Object dataset load"));
+ auto* Session=GEditor?GEditor->GetEditorSubsystem<UDnd5eEditorObjectDatasetSubsystem>():nullptr;
+ if (!Session) { Log.Error(LOCTEXT("ObjectSessionUnavailable","The editor objects dataset service is unavailable."));Log.Open(EMessageSeverity::Info,true);return; }
+ auto* Settings=GetMutableDefault<UDnd5eEditorObjectDatasetSettings>();Settings->SaveConfig();
+ const auto& Result=Session->LoadSelection(Settings->DatasetRoot.Path,Settings->DatasetNamespace,Settings->bIncludeSupplementary);
+ if (Result.Status==EDnd5eJsonReadStatus::Success)
+ { Log.Info(FText::Format(LOCTEXT("ObjectsLoaded","Loaded {0} objects with {1} diagnostics."),FText::AsNumber(Result.RecordCount),FText::AsNumber(Result.Diagnostics.Num()))); }
+ else { Log.Error(FText::Format(LOCTEXT("ObjectLoadFailure","Load failed. The active object catalog still contains {0} records."),FText::AsNumber(Session->GetRecordCount()))); }
+ WriteDatasetDiagnostics(Log,Result.Diagnostics);Log.Open(EMessageSeverity::Info,true);
+}
+void FDnd5eEditorModule::OpenObjectBrowser() { FGlobalTabmanager::Get()->TryInvokeTab(ObjectBrowserTabName); }
+TSharedRef<SDockTab> FDnd5eEditorModule::SpawnObjectBrowser(const FSpawnTabArgs& Args)
+{
+ TSharedRef<SDockTab> Tab=SNew(SDockTab).TabRole(ETabRole::NomadTab)[SNew(SDnd5eObjectBrowser)];ObjectBrowserTab=Tab;return Tab;
 }
 void FDnd5eEditorModule::OpenPsionicDatasetSettings()
 {

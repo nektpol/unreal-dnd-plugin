@@ -2,9 +2,9 @@
 
 Runtime APIs and editor integration are tested by Dnd5eEditor under the Dnd5e automation prefix. The suite uses Unreal's C++ automation framework, editor context, product filter, and WITH_DEV_AUTOMATION_TESTS guard. Tests are not part of the packaged runtime module. Runtime models/helpers are exercised across the module boundary; editor settings/session behavior has separate cases.
 
-On 16 December 2026 the Win64 Development Editor build succeeded with Unreal Engine 5.8. **All 1,253 selected tests passed**, including the Bastions, Psionics and Rewards groups. The run supplied roots for Bastions, Psionics, Rewards, Origins, options, classes, shared rules, Bestiary, SRD Bestiary and local artwork. The host log is `Saved/Logs/BastionsVerified.log`. Test selection depends on the dataset arguments.
+On 17 December 2026 the Win64 Development Editor build succeeded with Unreal Engine 5.8. **All 1,273 selected tests passed**, including the Objects, Bastions, Psionics and Rewards groups. The run supplied roots for Objects, Bastions, Psionics, Rewards, Origins, options, classes, shared rules, Bestiary, SRD Bestiary and local artwork. The host log is `Saved/Logs/ObjectsFinal.log`. Test selection depends on the dataset arguments.
 
-The fixed model manifest covers 172 structs and 968 fields. The native tag manifest contains 197 identities. Creature models and loader/browser behaviors also have dedicated Bestiary tests. Schema/default/copy/serialization, Blueprint access and reflected invocation, extraction reset/copy behavior, and domain behavior are checked separately. Do not interpret a storage contract as proof of full D&D rule semantics. Older batch counts later in this document describe historical verification runs.
+The fixed model manifest covers 179 structs and 1,021 fields. The Objects tests also check the default values, copies and serialization of the shared Bestiary defense lists and entries. The native tag manifest contains 197 identities. Creature models and loader/browser behaviors also have dedicated Bestiary tests. Schema/default/copy/serialization, Blueprint access and reflected invocation, extraction reset/copy behavior, and domain behavior are checked separately. Do not interpret a storage contract as proof of full D&D rule semantics. Older batch counts later in this document describe historical verification runs.
 
 ## Coverage
 
@@ -549,3 +549,18 @@ Select `Dnd5e.Bastions`. The first three tests use synthetic documents. For `Loc
 The [Bastions](bastions.md) audit for 2.39.0 found 70 facilities across five publications. Six are basic. The 64 special facilities include 21 at level 5, 22 at level 9, 14 at level 13 and seven at level 17. There are 92 space declarations, 68 staffing rules, all six order types and 36 prerequisite terms in 34 groups. Four facilities specify counts by room size. One gives an open minimum. All 16 supplements attached. One supplies lore and 15 supply images. All 15 decoded with the local artwork root. No primary fields or unsupported Content needed preservation.
 
 Of 240 reference occurrences, one points to another facility and 30 point to rewards. The reverse check found the same 30 pairs across 12 facilities and 29 rewards. Other categories remain available to their own catalogs. The audit writes `Saved/Automation/BastionAudit/coverage.tsv` in the host project. The editor tests inspect widget state under NullRHI. They do not compare rendered screenshots.
+
+## Objects
+
+Select `Dnd5e.Objects`. The first three cases use synthetic data. To exercise the local audit, supply `-Dnd5eObjectsRoot="<absolute data directory>"` containing `objects.json` and `fluff-objects.json`. Supply `-Dnd5eObjectsArtworkRoot="<absolute img directory>"` to decode all distinct token and gallery files. Without a data root, `LocalSnapshot` reports the missing input and skips that audit.
+
+| Test under `Dnd5e.Objects` | Checks |
+| --- | --- |
+| `Reader.StatisticsAndReferences` | Fixed and special statistics, variable size, absent scores, zero movement, defenses, actions, tokens, copy provenance, reference paths, publication ambiguity and conflicting IDs |
+| `Reader.AtomicRejection` | Invalid statistics, malformed attacks, unsafe token paths, duplicate IDs, missing and cyclic copy sources, unsupported inheritance, future declarations and retention of the last successful catalog |
+| `Editor.SelectionAndReload` | Slate stat block, actions, credits, alternate tokens, source links, switching publications, read-only inspector lifetime and reload cleanup |
+| `LocalSnapshot` | Primary and supplementary data, typed Content, attacks, reprints, artwork decoding, failed reload and a primary-only load |
+
+The [Objects](objects.md) audit for 2.39.0 covers 37 objects across 12 publications. The records comprise 26 siege weapons, one generic object and ten other objects. There are 33 supplied ability scores, five movement entries, one special AC, five special HP values and 30 actions. Seven actions store separate attack and hit entries. The reference inventory comprises 47 inline record references, seven resolved reprints, four document links and two quick references. The reader preserved no unsupported primary fields or Content.
+
+Of 11 supplementary rows, ten have primary counterparts and one supplies shared artwork to three of those ten. The 37 primary token uses, six alternate tokens and 13 gallery image uses resolve to 50 distinct local files. All 50 decoded on Win64. The host writes the aggregate report to `Saved/Automation/ObjectAudit/coverage.tsv`. Slate tests inspect the widget tree under NullRHI, so layout and appearance still require visual inspection.

@@ -13,6 +13,7 @@ namespace Dnd5e::DeclarationReferences
   D.Severity=EDnd5eDiagnosticSeverity::Error;
   const auto Category=Owner.Identity.Category;
   if (Dnd5e::Options::IsCategory(Category)) { D.Code=TEXT("Dnd5e.Options.ReferenceCollection"); }
+  else if (Category==Dnd5e::Category::Object) { D.Code=TEXT("Dnd5e.Objects.ReferenceCollection"); }
   else if (Category==Dnd5e::Category::Facility) { D.Code=TEXT("Dnd5e.Bastions.ReferenceCollection"); }
   else if (Category==Dnd5e::Category::Reward) { D.Code=TEXT("Dnd5e.Rewards.ReferenceCollection"); }
   else if (Category==Dnd5e::Category::Psionic) { D.Code=TEXT("Dnd5e.Psionics.ReferenceCollection"); }

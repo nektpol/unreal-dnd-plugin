@@ -11,6 +11,7 @@ namespace Dnd5eJsonReader::Publications
  struct FSupplement
  {
   FDnd5eSupplementaryContent Content;
+  FDnd5eRecordId CopyFrom;
   FDnd5eRecordProvenance Origin;
  };
 
@@ -25,7 +26,7 @@ namespace Dnd5eJsonReader::Publications
  template<typename RecordType,typename ResultType,typename CatalogType>
  ResultType Read(const TArray<FDnd5eJsonDocument>& Documents,const TCHAR* PrimaryField,const TCHAR* SupplementField,
   FGameplayTag Category,FName InvalidInputCode,bool (*MakeId)(const FString&,const FDnd5eRecordSelector&,FDnd5eRecordId&),
-  bool (*ReadPrimary)(const FJsonObject&,const FString&,RecordType&,FReadState&))
+  bool (*ReadPrimary)(const FJsonObject&,const FString&,RecordType&,FReadState&),bool bAllowSupplementCopies=false)
  {
   ResultType Result;Result.Status=EDnd5eJsonReadStatus::Failure;
   if (Documents.IsEmpty()||Documents.Num()>1024)
@@ -71,7 +72,19 @@ namespace Dnd5eJsonReader::Publications
      {
       if (Supplements.Contains(Id)) { Fail(S,Codes::InvalidFieldValue,At,TEXT("Duplicate supplementary record."));return Result; }
       auto& Extra=Supplements.Add(Id);Extra.Origin=MoveTemp(Origin);
-      if (!ReadSupplement(*O,At,Extra.Content,S)) { return Result; }
+      const auto Copy=FindExactField(*O,TEXT("_copy"));
+      if (Copy&&bAllowSupplementCopies)
+      {
+       const FString P=AppendPointer(At,TEXT("_copy"));
+       TSharedPtr<FJsonObject> Source;
+       FDnd5eRecordSelector Parent;Parent.Category=Category;Parent.bHasSource=true;
+       if (!CheckAllowedKeys(*O,{TEXT("name"),TEXT("source"),TEXT("page"),TEXT("_copy")},At,S)||
+           !RequireObject(Copy,P,Source,S)||!CheckAllowedKeys(*Source,{TEXT("name"),TEXT("source")},P,S)||
+           !ReadRequiredString(*Source,TEXT("name"),P,Parent.Name,S)||!ReadRequiredString(*Source,TEXT("source"),P,Parent.SourceId,S)) { return Result; }
+       if (!MakeId(Document.Context.DatasetNamespace,Parent,Extra.CopyFrom))
+       { Fail(S,Codes::InvalidFieldValue,P,TEXT("Invalid supplement copy source."));return Result; }
+      }
+      else if (!ReadSupplement(*O,At,Extra.Content,S)) { return Result; }
      }
      else
      {
@@ -82,13 +95,57 @@ namespace Dnd5eJsonReader::Publications
    }
    if (!bRecognized) { Fail(S,Codes::MissingRequiredField,TEXT(""),TEXT("No primary or supplementary arrays were selected."));return Result; }
   }
+  // Check all copy chains once the input set is complete, including source-only supplements.
+  if (bAllowSupplementCopies)
+  {
+   for (const auto& Pair:Supplements)
+   {
+    const FSupplement* Current=&Pair.Value;
+    int32 Depth=0;
+    while (Current->CopyFrom.Category.IsValid())
+    {
+     const auto* Parent=Supplements.Find(Current->CopyFrom);
+     if (!Parent||++Depth>32)
+     {
+      auto& D=Result.Diagnostics.AddDefaulted_GetRef();D.Code=InvalidInputCode;D.Severity=EDnd5eDiagnosticSeverity::Error;
+      D.RelativeFilePath=Current->Origin.RelativeFilePath;D.JsonPointer=AppendPointer(Current->Origin.JsonPointer,TEXT("_copy"));
+      D.Message=Parent?TEXT("Cyclic or excessively deep supplement copy."):TEXT("Supplement copy source was not supplied.");
+      return Result;
+     }
+     Current=Parent;
+    }
+   }
+  }
   int32 Attached=0;
+  int64 ExpandedLength=0;
   for (auto& Record:Records)
   {
    if (auto* Extra=Supplements.Find(Record.Header.RecordId))
    {
-    Record.SupplementaryContent=MoveTemp(Extra->Content);
-    Record.Header.Provenance.Add(MoveTemp(Extra->Origin));Record.bHasSupplementaryContent=true;++Attached;
+    if (bAllowSupplementCopies)
+    {
+     // Several primaries can share one source. Bound repeated copies of content and evidence.
+     for (;;)
+     {
+      ExpandedLength+=Extra->Origin.AdditionalMetadataJson.Len();
+      if (ExpandedLength>67108864)
+      {
+       auto& D=Result.Diagnostics.AddDefaulted_GetRef();D.Code=Codes::ResourceLimitExceeded;D.Severity=EDnd5eDiagnosticSeverity::Error;
+       D.RelativeFilePath=Extra->Origin.RelativeFilePath;D.JsonPointer=Extra->Origin.JsonPointer;
+       D.Message=TEXT("Expanded supplement limit exceeded.");return Result;
+      }
+      Record.Header.Provenance.Add(Extra->Origin);
+      if (!Extra->CopyFrom.Category.IsValid()) { break; }
+      Extra=&Supplements.FindChecked(Extra->CopyFrom);
+     }
+     Record.SupplementaryContent=Extra->Content;
+    }
+    else
+    {
+     Record.Header.Provenance.Add(MoveTemp(Extra->Origin));
+     Record.SupplementaryContent=MoveTemp(Extra->Content);
+    }
+    Record.bHasSupplementaryContent=true;++Attached;
    }
   }
   CatalogType Validation;TArray<FDnd5eDiagnostic> Issues;

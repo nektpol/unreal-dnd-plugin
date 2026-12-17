@@ -7,6 +7,7 @@
 #include "Readers/Origins/Dnd5eJsonOriginReader.h"
 #include "Readers/Rewards/Dnd5eJsonRewardReader.h"
 #include "Readers/Bastions/Dnd5eJsonFacilityReader.h"
+#include "Readers/Objects/Dnd5eJsonObjectReader.h"
 #include "Readers/Psionics/Dnd5eJsonPsionicReader.h"
 #include "Options/Dnd5eOptionLibrary.h"
 #include "Readers/Rules/Dnd5eJsonRuleDefinitionReader.h"

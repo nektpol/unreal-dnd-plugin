@@ -1,5 +1,6 @@
 #include "Readers/Origins/Dnd5eJsonOriginValues.h"
 #include "Readers/Dnd5eJsonSize.h"
+#include "Readers/Dnd5eJsonSpeeds.h"
 #include "Readers/Options/Dnd5eJsonOptionValues.h"
 #include "Readers/Grants/Dnd5eJsonGrantReaderInternal.h"
 #include "Readers/Grants/Dnd5eJsonGrantValueInternal.h"
@@ -28,24 +29,7 @@ namespace
   }
   if (const auto V=FindExactField(O,TEXT("sizeEntry")))
   { if (!ReadContent(V,AppendPointer(At,TEXT("sizeEntry")),Traits.SizeDescription.AddDefaulted_GetRef(),S)) { return false; } }
-  if (const auto V=FindExactField(O,TEXT("speed")))
-  {
-   const FString P=AppendPointer(At,TEXT("speed"));
-   auto AddSpeed=[&](const FString& Mode,const TSharedPtr<FJsonValue>& Value,const FString& Path)
-   {
-    auto& Speed=Traits.Speeds.AddDefaulted_GetRef();Speed.Mode=Mode;
-    if (Value->Type==EJson::Boolean&&Value->AsBool()&&Mode!=TEXT("walk")) { Speed.bEqualsWalk=true;return true; }
-    Speed.Distance.Unit=EDnd5eDistanceUnit::Feet;return ReadNonnegativeNumber(Value,Path,Speed.Distance.Amount,S);
-   };
-   if (V->Type==EJson::Object)
-   {
-    const auto M=V->AsObject();
-    if (M->Values.IsEmpty()||!CheckAllowedKeys(*M,{TEXT("walk"),TEXT("fly"),TEXT("swim"),TEXT("climb"),TEXT("burrow")},P,S)) { return false; }
-    for (const TCHAR* Mode:{TEXT("walk"),TEXT("fly"),TEXT("swim"),TEXT("climb"),TEXT("burrow")})
-    { if (const auto X=FindExactField(*M,Mode)) { if (!AddSpeed(Mode,X,AppendPointer(P,Mode))) { return false; } } }
-   }
-   else if (!AddSpeed(TEXT("walk"),V,P)) { return false; }
-  }
+  if (!ReadSpeeds(O,At,Traits.Speeds,S)) { return false; }
   for (const TCHAR* Mode:{TEXT("darkvision"),TEXT("blindsight")})
   {
    if (const auto V=FindExactField(O,Mode))

@@ -35,7 +35,7 @@ Rewards describe benefits, drawbacks and other gifts in the supplied reference d
 | PreservedFields | `TArray<FDnd5eOptionExtension>`, empty | Unrecognized declarations with their JSON and locations |
 | SourceRecordJson | `FString`, empty | Serialized primary row for inspection |
 
-Use `UDnd5eContentLibrary::TryGetInlineObject` to extract an embedded object from its original position in the description. [Shared models](shared-models.md#inline-object-stat-blocks) describes the payload. An embedded object belongs to its containing reward and has no independent catalog ID.
+Use `UDnd5eContentLibrary::TryGetInlineObject` to extract an embedded object from its original position in the description. [Shared models](shared-models.md#inline-object-stat-blocks) describes the payload. An embedded object belongs to its containing reward and has no independent catalog ID. See [Objects](objects.md) for standalone definitions.
 
 ## Read and publish
 
