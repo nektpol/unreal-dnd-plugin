@@ -12,6 +12,7 @@
 #include "Objects/Dnd5eObjectRecord.h"
 #include "TrapsHazards/Dnd5eTrapHazardRecord.h"
 #include "Vehicles/Dnd5eVehicleRecord.h"
+#include "Decks/Dnd5eDeckRecord.h"
 #include "Psionics/Dnd5ePsionic.h"
 #include "Origins/Dnd5eOriginRecord.h"
 #include "Items/Dnd5eItemDefinitionIdentity.h"
@@ -35,6 +36,8 @@ namespace Dnd5eJsonReader
 			if (Tag.Equals(TEXT("language"), ESearchCase::CaseSensitive)) { return Dnd5e::Category::Language; }
 			if (Tag.Equals(TEXT("object"), ESearchCase::CaseSensitive)) { return Dnd5e::Category::Object; }
 			if (Tag.Equals(TEXT("deck"), ESearchCase::CaseSensitive)) { return Dnd5e::Category::Deck; }
+			if (Tag.Equals(TEXT("card"), ESearchCase::CaseSensitive)) { return Dnd5e::Category::Card; }
+			if (Tag.Equals(TEXT("recipe"), ESearchCase::CaseSensitive)) { return Dnd5e::Category::Recipe; }
 			if (Tag.Equals(TEXT("reward"), ESearchCase::CaseSensitive)) { return Dnd5e::Category::Reward; }
 			if (Tag.Equals(TEXT("psionic"), ESearchCase::CaseSensitive)) { return Dnd5e::Category::Psionic; }
 			if (Tag.Equals(TEXT("facility"), ESearchCase::CaseSensitive)) { return Dnd5e::Category::Facility; }
@@ -71,9 +74,10 @@ namespace Dnd5eJsonReader
 		const bool SubclassFeature = Candidate.Category == Dnd5e::Category::SubclassFeature;
 		const bool Subclass = Candidate.Category == Dnd5e::Category::Subclass;
 		const bool Class = Candidate.Category == Dnd5e::Category::Class;
+		const bool Card = Candidate.Category == Dnd5e::Category::Card;
 		const bool Deity = Candidate.Category == Dnd5e::Category::Deity;
 		const bool Creature = Candidate.Category == Dnd5e::Category::Creature;
-		if (!Candidate.Category.IsValid() || Parts.IsEmpty() || Parts.Num() > (SubclassFeature ? 8 : Feature ? 6 : Class ? 6 : Subclass ? 5 : (Deity || Creature) ? 4 : 3) || (Feature && Parts.Num() < 4) || (SubclassFeature && Parts.Num() < 6) || (Subclass && Parts.Num() < 4)) { return false; }
+		if (!Candidate.Category.IsValid() || Parts.IsEmpty() || Parts.Num() > (SubclassFeature ? 8 : Feature ? 6 : Class ? 6 : Subclass ? 5 : (Card || Deity || Creature) ? 4 : 3) || (Feature && Parts.Num() < 4) || (SubclassFeature && Parts.Num() < 6) || (Subclass && Parts.Num() < 4)) { return false; }
 		Candidate.Name = Parts[0].TrimStartAndEnd();
 		if (!IsValidIdentityText(Candidate.Name) || Candidate.Name.Contains(TEXT("{")) || Candidate.Name.Contains(TEXT("}"))) { return false; }
 		if (Subclass || (Class && Parts.Num()>3 && !Parts[3].IsEmpty()))
@@ -118,6 +122,16 @@ namespace Dnd5eJsonReader
 			Candidate.SourceId = Parts.Num() > 4 ? Parts[4].TrimStartAndEnd() : FString{};
 			Candidate.Qualifier = FInstancedStruct::Make<FDnd5eClassFeatureSelector>(MoveTemp(Qualifier));
 			Display = Parts.Num() > 5 && !Parts[5].IsEmpty() ? Parts[5] : Candidate.Name;
+		}
+		else if (Card)
+		{
+			if (Parts.Num() < 2) { return false; }
+			FDnd5eCardSelector Qualifier;
+			Qualifier.SetName = Parts[1].TrimStartAndEnd();
+			if (!IsValidIdentityText(Qualifier.SetName) || Qualifier.SetName.Contains(TEXT("{")) || Qualifier.SetName.Contains(TEXT("}"))) { return false; }
+			Candidate.Qualifier = FInstancedStruct::Make<FDnd5eCardSelector>(MoveTemp(Qualifier));
+			Candidate.SourceId = Parts.Num() > 2 ? Parts[2].TrimStartAndEnd() : FString{};
+			Display = Parts.Num() > 3 && !Parts[3].IsEmpty() ? Parts[3] : Candidate.Name;
 		}
 		else if (Deity)
 		{
@@ -168,7 +182,8 @@ namespace Dnd5eJsonReader
 		{
 			Reference.bHasTargetRecordId=true;
 		}
-		else if (Dnd5e::Vehicles::TryMakeId(State.Context.DatasetNamespace,Reference.TargetSelector,Reference.TargetRecordId) ||
+		else if (Dnd5e::Decks::TryMakeId(State.Context.DatasetNamespace,Reference.TargetSelector,Reference.TargetRecordId) ||
+			Dnd5e::Vehicles::TryMakeId(State.Context.DatasetNamespace,Reference.TargetSelector,Reference.TargetRecordId) ||
             Dnd5e::TrapsHazards::TryMakeId(State.Context.DatasetNamespace,Reference.TargetSelector,Reference.TargetRecordId) ||
             Dnd5e::Objects::TryMakeId(State.Context.DatasetNamespace,Reference.TargetSelector,Reference.TargetRecordId) ||
             Dnd5e::Bastions::TryMakeId(State.Context.DatasetNamespace,Reference.TargetSelector,Reference.TargetRecordId) ||

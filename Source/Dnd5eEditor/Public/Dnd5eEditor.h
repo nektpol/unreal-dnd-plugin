@@ -25,12 +25,14 @@ public:
  void LoadObjectDataset();
  void LoadTrapHazardDataset();
  void LoadVehicleDataset();
+ void LoadDeckDataset();
  void LoadPsionicDataset();
  void OpenRewardDatasetSettings();
  void OpenFacilityDatasetSettings();
  void OpenObjectDatasetSettings();
  void OpenTrapHazardDatasetSettings();
  void OpenVehicleDatasetSettings();
+ void OpenDeckDatasetSettings();
  void OpenPsionicDatasetSettings();
 
 private:
@@ -59,18 +61,21 @@ void OpenFacilityBrowser();
 void OpenObjectBrowser();
 void OpenTrapHazardBrowser();
 void OpenVehicleBrowser();
+void OpenDeckBrowser();
 void OpenPsionicBrowser();
  TSharedRef<SDockTab> SpawnRewardBrowser(const FSpawnTabArgs& Args);
  TSharedRef<SDockTab> SpawnFacilityBrowser(const FSpawnTabArgs& Args);
  TSharedRef<SDockTab> SpawnObjectBrowser(const FSpawnTabArgs& Args);
  TSharedRef<SDockTab> SpawnTrapHazardBrowser(const FSpawnTabArgs& Args);
  TSharedRef<SDockTab> SpawnVehicleBrowser(const FSpawnTabArgs& Args);
+ TSharedRef<SDockTab> SpawnDeckBrowser(const FSpawnTabArgs& Args);
  TSharedRef<SDockTab> SpawnPsionicBrowser(const FSpawnTabArgs& Args);
  TWeakPtr<SDockTab> RewardBrowserTab;
  TWeakPtr<SDockTab> FacilityBrowserTab;
  TWeakPtr<SDockTab> ObjectBrowserTab;
  TWeakPtr<SDockTab> TrapHazardBrowserTab;
  TWeakPtr<SDockTab> VehicleBrowserTab;
+ TWeakPtr<SDockTab> DeckBrowserTab;
  TWeakPtr<SDockTab> PsionicBrowserTab;
 	bool bEditorUiRegistered = false;
 	void OpenBestiaryBrowser();

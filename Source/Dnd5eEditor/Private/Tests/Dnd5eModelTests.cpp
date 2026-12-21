@@ -8,6 +8,7 @@
 #include "Objects/Dnd5eObjectRecord.h"
 #include "TrapsHazards/Dnd5eTrapHazardRecord.h"
 #include "Vehicles/Dnd5eVehicleRecord.h"
+#include "Decks/Dnd5eDeckRecord.h"
 #include "Grants/Dnd5eEquipmentGrant.h"
 #include "Grants/Dnd5eSpellGrant.h"
 #include "Catalog/Dnd5eItemDefinitionCatalog.h"
@@ -103,6 +104,7 @@ namespace
 			{ TEXT("EDnd5eVehicleUpgradeType"), &StaticEnum<EDnd5eVehicleUpgradeType>, { TEXT("Unspecified"), TEXT("ShipHull"), TEXT("ShipMovement"), TEXT("ShipWeapon"), TEXT("ShipFigurehead"), TEXT("ShipMiscellaneous"), TEXT("WarMachineWeapon"), TEXT("WarMachineArmor"), TEXT("WarMachineGadget") } },
 			{ TEXT("EDnd5eVehicleTerrain"), &StaticEnum<EDnd5eVehicleTerrain>, { TEXT("Unspecified"), TEXT("Land"), TEXT("Sea"), TEXT("Air"), TEXT("Space") } },
 			{ TEXT("EDnd5eVehicleKind"), &StaticEnum<EDnd5eVehicleKind>, { TEXT("Unspecified"), TEXT("Ship"), TEXT("Spelljammer"), TEXT("InfernalWarMachine"), TEXT("ElementalAirship"), TEXT("Creature"), TEXT("Object"), TEXT("Upgrade") } },
+			{ TEXT("EDnd5eDeckKind"), &StaticEnum<EDnd5eDeckKind>, { TEXT("Unspecified"), TEXT("Deck"), TEXT("Card") } },
 			{ TEXT("EDnd5eThreat"), &StaticEnum<EDnd5eThreat>, { TEXT("Unspecified"), TEXT("Setback"), TEXT("Nuisance"), TEXT("Moderate"), TEXT("Dangerous"), TEXT("Deadly") } },
 			{ TEXT("EDnd5eTrapInitiative"), &StaticEnum<EDnd5eTrapInitiative>, { TEXT("Unspecified"), TEXT("Count10"), TEXT("Count20"), TEXT("Counts20And10") } },
 			{ TEXT("EDnd5eFacilitySpace"), &StaticEnum<EDnd5eFacilitySpace>, { TEXT("Unspecified"), TEXT("Cramped"), TEXT("Roomy"), TEXT("Vast") } },

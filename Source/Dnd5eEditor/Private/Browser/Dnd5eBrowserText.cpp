@@ -113,9 +113,11 @@ namespace Dnd5eBrowserText
 			bool bBold = false;
 			bool bItalic = false;
 			bool bSmallCaps = false;
+			bool bRed = false;
 
 			const TCHAR* GetStyle(bool bReduced = false) const
 			{
+				if (bRed) { return TEXT("ContentRed"); }
 				if (bReduced)
 				{
 					if (bBold && bItalic) { return TEXT("ContentSmallCapsBoldItalic"); }
@@ -209,6 +211,8 @@ namespace Dnd5eBrowserText
 					Nested.bBold |= Formatted.Formatting.HasTagExact(Dnd5e::Content::Formatting::Bold);
 					Nested.bItalic |= Formatted.Formatting.HasTagExact(Dnd5e::Content::Formatting::Italic);
 					Nested.bSmallCaps |= Formatted.Formatting.HasTagExact(Dnd5e::Content::Formatting::SmallCaps);
+					Nested.bBold |= Formatted.Formatting.HasTagExact(Dnd5e::Content::Formatting::DisplayFont);
+					Nested.bRed |= Formatted.Formatting.HasTagExact(Dnd5e::Content::Formatting::Color) && Formatted.SourceReference.EndsWith(TEXT("|#ff0000}"));
 					AppendPreviewInlines(Formatted.Inlines, Writer, Depth + 1, Nested);
 				}
 				else if (UDnd5eContentLibrary::TryGetTooltip(Inline,Tooltip)) { AppendPreviewInlines(Tooltip.Display,Writer,Depth+1,Emphasis); }
@@ -374,6 +378,11 @@ namespace Dnd5eBrowserText
 					AppendPreviewInlines(Inset.Heading, Writer, Depth + 1, Emphasis);
 					if (!Inset.Heading.IsEmpty()) { Writer.Append({}, TEXT("\n")); }
 					AppendPreviewBlocks(Inset.Blocks, Writer, Depth + 1, Emphasis);
+				}
+				else if (const auto* Image=Block.Payload.GetPtr<FDnd5eImageContent>(); Image && Block.Kind==Dnd5e::Content::Block::Image)
+				{
+					if (!Image->Title.IsEmpty()) { AppendPreviewInlines(Image->Title,Writer,Depth+1,Emphasis); }
+					else { Writer.Append(Emphasis,Image->AltText.IsEmpty()?FString(TEXT("[Illustration]")):Image->AltText); }
 				}
 				else if (UDnd5eContentLibrary::TryGetQuote(Block, Quote))
 				{

@@ -3,6 +3,7 @@
 #include "Readers/Dnd5eJsonReaderInternal.h"
 
 #include "Dnd5eTags.h"
+#include "Algo/AllOf.h"
 #include "Classes/Dnd5eClassTypes.h"
 #include "String/LexFromString.h"
 #include "Algo/Find.h"
@@ -270,12 +271,17 @@ namespace Dnd5eJsonReader
 				Pointer, Footnote.Inlines, State, Depth + 1)) { return false; }
 			Inlines.Add(MakeInline(Dnd5e::Content::Inline::Formatted, Footnote, Metadata));
 		}
-		else if (Tag.Equals(TEXT("style"), ESearchCase::CaseSensitive) && Parts.Num() == 2 && Parts[1].Equals(TEXT("small-caps"), ESearchCase::CaseSensitive))
+		else if (Parts.Num() == 2 && ((Tag.Equals(TEXT("style"), ESearchCase::CaseSensitive) &&
+			(Parts[1].Equals(TEXT("small-caps"), ESearchCase::CaseSensitive) || Parts[1].Equals(TEXT("dnd-font"), ESearchCase::CaseSensitive))) ||
+			(Tag.Equals(TEXT("color"), ESearchCase::CaseSensitive) && Parts[1].Len() == 7 && Parts[1][0] == TEXT('#') &&
+			 Algo::AllOf(Parts[1].Mid(1), [](TCHAR Ch){ return FChar::IsHexDigit(Ch); }))))
 		{
 			FDnd5eFormattedContent Styled;
 			Styled.SourceFormat = TEXT("5etools");
 			Styled.SourceReference = Token;
-			Styled.Formatting.AddTag(Dnd5e::Content::Formatting::SmallCaps);
+			if (Tag == TEXT("color")) { Styled.Formatting.AddTag(Dnd5e::Content::Formatting::Color); }
+			else if (Parts[1] == TEXT("dnd-font")) { Styled.Formatting.AddTag(Dnd5e::Content::Formatting::DisplayFont); }
+			else { Styled.Formatting.AddTag(Dnd5e::Content::Formatting::SmallCaps); }
 			if (!ReadInlines(Parts[0], Pointer, Styled.Inlines, State, Depth + 1)) { return false; }
 			Inlines.Add(MakeInline(Dnd5e::Content::Inline::Formatted, Styled, Metadata));
 		}
@@ -1213,7 +1219,13 @@ namespace Dnd5eJsonReader
 		}
 		else if (Type.Equals(TEXT("quote"), ESearchCase::CaseSensitive))
 		{
-			if (!HasOnlyKeys(*Object, {TEXT("type"), TEXT("entries"), TEXT("by"), TEXT("from"), TEXT("skipMarks"), TEXT("skipItalics"), TEXT("source"), TEXT("page"), TEXT("id")})) { return UnsupportedBlock(Value, Pointer, OutBlock, State); }
+			if (!HasOnlyKeys(*Object, {TEXT("type"), TEXT("entries"), TEXT("by"), TEXT("from"), TEXT("skipMarks"), TEXT("skipItalics"), TEXT("style"), TEXT("source"), TEXT("page"), TEXT("id")})) { return UnsupportedBlock(Value, Pointer, OutBlock, State); }
+			if (const auto Style=FindExactField(*Object,TEXT("style")))
+			{
+				if (Style->Type!=EJson::String||!Style->AsString().Equals(TEXT("quote-pull"), ESearchCase::CaseSensitive))
+				{ return UnsupportedBlock(Value,Pointer,OutBlock,State); }
+				Metadata.AdditionalMetadataJson = TEXT("{\"style\":\"quote-pull\"}");
+			}
 			FDnd5eQuoteContent Quote;
 			TSharedPtr<FJsonValue> Entries;
 			if (!ReadRequiredValue(*Object, TEXT("entries"), EJson::Array, Pointer, Entries, State) || !ReadBlocks(Entries, AppendPointer(Pointer, TEXT("entries")), Quote.Blocks, ChildState, Depth + 1)) { return false; }

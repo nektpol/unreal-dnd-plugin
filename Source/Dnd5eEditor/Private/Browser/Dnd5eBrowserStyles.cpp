@@ -22,6 +22,9 @@ namespace Dnd5eBrowserStyles
             Result->Set(TEXT("EntryName"), EntryName);
 
             Result->Set(TEXT("ContentBold"), StatLabel);
+            FTextBlockStyle Red = Normal;
+            Red.SetColorAndOpacity(FLinearColor(1.0f,0.12f,0.12f));
+            Result->Set(TEXT("ContentRed"),Red);
 
             FTextBlockStyle Italic = Normal;
             Italic.SetFont(FCoreStyle::GetDefaultFontStyle(TEXT("Italic"), Normal.Font.Size));

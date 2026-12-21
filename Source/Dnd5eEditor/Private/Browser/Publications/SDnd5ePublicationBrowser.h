@@ -15,6 +15,7 @@ struct FDnd5ePublicationBrowserRow
 {
  FDnd5eRecordId Id;
  FString Name,Source,Kind;
+ int32 SortGroup=0;
 };
 using FDnd5ePublicationRowPtr=TSharedPtr<FDnd5ePublicationBrowserRow>;
 
@@ -23,7 +24,7 @@ class SDnd5ePublicationBrowser : public SCompoundWidget
 public:
  bool SelectById(const FDnd5eRecordId& Id);
 protected:
- void ConstructBrowser(const FString& LoadLabel,FOnClicked Load,FOnClicked Settings);
+ void ConstructBrowser(const FString& LoadLabel,FOnClicked Load,FOnClicked Settings,const TCHAR* FirstPage=TEXT("Stat Block"));
  void RefreshCatalog();
  FReply ShowPage(int32 Index);
  void AddRelations(const TArray<FDnd5eContentReferenceOccurrence>& Refs,const TArray<FDnd5eRecordProvenance>& OtherSources,

@@ -186,6 +186,8 @@
 { &Dnd5e::Content::Annotation::RechargeRoll, TEXT("Dnd5e.Content.Annotation.RechargeRoll") },
 { &Dnd5e::Content::Annotation::SkillCheck, TEXT("Dnd5e.Content.Annotation.SkillCheck") },
 { &Dnd5e::Content::Formatting::SmallCaps, TEXT("Dnd5e.Content.Formatting.SmallCaps") },
+{ &Dnd5e::Content::Formatting::Color, TEXT("Dnd5e.Content.Formatting.Color") },
+{ &Dnd5e::Content::Formatting::DisplayFont, TEXT("Dnd5e.Content.Formatting.DisplayFont") },
 { &Dnd5e::Category::Disease, TEXT("Dnd5e.Category.Disease") },
 { &Dnd5e::Category::Table, TEXT("Dnd5e.Category.Table") },
 { &Dnd5e::Category::Cult, TEXT("Dnd5e.Category.Cult") },
@@ -193,6 +195,8 @@
 { &Dnd5e::Category::Language, TEXT("Dnd5e.Category.Language") },
 { &Dnd5e::Category::Object, TEXT("Dnd5e.Category.Object") },
 { &Dnd5e::Category::Deck, TEXT("Dnd5e.Category.Deck") },
+{ &Dnd5e::Category::Card, TEXT("Dnd5e.Category.Card") },
+{ &Dnd5e::Category::Recipe, TEXT("Dnd5e.Category.Recipe") },
 
 { &Dnd5e::Category::LanguageScript, TEXT("Dnd5e.Category.LanguageScript") },
 

@@ -2,9 +2,9 @@
 
 Runtime APIs and editor integration are tested by Dnd5eEditor under the Dnd5e automation prefix. The suite uses Unreal's C++ automation framework, editor context, product filter, and WITH_DEV_AUTOMATION_TESTS guard. Tests are not part of the packaged runtime module. Runtime models/helpers are exercised across the module boundary; editor settings/session behavior has separate cases.
 
-On 21 December 2026 the Win64 Development Editor build succeeded with Unreal Engine 5.8. **All 1,319 selected tests passed**, including the Vehicles, Traps and Hazards, Objects, Bastions, Psionics and Rewards groups. The run supplied roots for Vehicles, Traps and Hazards, Objects, Bastions, Psionics, Rewards, Origins, options, classes, shared rules, Bestiary, SRD Bestiary and local artwork. The host log is `Saved/Logs/VehiclesFinal.log`. Test selection depends on the dataset arguments.
+On 21 December 2026 the Win64 Development Editor build succeeded with Unreal Engine 5.8. **All 1,340 selected tests passed**, including the Decks and Cards, Vehicles, Traps and Hazards, Objects, Bastions, Psionics and Rewards groups. The run supplied roots for Decks and Cards, Vehicles, Traps and Hazards, Objects, Bastions, Psionics, Rewards, Origins, options, classes, shared rules, Bestiary, SRD Bestiary and local artwork. The host log is `Saved/Logs/DecksFinal.log`. Test selection depends on the dataset arguments.
 
-The fixed model manifest covers 191 structs and 1,135 fields. The Objects tests also check the default values, copies and serialization of the shared Bestiary defense lists and entries. The native tag manifest contains 200 identities. Creature models and loader/browser behaviors also have dedicated Bestiary tests. Schema/default/copy/serialization, Blueprint access and reflected invocation, extraction reset/copy behavior, and domain behavior are checked separately. Do not interpret a storage contract as proof of full D&D rule semantics. Older batch counts later in this document describe historical verification runs.
+The fixed model manifest covers 198 structs and 1,174 fields. The Objects tests also check the default values, copies and serialization of the shared Bestiary defense lists and entries. The native tag manifest contains 204 identities. Creature models and loader/browser behaviors also have dedicated Bestiary tests. Schema/default/copy/serialization, Blueprint access and reflected invocation, extraction reset/copy behavior, and domain behavior are checked separately. Do not interpret a storage contract as proof of full D&D rule semantics. Older batch counts later in this document describe historical verification runs.
 
 ## Coverage
 
@@ -83,7 +83,7 @@ The fixed model and tag manifests are compiled test expectations, reviewed again
 
 Storage probes deliberately populate every reflected field, including FName diagnostic codes using controlled test identifiers and inactive optional fields, to detect dropped data. They are serialization probes, not validated D&D definitions. The separately authored synthetic spell exercises contextual composition. Neither probe pretends that an extraction helper validates a rule: correctly typed default payloads remain extractable under the documented contract.
 
-The extraction tests load development-only child tags from temporary INI sources under the host Saved/Automation directory, then delete the generated files. Editor modules cannot declare native gameplay tags, so these fixtures are not native declarations or persistent project-config edits. Their in-memory dictionary nodes may remain until the editor worker exits/restarts. They prove that hierarchical descendants cannot bypass exact discriminator matching. The 200 documented exported native identities belong to the runtime module.
+The extraction tests load development-only child tags from temporary INI sources under the host Saved/Automation directory, then delete the generated files. Editor modules cannot declare native gameplay tags, so these fixtures are not native declarations or persistent project-config edits. Their in-memory dictionary nodes may remain until the editor worker exits/restarts. They prove that hierarchical descendants cannot bypass exact discriminator matching. The 204 documented exported native identities belong to the runtime module.
 
 ## Running the suite
 
@@ -136,7 +136,7 @@ All test sources live under Source/Dnd5eEditor/Private/Tests and are guarded by 
 | Dnd5eScaledRollTests.cpp | Scaling parser matrix, extractor/display/failure behavior, and opt-in raw-source versus typed-output audit |
 | Dnd5eModelTests.cpp | Parameterized model/default/Blueprint-reflection cases, copies/serialization, and 17 enum contracts |
 | Dnd5eExtractionTests.cpp | Parameterized extraction failure matrix, inner dice values, transient child-tag fixture loading, and reflected Blueprint function signatures |
-| Dnd5eNativeTagContracts.inl | Frozen expected symbol/string pairs for all 200 exported native identities |
+| Dnd5eNativeTagContracts.inl | Frozen expected symbol/string pairs for all 204 exported native identities |
 | Dnd5eTagTests.cpp | Native registration, uniqueness, hierarchy/role checks, and configured legacy text-import redirects |
 | Dnd5eJsonContractTests.cpp | Cross-module JSON request/result storage tests, diagnostic codes/locations, and value replacement |
 | Dnd5eJsonSpellReaderTests.cpp | Synthetic reader scenarios, rejected-field matrix, recursive Content/inline conversion, new scaling values, percentile/sentinel bounds, input/conversion budgets, and optional explicit-file/directory audits |
@@ -564,6 +564,21 @@ Select `Dnd5e.Objects`. The first three cases use synthetic data. To exercise th
 The [Objects](objects.md) audit for 2.39.0 covers 37 objects across 12 publications. The records comprise 26 siege weapons, one generic object and ten other objects. There are 33 supplied ability scores, five movement entries, one special AC, five special HP values and 30 actions. Seven actions store separate attack and hit entries. The reference inventory comprises 47 inline record references, seven resolved reprints, four document links and two quick references. The reader preserved no unsupported primary fields or Content.
 
 Of 11 supplementary rows, ten have primary counterparts and one supplies shared artwork to three of those ten. The 37 primary token uses, six alternate tokens and 13 gallery image uses resolve to 50 distinct local files. All 50 decoded on Win64. The host writes the aggregate report to `Saved/Automation/ObjectAudit/coverage.tsv`. Slate tests inspect the widget tree under NullRHI, so layout and appearance still require visual inspection.
+
+## Decks and cards
+
+Run `Dnd5e.Decks` for the reader, catalog, editor and snapshot tests. The three synthetic cases use invented records. The local case reads `decks.json` when supplied with `-Dnd5eDecksRoot="<data directory>"`. Add `-Dnd5eDecksArtworkRoot="<image directory>"` to decode each distinct image under the selected root. The host writes aggregate counts to `Saved/Automation/DeckAudit/coverage.tsv`.
+
+| Test under `Dnd5e.Decks` | Checks |
+| --- | --- |
+| Reader.PublicationsAndSpreads | Forward copies across documents, set and source collisions, zero ranks, repeated slots, source defaults, nested outcomes, reprints and qualified references |
+| Reader.AtomicFailures | Malformed members, invalid selectors, ranks, image kinds, modifiers and cycles, count overflow, outcomes outside the deck and preservation of the prior catalog |
+| Editor.SelectionAndReload | Deck ordering, position text, navigation, per-slot back preference, unlisted cards, lazy loading, garbage collection and selection reset |
+| LocalSnapshot | Publication totals, membership and reverse links, Content previews, source locations, typed declarations, artwork decoding and failed reload recovery |
+
+The 2.39.0 [deck dataset](decks.md) produced 35 decks and 765 card definitions across 16 publications. The 856 membership rows represent 864 physical cards, with 180 replacement rows and 35 defaulted membership sources. Two definitions have no containing deck. The reader assembled two copies and retained eight spreads, 28 positions, eight header links and 68 outcomes. The audit resolved 1,129 deck or card references and reported 44 source omissions with candidates, including references in copied content. All five reprint links resolved. No primary fields or unsupported Content needed fallbacks.
+
+The artwork pass decoded all 700 distinct local files referenced by 765 faces, 93 individual backs, 30 deck backs including inherited backs and one illustration. This checks decoding and the Slate widget tree. It does not compare rendered pixels.
 
 ## Vehicles and upgrades
 

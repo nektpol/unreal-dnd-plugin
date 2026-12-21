@@ -1,6 +1,7 @@
 // Developed by Neko Creative Technologies
 
 #include "Content/Dnd5eContentValidationLibrary.h"
+#include "Decks/Dnd5eDeckRecord.h"
 #include "Dnd5eTags.h"
 #include "Classes/Dnd5eClassTypes.h"
 #include "Values/Dnd5eD20Roll.h"
@@ -72,6 +73,11 @@ namespace
 		{
 			const auto* Q = Value.Qualifier.GetPtr<FDnd5eSubclassSelector>();
 			return Q && Identity(Q->ClassName) && (!Q->bHasClassSource || Identity(Q->ClassSourceId));
+		}
+		if (Value.Category == Dnd5e::Category::Card)
+		{
+			const auto* Card = Value.Qualifier.GetPtr<FDnd5eCardSelector>();
+			return Card && Identity(Card->SetName);
 		}
 		if (Value.Category == Dnd5e::Category::Deity && Value.Qualifier.IsValid())
 		{

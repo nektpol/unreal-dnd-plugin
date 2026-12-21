@@ -1323,12 +1323,14 @@ Decision: represent a formatted span with `FDnd5eFormattedContent`.
 
 | Field | Type | Meaning |
 | --- | --- | --- |
-| Formatting | `FGameplayTagContainer` | Formatting classifications, initially bold and italic; multiple classifications may apply together |
+| Formatting | `FGameplayTagContainer` | Formatting classifications can combine bold, italic, note, small caps, color and display font |
 | Inlines | `TArray<FDnd5eInlineContent>` | Ordered inline children within the formatted span |
 | SourceFormat | `FString`, empty | Optional source-format identity |
 | SourceReference | `FString`, empty | Complete original formatting/note token |
 
 Store this payload in an inline wrapper whose kind identifies formatted content. The wrapper kind identifies the payload category; the Formatting tags describe presentation of its children. Children can contain literal text, nested formatting, record references, or other supported inline content.
+
+The JSON reader keeps the original style token in `SourceReference` for small caps, the `dnd-font` display hint and six-digit `#RRGGBB` colors. The editor uses bold for the display hint and a red accent for `#ff0000`. Other color values retain the surrounding preview style.
 
 The plugin preserves formatting information; a consuming UI determines its visual rendering. Do not flatten formatted spans into strings or discard embedded reference semantics. The implemented wrapper kind is `Dnd5e.Content.Inline.Formatted`; native formatting tags include `Dnd5e.Content.Formatting.Bold`, `Dnd5e.Content.Formatting.Italic`, and `Dnd5e.Content.Formatting.Note`, and `Dnd5e.Content.Formatting.SmallCaps`. Source notes carry Note and Italic together; footnotes preserve visible text and note content. `TryGetFormatted` follows the typed extraction contract. Source tokens are retained; the separate [Content validator](content-validation.md) checks nested wrapper/value consistency without executing content.
 
@@ -1581,6 +1583,14 @@ These shared types are exported Blueprint-visible values. Their storage/default/
 
 Deity selectors can carry `FDnd5eDeitySelector` as their qualifier. Its `Pantheon` stores an explicitly authored pantheon independently of source and display text. A missing pantheon remains unspecified. Additional reference categories include Disease, Table, Cult, Deity, Language, Object, and Deck. Category and selector storage describe the requested record and retain source evidence.
 
+
+### FDnd5eCardSelector
+
+| Field | C++ type and default | Meaning |
+| --- | --- | --- |
+| SetName | `FString`, empty | Required card set, independent of the source and owning deck |
+
+[Decks and cards](decks.md#identity-and-source-handling) use the set qualifier with the card name and publication. A deck selector has no qualifier. A recipe embedded in card content retains a Recipe selector for a future recipe catalog.
 
 ### FDnd5eSubclassFeatureSelector
 

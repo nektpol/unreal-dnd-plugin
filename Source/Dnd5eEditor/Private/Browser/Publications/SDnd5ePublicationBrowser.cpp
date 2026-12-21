@@ -19,14 +19,14 @@
 #include "Widgets/Views/STableRow.h"
 
 using namespace Dnd5eBrowserContent;
-void SDnd5ePublicationBrowser::ConstructBrowser(const FString& LoadLabel,FOnClicked Load,FOnClicked Settings)
+void SDnd5ePublicationBrowser::ConstructBrowser(const FString& LoadLabel,FOnClicked Load,FOnClicked Settings,const TCHAR* FirstPage)
 {
  FDetailsViewArgs DA;DA.bUpdatesFromSelection=false;DA.bLockable=false;DA.bHideSelectionTip=true;DA.NameAreaSettings=FDetailsViewArgs::HideNameArea;
  Details=FModuleManager::LoadModuleChecked<FPropertyEditorModule>(TEXT("PropertyEditor")).CreateDetailView(DA);
  Details->SetIsPropertyEditingEnabledDelegate(FIsPropertyEditingEnabled::CreateLambda([](){return false;}));
  auto Buttons=SNew(SWrapBox).UseAllottedSize(true).InnerSlotPadding(FVector2D(5,4));
  SAssignNew(Switcher,SWidgetSwitcher);
- const TCHAR* Labels[]={TEXT("Stat Block"),TEXT("Images"),TEXT("References"),TEXT("Typed details")};
+ const TCHAR* Labels[]={FirstPage,TEXT("Images"),TEXT("References"),TEXT("Typed details")};
  for (int32 I=0;I<static_cast<int32>(UE_ARRAY_COUNT(Labels));++I)
  {
   Buttons->AddSlot()[SNew(SButton).Text(FText::FromString(Labels[I])).OnClicked(this,&SDnd5ePublicationBrowser::ShowPage,I)];
@@ -63,7 +63,7 @@ void SDnd5ePublicationBrowser::RefreshCatalog()
 {
  AllRows.Reset();
  PopulateRows();
- AllRows.StableSort([](const auto& A,const auto& B){return A->Name==B->Name?A->Source<B->Source:A->Name<B->Name;});
+ AllRows.StableSort([](const auto& A,const auto& B){if (A->SortGroup!=B->SortGroup) { return A->SortGroup<B->SortGroup; }return A->Name==B->Name?A->Source<B->Source:A->Name<B->Name;});
  FilterRows(!GetHeader().RecordId.Category.IsValid());
 }
 void SDnd5ePublicationBrowser::FilterChanged(const FText& TextValue)

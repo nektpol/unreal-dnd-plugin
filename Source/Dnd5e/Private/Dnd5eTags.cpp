@@ -58,6 +58,8 @@ namespace Dnd5e
 		UE_DEFINE_GAMEPLAY_TAG_COMMENT(Italic, "Dnd5e.Content.Formatting.Italic", "Tag for italic formatting");
 		UE_DEFINE_GAMEPLAY_TAG_COMMENT(Note, "Dnd5e.Content.Formatting.Note", "Note presentation, distinct from ordinary italic text");
 		UE_DEFINE_GAMEPLAY_TAG(SmallCaps, "Dnd5e.Content.Formatting.SmallCaps");
+		UE_DEFINE_GAMEPLAY_TAG(Color, "Dnd5e.Content.Formatting.Color");
+		UE_DEFINE_GAMEPLAY_TAG(DisplayFont, "Dnd5e.Content.Formatting.DisplayFont");
 	}
 
 	namespace Content::Presentation
@@ -107,6 +109,8 @@ namespace Dnd5e
 		UE_DEFINE_GAMEPLAY_TAG(LanguageScript, "Dnd5e.Category.LanguageScript");
 		UE_DEFINE_GAMEPLAY_TAG(Object, "Dnd5e.Category.Object");
 		UE_DEFINE_GAMEPLAY_TAG(Deck, "Dnd5e.Category.Deck");
+		UE_DEFINE_GAMEPLAY_TAG(Card, "Dnd5e.Category.Card");
+		UE_DEFINE_GAMEPLAY_TAG(Recipe, "Dnd5e.Category.Recipe");
 		UE_DEFINE_GAMEPLAY_TAG(Disease, "Dnd5e.Category.Disease");
 		UE_DEFINE_GAMEPLAY_TAG(Table, "Dnd5e.Category.Table");
 		UE_DEFINE_GAMEPLAY_TAG_COMMENT(Rule, "Dnd5e.Category.Rule", "Rule selector domain");
