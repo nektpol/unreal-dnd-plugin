@@ -11,6 +11,7 @@
 #include "Bastions/Dnd5eFacility.h"
 #include "Objects/Dnd5eObjectRecord.h"
 #include "TrapsHazards/Dnd5eTrapHazardRecord.h"
+#include "Vehicles/Dnd5eVehicleRecord.h"
 #include "Psionics/Dnd5ePsionic.h"
 #include "Origins/Dnd5eOriginRecord.h"
 #include "Items/Dnd5eItemDefinitionIdentity.h"
@@ -39,6 +40,8 @@ namespace Dnd5eJsonReader
 			if (Tag.Equals(TEXT("facility"), ESearchCase::CaseSensitive)) { return Dnd5e::Category::Facility; }
 			if (Tag.Equals(TEXT("hazard"), ESearchCase::CaseSensitive)) { return Dnd5e::Category::Hazard; }
 			if (Tag.Equals(TEXT("trap"), ESearchCase::CaseSensitive)) { return Dnd5e::Category::Trap; }
+			if (Tag.Equals(TEXT("vehicle"), ESearchCase::CaseSensitive)) { return Dnd5e::Category::Vehicle; }
+			if (Tag.Equals(TEXT("vehupgrade"), ESearchCase::CaseSensitive)) { return Dnd5e::Category::VehicleUpgrade; }
 			if (Tag.Equals(TEXT("disease"), ESearchCase::CaseSensitive)) { return Dnd5e::Category::Disease; }
 			if (Tag.Equals(TEXT("table"), ESearchCase::CaseSensitive)) { return Dnd5e::Category::Table; }
 			if (Tag.Equals(TEXT("variantrule"), ESearchCase::CaseSensitive)) { return Dnd5e::Category::Rule; }
@@ -165,7 +168,8 @@ namespace Dnd5eJsonReader
 		{
 			Reference.bHasTargetRecordId=true;
 		}
-		else if (Dnd5e::TrapsHazards::TryMakeId(State.Context.DatasetNamespace,Reference.TargetSelector,Reference.TargetRecordId) ||
+		else if (Dnd5e::Vehicles::TryMakeId(State.Context.DatasetNamespace,Reference.TargetSelector,Reference.TargetRecordId) ||
+            Dnd5e::TrapsHazards::TryMakeId(State.Context.DatasetNamespace,Reference.TargetSelector,Reference.TargetRecordId) ||
             Dnd5e::Objects::TryMakeId(State.Context.DatasetNamespace,Reference.TargetSelector,Reference.TargetRecordId) ||
             Dnd5e::Bastions::TryMakeId(State.Context.DatasetNamespace,Reference.TargetSelector,Reference.TargetRecordId) ||
 			Dnd5e::Psionics::TryMakeId(State.Context.DatasetNamespace,Reference.TargetSelector,Reference.TargetRecordId) ||

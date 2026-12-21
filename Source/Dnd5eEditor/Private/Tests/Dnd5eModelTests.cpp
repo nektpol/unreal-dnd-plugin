@@ -7,6 +7,7 @@
 #include "Bastions/Dnd5eFacility.h"
 #include "Objects/Dnd5eObjectRecord.h"
 #include "TrapsHazards/Dnd5eTrapHazardRecord.h"
+#include "Vehicles/Dnd5eVehicleRecord.h"
 #include "Grants/Dnd5eEquipmentGrant.h"
 #include "Grants/Dnd5eSpellGrant.h"
 #include "Catalog/Dnd5eItemDefinitionCatalog.h"
@@ -97,6 +98,11 @@ namespace
 			{ TEXT("EDnd5eCreatureDefenseEntryKind"), &StaticEnum<EDnd5eCreatureDefenseEntryKind>, { TEXT("Type"), TEXT("Group"), TEXT("Special") } },
 			{ TEXT("EDnd5eObjectKind"), &StaticEnum<EDnd5eObjectKind>, { TEXT("Unspecified"), TEXT("Generic"), TEXT("SiegeWeapon"), TEXT("Other") } },
 			{ TEXT("EDnd5eTrapHazardKind"), &StaticEnum<EDnd5eTrapHazardKind>, { TEXT("Unspecified"), TEXT("MechanicalTrap"), TEXT("MagicalTrap"), TEXT("SimpleTrap"), TEXT("ComplexTrap"), TEXT("HauntedTrap"), TEXT("Trap"), TEXT("Hazard"), TEXT("Weather"), TEXT("EnvironmentalHazard"), TEXT("WildernessHazard"), TEXT("Generic"), TEXT("EldritchStorm") } },
+			{ TEXT("EDnd5eCreatureMovementMode"), &StaticEnum<EDnd5eCreatureMovementMode>, { TEXT("Walk"), TEXT("Burrow"), TEXT("Climb"), TEXT("Fly"), TEXT("Swim") } },
+			{ TEXT("EDnd5eVehicleComponentKind"), &StaticEnum<EDnd5eVehicleComponentKind>, { TEXT("Unspecified"), TEXT("Control"), TEXT("Movement"), TEXT("Weapon"), TEXT("Station") } },
+			{ TEXT("EDnd5eVehicleUpgradeType"), &StaticEnum<EDnd5eVehicleUpgradeType>, { TEXT("Unspecified"), TEXT("ShipHull"), TEXT("ShipMovement"), TEXT("ShipWeapon"), TEXT("ShipFigurehead"), TEXT("ShipMiscellaneous"), TEXT("WarMachineWeapon"), TEXT("WarMachineArmor"), TEXT("WarMachineGadget") } },
+			{ TEXT("EDnd5eVehicleTerrain"), &StaticEnum<EDnd5eVehicleTerrain>, { TEXT("Unspecified"), TEXT("Land"), TEXT("Sea"), TEXT("Air"), TEXT("Space") } },
+			{ TEXT("EDnd5eVehicleKind"), &StaticEnum<EDnd5eVehicleKind>, { TEXT("Unspecified"), TEXT("Ship"), TEXT("Spelljammer"), TEXT("InfernalWarMachine"), TEXT("ElementalAirship"), TEXT("Creature"), TEXT("Object"), TEXT("Upgrade") } },
 			{ TEXT("EDnd5eThreat"), &StaticEnum<EDnd5eThreat>, { TEXT("Unspecified"), TEXT("Setback"), TEXT("Nuisance"), TEXT("Moderate"), TEXT("Dangerous"), TEXT("Deadly") } },
 			{ TEXT("EDnd5eTrapInitiative"), &StaticEnum<EDnd5eTrapInitiative>, { TEXT("Unspecified"), TEXT("Count10"), TEXT("Count20"), TEXT("Counts20And10") } },
 			{ TEXT("EDnd5eFacilitySpace"), &StaticEnum<EDnd5eFacilitySpace>, { TEXT("Unspecified"), TEXT("Cramped"), TEXT("Roomy"), TEXT("Vast") } },
@@ -114,7 +120,7 @@ namespace
 			{ TEXT("EDnd5eArmorClassValueKind"), &StaticEnum<EDnd5eArmorClassValueKind>, { TEXT("Unspecified"), TEXT("Base"), TEXT("Bonus") } },
 			{ TEXT("EDnd5eArmorClassDexterityMode"), &StaticEnum<EDnd5eArmorClassDexterityMode>, { TEXT("Unspecified"), TEXT("NotAdded"), TEXT("Uncapped"), TEXT("Capped") } },
 			{ TEXT("EDnd5eSize"), &StaticEnum<EDnd5eSize>, { TEXT("Unspecified"), TEXT("Tiny"), TEXT("Small"), TEXT("Medium"), TEXT("Large"), TEXT("Huge"), TEXT("Gargantuan") } },
-			{ TEXT("EDnd5eMassUnit"), &StaticEnum<EDnd5eMassUnit>, { TEXT("Unspecified"), TEXT("Ounces"), TEXT("Pounds"), TEXT("Grams"), TEXT("Kilograms") } },
+			{ TEXT("EDnd5eMassUnit"), &StaticEnum<EDnd5eMassUnit>, { TEXT("Unspecified"), TEXT("Ounces"), TEXT("Pounds"), TEXT("Grams"), TEXT("Kilograms"), TEXT("Tons") } },
 			{ TEXT("EDnd5eValuePresence"), &StaticEnum<EDnd5eValuePresence>, { TEXT("Unspecified"), TEXT("ExplicitNull"), TEXT("Present") } },
 			{ TEXT("EDnd5eItemChargeAmountKind"), &StaticEnum<EDnd5eItemChargeAmountKind>, { TEXT("Unspecified"), TEXT("ExplicitNull"), TEXT("Fixed"), TEXT("Dice") } },
 			{ TEXT("EDnd5eItemRechargeTrigger"), &StaticEnum<EDnd5eItemRechargeTrigger>, { TEXT("Unspecified"), TEXT("Dawn"), TEXT("Dusk"), TEXT("Midnight"), TEXT("ShortRest"), TEXT("LongRest"), TEXT("Decade"), TEXT("Special") } },

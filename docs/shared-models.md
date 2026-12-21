@@ -645,7 +645,7 @@ Reusable measurements, geometry, and timing values. All declarations below are e
 
 ### Mass
 
-`FDnd5eMass` and `EDnd5eMassUnit : uint8` are declared in [Dnd5eMass.h](../Source/Dnd5e/Public/Values/Dnd5eMass.h). Units are Unspecified, Ounces, Pounds, Grams and Kilograms.
+`FDnd5eMass` and `EDnd5eMassUnit : uint8` are declared in [Dnd5eMass.h](../Source/Dnd5e/Public/Values/Dnd5eMass.h). Units are Unspecified, Ounces, Pounds, Grams, Kilograms and Tons. [Vehicles](vehicles.md) use pounds for weight and infernal war machine cargo, and tons for numeric cargo on other vehicles.
 
 | Field | C++ type and default | Meaning |
 | --- | --- | --- |
@@ -1271,7 +1271,9 @@ Exported, Blueprint-visible `FDnd5eImageContent` is declared in `Dnd5eContentTyp
 | Width | `int32 = 0` | Positive source pixel width, meaningful when bHasWidth is true |
 | bHasHeight | `bool = false` | Whether Height is supplied |
 | Height | `int32 = 0` | Positive source pixel height, meaningful when bHasHeight is true |
-| Classification | `FGameplayTagContainer`, empty | Image roles, initially map/player-map classifications |
+| Classification | `FGameplayTagContainer`, empty | Supplied map or player map role |
+| ParentAnchorId | `FString`, empty | Optional player map link to the main map's block anchor |
+| Grid | `FDnd5eSquareGrid`, default-constructed | Optional square grid from the source image |
 | Presentation | `FGameplayTagContainer`, empty | Supported styling expectations, initially light/dark background hints |
 
 The implemented native wrapper kind is `Dnd5e::Content::Block::Image`, backed by `Dnd5e.Content.Block.Image`. The extractor is `TryGetImage(const FDnd5eContentBlock& ContentBlock, FDnd5eImageContent& Image)` using the existing exact-kind, exact-type, copy-out, and reset contract. It neither verifies resource existence nor loads pixels.
@@ -1280,11 +1282,20 @@ Use independent presence flags for width and height; an omitted dimension must n
 
 When bHasThumbnail is false, keep Thumbnail default-constructed. When true, require a meaningful media reference. Thumbnail and Resource remain independent; a future consumer chooses whether/how to fall back to the main image. Title and Credit may contain text, formatted spans, references, and other semantically allowed inline content; existing link-label nesting constraints still apply within any nested links.
 
-Implemented native classification tags are `Dnd5e::Content::ImageRole::Map` (`Dnd5e.Content.ImageRole.Map`) and `PlayerMap` (`Dnd5e.Content.ImageRole.Map.Player`). The future adapter maps source imageType map to Map and mapPlayer to PlayerMap. The child tag supports parent-category queries without requiring a second explicit Map entry. Missing imageType does not imply a map or a player-facing variant. Preserve unrecognized values with diagnostics; do not automatically register them as tags.
+Implemented native classification tags are `Dnd5e::Content::ImageRole::Map` (`Dnd5e.Content.ImageRole.Map`) and `PlayerMap` (`Dnd5e.Content.ImageRole.Map.Player`). The Content reader maps `imageType: "map"` to `Map` and `"mapPlayer"` to `PlayerMap`. The child tag supports parent-category queries without requiring a second explicit Map entry. Missing imageType does not imply a map or a player-facing variant. Preserve unrecognized values with diagnostics; do not automatically register them as tags.
 
 Implemented native presentation tags are `Dnd5e::Content::Presentation::ExpectsLightBackground` and `ExpectsDarkBackground`, backed by the matching `Dnd5e.Content.Presentation.*` strings. The future adapter assigns a hint only from a supplied true flag. Do not infer one from the absence of the other. Contradictory true flags require diagnosis rather than silently discarding one. These hints do not make the plugin render an image or change lighting.
 
-Node IDs, source/page overrides, and diagnostic locators belong to the block wrapper's Metadata. Preserve original imageType values and unrepresented maxWidth/maxHeight/unit fields, style, grid, mapParent, mapRegions, hash, and other source properties through Metadata.AdditionalMetadataJson as applicable. Do not copy the recognized image body into that field. Map coordinates, grid interpretation, dynamic-map controls, inline image tags, browser-specific lazy-loading behavior, and full presentation normalization need separate contracts or fallback. Preserving these fields does not expose them as typed map APIs.
+The image block stores the source ID in `Metadata.AnchorId`. A player map can name a parent through `mapParent.id`. The [vehicle catalog](vehicles.md#artwork-and-deck-plans) checks that the parent belongs to the same record. Map regions, dynamic map controls and unsupported grid shapes remain outside this contract.
+
+`FDnd5eSquareGrid` preserves grid metadata in the source coordinate system. Image previews may be resized independently.
+
+| Field | C++ type and default | Meaning |
+| --- | --- | --- |
+| Size | `int32 = 0` | Positive cell size in source pixels. Zero means no grid |
+| bHasOffsetX, bHasOffsetY | `bool = false` each | Each flag distinguishes omission from a supplied zero |
+| OffsetX, OffsetY | `int32 = 0` each | Signed offsets when the corresponding flag is set |
+| Scale | `int32 = 0` | Supplied positive integer scale. Zero means omitted |
 
 #### Galleries
 
@@ -1702,7 +1713,7 @@ The reader assigns this qualifier only when the pantheon is supplied. The public
 
 SourceInclusion has Unspecified, Excluded, Included, IncludedWithAlternateName. DataAvailability has Unknown, Absent, Present. An absent source membership property creates no entry; explicit false creates Excluded. Hints report source availability, independently of loaded supplementary data. Native document kinds are Dnd5e.Document.Kind.Book/Adventure; inline wrappers are Content.Inline.DocumentLink/QuickReference/QueryLink with exact corresponding payloads. TryGetDocumentLink, TryGetQuickReference, and TryGetQueryLink follow the existing exact-kind/type, reset-on-failure, independent-copy contract.
 
-The shared Content reader maps publication selectors across domains. A qualified reference can carry its domain ID, including [objects](objects.md), [traps and hazards](traps-hazards.md), spells and shared rules. An omitted publication stays explicit on the selector. The trap and hazard catalog restricts source-free candidates to the selector's category and dataset namespace. Document links and query destinations keep their own locators and expressions.
+The shared Content reader maps publication selectors across domains. A qualified reference can carry its domain ID, including [objects](objects.md), [traps and hazards](traps-hazards.md), [vehicles and upgrades](vehicles.md), spells and shared rules. An omitted publication stays explicit on the selector. The trap and hazard catalog restricts source-free candidates to the selector's category and dataset namespace. Document links and query destinations keep their own locators and expressions.
 
 Presentation additionally supports Content.Presentation.HangingList and NoWrap. Hanging lists use MarkerStyle=None while preserving labels/body order; fractional column weights and known alignments coexist with NoWrap. Unknown layout evidence remains retained, and evidence accumulation merges existing JSON instead of overwriting it.
 

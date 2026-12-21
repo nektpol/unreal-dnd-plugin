@@ -226,6 +226,10 @@ namespace
 		if (const auto* X = As<FDnd5eImageContent>(Type, Data))
 		{
 			if (!Media(X->Resource) || (X->bHasThumbnail && !Media(X->Thumbnail)) || (X->bHasWidth && X->Width <= 0) || (X->bHasHeight && X->Height <= 0)) { return Reject(TEXT("Invalid image locator or supplied dimension.")); }
+			const auto& Grid=X->Grid;
+			if ((!X->ParentAnchorId.IsEmpty()&&(!X->Classification.HasTagExact(Dnd5e::Content::ImageRole::PlayerMap)||!Identity(X->ParentAnchorId)))||
+				Grid.Size<0||Grid.Scale<0||(Grid.Size==0&&(Grid.bHasOffsetX||Grid.bHasOffsetY||Grid.Scale!=0))||
+				(!Grid.bHasOffsetX&&Grid.OffsetX!=0)||(!Grid.bHasOffsetY&&Grid.OffsetY!=0)) { return Reject(TEXT("Invalid map role, parent or grid.")); }
 		}
 		if (const auto* X = As<FDnd5eGalleryContent>(Type, Data))
 		{

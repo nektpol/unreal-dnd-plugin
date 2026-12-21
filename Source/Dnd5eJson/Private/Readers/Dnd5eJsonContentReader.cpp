@@ -146,6 +146,7 @@ namespace Dnd5eJsonReader
 	{
 		static const TMap<FString, FString> Prefixes = {
 			{TEXT("m"), TEXT("Melee")},
+			{TEXT("g"), TEXT("Magical")},
 			{TEXT("r"), TEXT("Ranged")},
 			{TEXT("m,r"), TEXT("Melee or Ranged")},
 			{TEXT("mw"), TEXT("Melee Weapon")},
@@ -410,7 +411,7 @@ namespace Dnd5eJsonReader
 		const FDnd5eContentMetadata& Metadata, FReadState& State, int32 Depth)
 	{
 		auto Unsupported = [&]() { return UnsupportedBlock(MakeShared<FJsonValueObject>(MakeShared<FJsonObject>(Object)), Pointer, OutBlock, State); };
-		if (!HasOnlyKeys(Object, {TEXT("type"), TEXT("href"), TEXT("width"), TEXT("height"), TEXT("title"), TEXT("credit"), TEXT("source"), TEXT("page"), TEXT("id"), TEXT("expectsLightBackground"), TEXT("expectsDarkBackground"), TEXT("altText")})) { return Unsupported(); }
+		if (!HasOnlyKeys(Object, {TEXT("type"), TEXT("href"), TEXT("width"), TEXT("height"), TEXT("title"), TEXT("credit"), TEXT("source"), TEXT("page"), TEXT("id"), TEXT("expectsLightBackground"), TEXT("expectsDarkBackground"), TEXT("altText"), TEXT("imageType"), TEXT("grid"), TEXT("mapParent")})) { return Unsupported(); }
 		FDnd5eImageContent Image; TSharedPtr<FJsonObject> Href; FString Type;
 		if (!ReadRequiredObject(Object, TEXT("href"), Pointer, Href, State) || !ReadRequiredString(*Href, TEXT("type"), AppendPointer(Pointer, TEXT("href")), Type, State)) { return false; }
 		if (Type.Equals(TEXT("internal"), ESearchCase::CaseSensitive))
@@ -429,6 +430,40 @@ namespace Dnd5eJsonReader
 		}
 		else { return Unsupported(); }
 		FString Literal;
+		if (FindExactField(Object, TEXT("imageType")))
+		{
+			FString Role;
+			if (!ReadRequiredString(Object,TEXT("imageType"),Pointer,Role,State)) { return false; }
+			if (Role==TEXT("map")) { Image.Classification.AddTag(Dnd5e::Content::ImageRole::Map); }
+			else if (Role==TEXT("mapPlayer")) { Image.Classification.AddTag(Dnd5e::Content::ImageRole::PlayerMap); }
+			else { return Unsupported(); }
+		}
+		if (const auto Parent=FindExactField(Object,TEXT("mapParent")))
+		{
+			const auto At=AppendPointer(Pointer,TEXT("mapParent"));TSharedPtr<FJsonObject> Source;
+			if (!RequireObject(Parent,At,Source,State)) { return false; }
+			if (!HasOnlyKeys(*Source,{TEXT("id")})||!Image.Classification.HasTagExact(Dnd5e::Content::ImageRole::PlayerMap)) { return Unsupported(); }
+			if (!ReadRequiredString(*Source,TEXT("id"),At,Image.ParentAnchorId,State)) { return false; }
+			if (Image.ParentAnchorId.TrimStartAndEnd().IsEmpty()) { return Fail(State,Codes::InvalidFieldValue,AppendPointer(At,TEXT("id")),TEXT("Empty map parent.")); }
+		}
+		if (const auto V=FindExactField(Object,TEXT("grid")))
+		{
+			const auto At=AppendPointer(Pointer,TEXT("grid"));TSharedPtr<FJsonObject> Grid;FString Shape;
+			if (!RequireObject(V,At,Grid,State)||!ReadRequiredString(*Grid,TEXT("type"),At,Shape,State)) { return false; }
+			if (Shape!=TEXT("square")||!HasOnlyKeys(*Grid,{TEXT("type"),TEXT("size"),TEXT("offsetX"),TEXT("offsetY"),TEXT("scale")})) { return Unsupported(); }
+			auto& G=Image.Grid;
+			if (!ReadRequiredInteger(*Grid,TEXT("size"),At,1,MAX_int32,G.Size,Literal,State)) { return false; }
+			if (FindExactField(*Grid,TEXT("scale"))&&!ReadRequiredInteger(*Grid,TEXT("scale"),At,1,MAX_int32,G.Scale,Literal,State)) { return false; }
+			const auto Offset=[&](const TCHAR* Key,bool& Has,int32& Out)
+			{
+				const auto Field=FindExactField(*Grid,Key);if (!Field) { return true; }
+				FDnd5eNumber N;const FString Location=AppendPointer(At,Key);
+				if (!ReadNumberValue(Field,Location,N,State)) { return false; }
+				if (N.Kind!=EDnd5eNumberKind::Integer) { return Fail(State,Codes::InvalidFieldValue,Location,TEXT("Expected a signed grid offset.")); }
+				Has=true;Out=N.Integer;return true;
+			};
+			if (!Offset(TEXT("offsetX"),G.bHasOffsetX,G.OffsetX)||!Offset(TEXT("offsetY"),G.bHasOffsetY,G.OffsetY)) { return false; }
+		}
 		if (FindExactField(Object, TEXT("width")))
 		{
 			if (!ReadRequiredInteger(Object, TEXT("width"), Pointer, 1, MAX_int32, Image.Width, Literal, State)) { return false; } Image.bHasWidth = true;

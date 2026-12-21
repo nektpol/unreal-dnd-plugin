@@ -14,6 +14,8 @@ The [item foundation](docs/item-model.md) now provides a Blueprint-visible item 
 
 [Traps and Hazards](docs/traps-hazards.md) share a catalog and keep separate publication identities. Open **Tools → Dnd5e Traps and Hazards Browser** to inspect tier ratings, triggers, effects, initiative, countermeasures, diagrams and reprints.
 
+[Vehicles and upgrades](docs/vehicles.md) share the **Tools → Dnd5e Vehicles Browser**. Inspect crew requirements, travel pace, components, actions, upgrade types, lore and deck plans.
+
 [Objects](docs/objects.md) includes standalone objects and siege weapons. Open **Tools → Dnd5e Objects Browser** to inspect statistics, actions, tokens, gallery artwork and reprints.
 
 [Bastions](docs/bastions.md) covers basic and special facilities. Open **Tools → Dnd5e Bastions Browser** to inspect spaces, hirelings, orders, prerequisites, linked rewards, lore and artwork.

@@ -36,12 +36,15 @@
 #include "Browser/Bastions/SDnd5eFacilityBrowser.h"
 #include "Browser/Objects/SDnd5eObjectBrowser.h"
 #include "Browser/TrapsHazards/SDnd5eTrapHazardBrowser.h"
+#include "Browser/Vehicles/SDnd5eVehicleBrowser.h"
 #include "Settings/Bastions/Dnd5eEditorFacilityDatasetSettings.h"
 #include "Settings/Objects/Dnd5eEditorObjectDatasetSettings.h"
 #include "Settings/TrapsHazards/Dnd5eEditorTrapHazardDatasetSettings.h"
+#include "Settings/Vehicles/Dnd5eEditorVehicleDatasetSettings.h"
 #include "Subsystems/Bastions/Dnd5eEditorFacilityDatasetSubsystem.h"
 #include "Subsystems/Objects/Dnd5eEditorObjectDatasetSubsystem.h"
 #include "Subsystems/TrapsHazards/Dnd5eEditorTrapHazardDatasetSubsystem.h"
+#include "Subsystems/Vehicles/Dnd5eEditorVehicleDatasetSubsystem.h"
 #include "Browser/Psionics/SDnd5ePsionicBrowser.h"
 #include "Settings/Psionics/Dnd5eEditorPsionicDatasetSettings.h"
 #include "Subsystems/Psionics/Dnd5eEditorPsionicDatasetSubsystem.h"
@@ -60,6 +63,7 @@ namespace
     const FName FacilityBrowserTabName(TEXT("Dnd5eFacilityBrowser"));
     const FName ObjectBrowserTabName(TEXT("Dnd5eObjectBrowser"));
     const FName TrapHazardBrowserTabName(TEXT("Dnd5eTrapHazardBrowser"));
+    const FName VehicleBrowserTabName(TEXT("Dnd5eVehicleBrowser"));
     const FName PsionicBrowserTabName(TEXT("Dnd5ePsionicBrowser"));
 
     void WriteDatasetDiagnostics(FMessageLog& Log, const TArray<FDnd5eDiagnostic>& Diagnostics)
@@ -104,6 +108,8 @@ void FDnd5eEditorModule::StartupModule()
         .SetDisplayName(LOCTEXT("ObjectBrowserTitle","Dnd5e Objects Browser")).SetMenuType(ETabSpawnerMenuType::Hidden);
     FGlobalTabmanager::Get()->RegisterNomadTabSpawner(TrapHazardBrowserTabName,FOnSpawnTab::CreateRaw(this,&FDnd5eEditorModule::SpawnTrapHazardBrowser))
         .SetDisplayName(LOCTEXT("TrapHazardBrowserTitle","Dnd5e Traps and Hazards Browser")).SetMenuType(ETabSpawnerMenuType::Hidden);
+    FGlobalTabmanager::Get()->RegisterNomadTabSpawner(VehicleBrowserTabName,FOnSpawnTab::CreateRaw(this,&FDnd5eEditorModule::SpawnVehicleBrowser))
+        .SetDisplayName(LOCTEXT("VehicleBrowserTitle","Dnd5e Vehicles Browser")).SetMenuType(ETabSpawnerMenuType::Hidden);
     FGlobalTabmanager::Get()->RegisterNomadTabSpawner(PsionicBrowserTabName,FOnSpawnTab::CreateRaw(this,&FDnd5eEditorModule::SpawnPsionicBrowser))
         .SetDisplayName(LOCTEXT("PsionicBrowserTitle","Dnd5e Psionics Browser")).SetMenuType(ETabSpawnerMenuType::Hidden);
     FMessageLogInitializationOptions Options;
@@ -149,8 +155,10 @@ void FDnd5eEditorModule::ShutdownModule()
         FGlobalTabmanager::Get()->UnregisterNomadTabSpawner(FacilityBrowserTabName);
         if (TSharedPtr<SDockTab> Tab=ObjectBrowserTab.Pin()) { Tab->SetContent(SNullWidget::NullWidget);Tab->RequestCloseTab(); }
         if (TSharedPtr<SDockTab> Tab=TrapHazardBrowserTab.Pin()) { Tab->SetContent(SNullWidget::NullWidget);Tab->RequestCloseTab(); }
+        if (TSharedPtr<SDockTab> Tab=VehicleBrowserTab.Pin()) { Tab->SetContent(SNullWidget::NullWidget);Tab->RequestCloseTab(); }
         FGlobalTabmanager::Get()->UnregisterNomadTabSpawner(ObjectBrowserTabName);
         FGlobalTabmanager::Get()->UnregisterNomadTabSpawner(TrapHazardBrowserTabName);
+        FGlobalTabmanager::Get()->UnregisterNomadTabSpawner(VehicleBrowserTabName);
         if (TSharedPtr<SDockTab> Tab=PsionicBrowserTab.Pin()) { Tab->SetContent(SNullWidget::NullWidget);Tab->RequestCloseTab(); }
         FGlobalTabmanager::Get()->UnregisterNomadTabSpawner(PsionicBrowserTabName);
     }
@@ -160,6 +168,7 @@ void FDnd5eEditorModule::ShutdownModule()
     FacilityBrowserTab.Reset();
     ObjectBrowserTab.Reset();
     TrapHazardBrowserTab.Reset();
+    VehicleBrowserTab.Reset();
     PsionicBrowserTab.Reset();
     BestiaryBrowserTab.Reset();
     SpellBrowserTab.Reset();
@@ -200,6 +209,9 @@ void FDnd5eEditorModule::RegisterMenus()
     Section.AddMenuEntry("Dnd5eTrapHazardDatasetSettings",LOCTEXT("TrapHazardSettings","Dnd5e Traps and Hazards Dataset Settings"),LOCTEXT("TrapHazardSettingsTip","Choose a local data directory and publication namespace."),FSlateIcon(),FUIAction(FExecuteAction::CreateRaw(this,&FDnd5eEditorModule::OpenTrapHazardDatasetSettings)));
     Section.AddMenuEntry("Dnd5eLoadTrapHazardDataset",LOCTEXT("LoadTrapsHazards","Load Dnd5e Traps and Hazards Dataset"),LOCTEXT("LoadTrapsHazardsTip","Load traps and hazards and optional supplementary artwork."),FSlateIcon(),FUIAction(FExecuteAction::CreateRaw(this,&FDnd5eEditorModule::LoadTrapHazardDataset)));
     Section.AddMenuEntry("Dnd5eTrapHazardBrowser",LOCTEXT("TrapHazardBrowser","Dnd5e Traps and Hazards Browser"),LOCTEXT("TrapHazardBrowserTip","Inspect trap triggers, hazard ratings, images and reprints."),FSlateIcon(),FUIAction(FExecuteAction::CreateRaw(this,&FDnd5eEditorModule::OpenTrapHazardBrowser)));
+    Section.AddMenuEntry("Dnd5eVehicleDatasetSettings",LOCTEXT("VehicleSettings","Dnd5e Vehicles Dataset Settings"),LOCTEXT("VehicleSettingsTip","Choose a local data directory and publication namespace."),FSlateIcon(),FUIAction(FExecuteAction::CreateRaw(this,&FDnd5eEditorModule::OpenVehicleDatasetSettings)));
+    Section.AddMenuEntry("Dnd5eLoadVehicleDataset",LOCTEXT("LoadVehicles","Load Dnd5e Vehicles Dataset"),LOCTEXT("LoadVehiclesTip","Load vehicles and upgrades with optional artwork."),FSlateIcon(),FUIAction(FExecuteAction::CreateRaw(this,&FDnd5eEditorModule::LoadVehicleDataset)));
+    Section.AddMenuEntry("Dnd5eVehicleBrowser",LOCTEXT("VehicleBrowser","Dnd5e Vehicles Browser"),LOCTEXT("VehicleBrowserTip","Inspect vehicles, components, deck maps and upgrades."),FSlateIcon(),FUIAction(FExecuteAction::CreateRaw(this,&FDnd5eEditorModule::OpenVehicleBrowser)));
     Section.AddMenuEntry("Dnd5ePsionicDatasetSettings",LOCTEXT("PsionicSettings","Dnd5e Psionic Dataset Settings"),LOCTEXT("PsionicSettingsTip","Choose a local data directory and publication namespace."),FSlateIcon(),FUIAction(FExecuteAction::CreateRaw(this,&FDnd5eEditorModule::OpenPsionicDatasetSettings)));
     Section.AddMenuEntry("Dnd5eLoadPsionicDataset",LOCTEXT("LoadPsionics","Load Dnd5e Psionic Dataset"),LOCTEXT("LoadPsionicsTip","Load disciplines and talents from the selected local directory."),FSlateIcon(),FUIAction(FExecuteAction::CreateRaw(this,&FDnd5eEditorModule::LoadPsionicDataset)));
     Section.AddMenuEntry("Dnd5ePsionicBrowser",LOCTEXT("PsionicBrowser","Dnd5e Psionics Browser"),LOCTEXT("PsionicBrowserTip","Inspect talents, disciplines, psychic focus and mode costs."),FSlateIcon(),FUIAction(FExecuteAction::CreateRaw(this,&FDnd5eEditorModule::OpenPsionicBrowser)));
@@ -520,6 +532,28 @@ void FDnd5eEditorModule::OpenObjectBrowser() { FGlobalTabmanager::Get()->TryInvo
 TSharedRef<SDockTab> FDnd5eEditorModule::SpawnObjectBrowser(const FSpawnTabArgs& Args)
 {
  TSharedRef<SDockTab> Tab=SNew(SDockTab).TabRole(ETabRole::NomadTab)[SNew(SDnd5eObjectBrowser)];ObjectBrowserTab=Tab;return Tab;
+}
+void FDnd5eEditorModule::OpenVehicleDatasetSettings()
+{
+ const auto* Settings=GetDefault<UDnd5eEditorVehicleDatasetSettings>();
+ FModuleManager::LoadModuleChecked<ISettingsModule>(TEXT("Settings")).ShowViewer(Settings->GetContainerName(),Settings->GetCategoryName(),Settings->GetSectionName());
+}
+void FDnd5eEditorModule::LoadVehicleDataset()
+{
+ FMessageLog Log(DatasetLogName);Log.SuppressLoggingToOutputLog();Log.NewPage(LOCTEXT("VehicleLoadPage","Vehicles dataset load"));
+ auto* Session=GEditor?GEditor->GetEditorSubsystem<UDnd5eEditorVehicleDatasetSubsystem>():nullptr;
+ if (!Session) { Log.Error(LOCTEXT("VehicleSessionUnavailable","The editor vehicles and upgrades dataset service is unavailable."));Log.Open(EMessageSeverity::Info,true);return; }
+ auto* Settings=GetMutableDefault<UDnd5eEditorVehicleDatasetSettings>();Settings->SaveConfig();
+ const auto& Result=Session->LoadSelection(Settings->DatasetRoot.Path,Settings->DatasetNamespace,Settings->bIncludeSupplementary);
+ if (Result.Status==EDnd5eJsonReadStatus::Success)
+ { Log.Info(FText::Format(LOCTEXT("VehiclesLoaded","Loaded {0} vehicles and upgrades with {1} diagnostics."),FText::AsNumber(Result.RecordCount),FText::AsNumber(Result.Diagnostics.Num()))); }
+ else { Log.Error(FText::Format(LOCTEXT("VehicleLoadFailure","Load failed. The active vehicles and upgrades catalog still contains {0} records."),FText::AsNumber(Session->GetRecordCount()))); }
+ WriteDatasetDiagnostics(Log,Result.Diagnostics);Log.Open(EMessageSeverity::Info,true);
+}
+void FDnd5eEditorModule::OpenVehicleBrowser() { FGlobalTabmanager::Get()->TryInvokeTab(VehicleBrowserTabName); }
+TSharedRef<SDockTab> FDnd5eEditorModule::SpawnVehicleBrowser(const FSpawnTabArgs& Args)
+{
+ TSharedRef<SDockTab> Tab=SNew(SDockTab).TabRole(ETabRole::NomadTab)[SNew(SDnd5eVehicleBrowser)];VehicleBrowserTab=Tab;return Tab;
 }
 void FDnd5eEditorModule::OpenTrapHazardDatasetSettings()
 {

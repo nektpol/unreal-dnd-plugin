@@ -4,6 +4,8 @@ Dnd5eEditor provides local dataset settings, load actions, editor-session catalo
 
 For [Traps and Hazards](traps-hazards.md#editor-browser), use **Tools → Dnd5e Traps and Hazards Browser → Dataset settings**. Select the directory containing `trapshazards.json`. Enable supplementary loading for `fluff-trapshazards.json` and set the artwork root to the image directory containing both `traps/` and `hazards/`.
 
+For [Vehicles and upgrades](vehicles.md#editor-browser), use **Tools → Dnd5e Vehicles Browser → Dataset settings**. Select the directory containing `vehicles.json`. Enable supplementary loading for `fluff-vehicles.json`. Set the artwork root to the image directory containing `vehicles/`, then choose **Load vehicles and upgrades**.
+
 For standalone objects and siege weapons, use **Tools → Dnd5e Objects Browser**. The [Objects settings](objects.md#editor-browser) select a directory, supplementary data and the local artwork root.
 
 ## Select files

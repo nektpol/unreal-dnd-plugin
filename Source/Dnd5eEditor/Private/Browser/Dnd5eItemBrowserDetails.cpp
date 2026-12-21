@@ -5,7 +5,7 @@
 #include "Dnd5eTags.h"
 #include "Catalog/Dnd5eItemDefinitionCatalogObject.h"
 #include "Items/Dnd5eItemDefinitionIdentity.h"
-#include "Browser/Dnd5eBrowserText.h"
+#include "Browser/Dnd5eBrowserMeasurements.h"
 #include "Items/Dnd5eItem.h"
 
 #define LOCTEXT_NAMESPACE "Dnd5eItemBrowserDetails"
@@ -23,21 +23,7 @@ namespace
 		TArray<FString> Parts;
 		if (Price.CostPresence == EDnd5eValuePresence::Present)
 		{
-			for (const FDnd5eMoney& Money : Price.Cost)
-			{
-				if (Price.Cost.Num() == 1 && Money.Currency == EDnd5eCurrency::Copper &&
-					Money.Amount.Kind == EDnd5eNumberKind::Integer && Money.Amount.Integer > 0 &&
-					Money.Amount.Integer % 100 == 0)
-				{
-					Parts.Add(FText::AsNumber(Money.Amount.Integer / 100).ToString() + TEXT(" gp"));
-					continue;
-				}
-				FString Amount = FormatNumber(Money.Amount);
-				if (Amount.IsEmpty()) { continue; }
-				const FString Unit = FormatCurrency(Money.Currency);
-				if (!Unit.IsEmpty()) { Amount += TEXT(" ") + Unit; }
-				Parts.Add(MoveTemp(Amount));
-			}
+			Parts = CostParts(Price.Cost);
 		}
 		if (Price.bHasMultiplier)
 		{
@@ -45,20 +31,6 @@ namespace
 			if (!Factor.IsEmpty()) { Parts.Add(TEXT("×") + Factor); }
 		}
 		return FString::Join(Parts, TEXT(", "));
-	}
-
-	FString FormatWeight(const FDnd5eMass& Mass)
-	{
-		const FString Amount = FormatNumber(Mass.Amount);
-		if (Amount.IsEmpty()) { return {}; }
-		switch (Mass.Unit)
-		{
-		case EDnd5eMassUnit::Ounces: return Amount + TEXT(" oz");
-		case EDnd5eMassUnit::Pounds: return Amount + TEXT(" lb");
-		case EDnd5eMassUnit::Grams: return Amount + TEXT(" g");
-		case EDnd5eMassUnit::Kilograms: return Amount + TEXT(" kg");
-		default: return Amount;
-		}
 	}
 
 	FString FormatCharges(const FDnd5eItemChargeAmount& Charges)

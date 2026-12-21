@@ -99,6 +99,8 @@ namespace Dnd5e
 		UE_DEFINE_GAMEPLAY_TAG_COMMENT(Sense, "Dnd5e.Category.Sense", "Sense selector domain");
 		UE_DEFINE_GAMEPLAY_TAG_COMMENT(Hazard, "Dnd5e.Category.Hazard", "Hazard selector domain");
 		UE_DEFINE_GAMEPLAY_TAG_COMMENT(Trap, "Dnd5e.Category.Trap", "Trap selector domain");
+		UE_DEFINE_GAMEPLAY_TAG_COMMENT(Vehicle, "Dnd5e.Category.Vehicle", "Vehicle selector domain");
+		UE_DEFINE_GAMEPLAY_TAG_COMMENT(VehicleUpgrade, "Dnd5e.Category.VehicleUpgrade", "VehicleUpgrade selector domain");
 		UE_DEFINE_GAMEPLAY_TAG(Cult, "Dnd5e.Category.Cult");
 		UE_DEFINE_GAMEPLAY_TAG(Deity, "Dnd5e.Category.Deity");
 		UE_DEFINE_GAMEPLAY_TAG(Language, "Dnd5e.Category.Language");

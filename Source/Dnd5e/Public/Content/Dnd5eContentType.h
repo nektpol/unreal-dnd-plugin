@@ -602,9 +602,26 @@ struct DND5E_API FDnd5eInsetContent
 };
 
 USTRUCT(BlueprintType)
+struct DND5E_API FDnd5eSquareGrid
+{
+ GENERATED_BODY()
+ UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Dnd5e|Map") int32 Size = 0;
+ UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Dnd5e|Map") bool bHasOffsetX = false;
+ UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Dnd5e|Map") int32 OffsetX = 0;
+ UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Dnd5e|Map") bool bHasOffsetY = false;
+ UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Dnd5e|Map") int32 OffsetY = 0;
+ UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Dnd5e|Map") int32 Scale = 0;
+};
+
+USTRUCT(BlueprintType)
 struct DND5E_API FDnd5eImageContent
 {
 	GENERATED_BODY()
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Dnd5e|ImageContent")
+	FString ParentAnchorId;
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Dnd5e|ImageContent")
+	FDnd5eSquareGrid Grid;
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Dnd5e|ImageContent")
 	FDnd5eMediaReference Resource;

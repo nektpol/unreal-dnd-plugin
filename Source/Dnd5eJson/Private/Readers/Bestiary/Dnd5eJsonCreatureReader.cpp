@@ -3,6 +3,7 @@
 #include "Readers/Bestiary/Dnd5eJsonCreatureReader.h"
 #include "Readers/Dnd5eJsonReaderInternal.h"
 #include "Readers/Dnd5eJsonDefenses.h"
+#include "Readers/Dnd5eJsonMovement.h"
 #include "Readers/Bestiary/Dnd5eJsonCreatureCopyResolver.h"
 #include "Algo/Find.h"
 #include "Readers/Bestiary/Dnd5eJsonCreatureVersionReader.h"
@@ -530,63 +531,6 @@ namespace
 		}
 
 		Out.Presence = EDnd5eValuePresence::Present;
-		return true;
-	}
-
-	struct FCreatureMovementKey
-	{
-		const TCHAR* Key;
-		EDnd5eCreatureMovementMode Mode;
-	};
-
-	const FCreatureMovementKey CreatureMovementKeys[] = {
-		{TEXT("walk"), EDnd5eCreatureMovementMode::Walk},
-		{TEXT("burrow"), EDnd5eCreatureMovementMode::Burrow},
-		{TEXT("climb"), EDnd5eCreatureMovementMode::Climb},
-		{TEXT("fly"), EDnd5eCreatureMovementMode::Fly},
-		{TEXT("swim"), EDnd5eCreatureMovementMode::Swim},
-	};
-
-	FDnd5eDistance MakeCreatureSpeedDistance(int32 Feet)
-	{
-		FDnd5eDistance Distance;
-		Distance.Unit = EDnd5eDistanceUnit::Feet;
-		Distance.Amount.Kind = EDnd5eNumberKind::Integer;
-		Distance.Amount.Integer = Feet;
-		return Distance;
-	}
-
-	bool ReadCreatureSpeed(const TSharedPtr<FJsonValue>& Value, const FString& Pointer,
-		EDnd5eCreatureMovementMode Mode, FDnd5eCreatureSpeed& Out, FReadState& State)
-	{
-		int32 Feet = 0;
-		if (Value.IsValid() && Value->Type == EJson::Number)
-		{
-			FString Literal;
-			if (!Value->TryGetString(Literal) || !TryParseBoundedIntegerToken(Literal, 0, MAX_int32, Feet))
-			{
-				return Fail(State, Codes::InvalidFieldValue, Pointer, TEXT("Expected a nonnegative integer speed."));
-			}
-		}
-		else
-		{
-			TSharedPtr<FJsonObject> Object;
-			FString Condition;
-			if (!RequireObject(Value, Pointer, Object, State) ||
-				!CheckAllowedKeys(*Object, {TEXT("number"), TEXT("condition")}, Pointer, State) ||
-				!ReadStatInteger(*Object, TEXT("number"), Pointer, Feet, State))
-			{
-				return false;
-			}
-			if (FindExactField(*Object, TEXT("condition")).IsValid() &&
-				(!ReadRequiredString(*Object, TEXT("condition"), Pointer, Condition, State) ||
-				!ReadInlines(Condition, AppendPointer(Pointer, TEXT("condition")), Out.Condition, State)))
-			{
-				return false;
-			}
-		}
-		Out.Mode = Mode;
-		Out.Distance = MakeCreatureSpeedDistance(Feet);
 		return true;
 	}
 

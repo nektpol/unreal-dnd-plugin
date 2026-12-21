@@ -29,6 +29,12 @@ namespace
    if (!Art) { Box.AddSlot().AutoHeight().Padding(0,0,0,8)[SNew(STextBlock).Text(FText::FromString(Image.Resource.Kind==EDnd5eMediaReferenceKind::ExternalUrl?TEXT("External artwork reference retained: ")+Image.Resource.Url:TEXT("Local artwork unavailable: ")+Image.Resource.RelativePath)).AutoWrapText(true)];continue; }
    const bool Light=Image.Presentation.HasTagExact(Dnd5e::Content::Presentation::ExpectsLightBackground),Dark=Image.Presentation.HasTagExact(Dnd5e::Content::Presentation::ExpectsDarkBackground);
    const FLinearColor Background=Light!=Dark?FLinearColor(Light?FColor(240,240,240):FColor(24,24,24)):FLinearColor::Transparent;
+   if (Image.Classification.HasTag(Dnd5e::Content::ImageRole::Map))
+   {
+    FString Label=Image.Classification.HasTagExact(Dnd5e::Content::ImageRole::PlayerMap)?TEXT("Player map"):TEXT("Map");
+    if (Image.Grid.Size>0) { Label+=FString::Printf(TEXT("  •  Square grid, %d px"),Image.Grid.Size); }
+    Box.AddSlot().AutoHeight().Padding(0,4,0,4)[SNew(STextBlock).Font(FCoreStyle::GetDefaultFontStyle(TEXT("Bold"),10)).Text(FText::FromString(Label))];
+   }
    if (!Image.Title.IsEmpty()) { Box.AddSlot().AutoHeight().Padding(0,0,0,5)[Rich(Image.Title)]; }
    Box.AddSlot().AutoHeight().HAlign(HAlign_Left).Padding(0,0,0,5)[SNew(SBorder).BorderImage(FCoreStyle::Get().GetBrush(TEXT("WhiteBrush"))).BorderBackgroundColor(Background).Padding(4)[SNew(SImage).Image_Lambda([Art](){return &Art->Brush;}).ToolTipText(FText::FromString(Image.AltText))]];
    if (!Image.Credit.IsEmpty()) { Box.AddSlot().AutoHeight().Padding(0,0,0,10)[Rich(Image.Credit)]; }++Shown;

@@ -174,7 +174,7 @@ All 121 literal tag names declared in the inspected renderer are assigned to exa
 | Attack/action/outcome labels | `@atk`, `@atkr`, `@h`, `@m`, `@hom`, `@actSave`, `@actSaveSuccess`, `@actSaveFail`, `@actSaveFailBy`, `@actSaveSuccessOrFail`, `@actTrigger`, `@actResponse` | 12 | 12,907 | Labels do not by themselves define triggers/outcomes/effects. Context and semantic-role contracts are missing. |
 | Player-option references | `@background`, `@backgroundFluff`, `@charoption`, `@class`, `@classFeature`, `@classFluff`, `@feat`, `@optfeature`, `@race`, `@raceFluff`, `@subclass`, `@subclassFeature`, `@subclassFluff` | 13 | 4,398 | Explicit background, race, feat and optional-feature selectors receive canonical IDs. Class and feature selectors keep their qualifiers. Omitted publications remain unresolved. |
 | Rule/classification references | `@action`, `@condition`, `@disease`, `@itemMastery`, `@itemProperty`, `@language`, `@sense`, `@skill`, `@status`, `@variantrule` | 10 | 35,142 | Action/condition/sense/skill/status/variantrule selectors are typed for spells. Other source categories, target importers, and complete rule definitions remain incomplete. |
-| Entity references | `@creature`, `@creatureFluff`, `@item`, `@itemEntry`, `@itemFluff`, `@object`, `@spell`, `@spellFluff`, `@table`, `@trap`, `@hazard`, `@vehicle`, `@vehupgrade` | 13 | 105,573 | Explicit-source [objects](objects.md), [traps and hazards](traps-hazards.md), spells, item entries and shared rules can carry their domain IDs. Lookups use the corresponding catalog. Some other entity variants still lack importers. |
+| Entity references | `@creature`, `@creatureFluff`, `@item`, `@itemEntry`, `@itemFluff`, `@object`, `@spell`, `@spellFluff`, `@table`, `@trap`, `@hazard`, `@vehicle`, `@vehupgrade` | 13 | 105,573 | Explicit-source [objects](objects.md), [traps and hazards](traps-hazards.md), [vehicles and upgrades](vehicles.md), spells, item entries and shared rules can carry their domain IDs. Lookups use the corresponding catalog. Some other entity variants still lack importers. |
 | Supporting-domain references | `@boon`, `@card`, `@crochet`, `@crochetFluff`, `@cult`, `@deck`, `@deity`, `@facility`, `@legroup`, `@psionic`, `@recipe`, `@recipeFluff`, `@reward` | 13 | 3,034 | Reference envelope exists; category/domain models and identity mappings remain missing. |
 | Document locations | `@book`, `@adventure`, `@area`, `@quickref` | 4 | 32,339 | Book/adventure/quickref destinations retain typed locators. Area forms, document importers, and destination resolution remain incomplete. |
 | URI/routes/filters | `@link`, `@filter`, `@5etools` | 3 | 1,972 | HTTP(S) links and ordered retained filter clauses are mapped. Website routes, query execution, and further scheme/default policies remain separate contracts. |
@@ -267,12 +267,13 @@ The implemented storage contracts are [Media reference](shared-models.md#media-r
 | width / height | Independent presence flags and checked positive int32 pixel values |
 | title / credit | Structured inline arrays |
 | altText | Plain supplied alternative text, separate from title |
-| imageType map / mapPlayer | Fixed Map / PlayerMap classification tags; original value retained |
+| imageType map / mapPlayer | Existing Map and PlayerMap classification tags |
+| grid, mapParent.id | Square grids preserve cell size, optional signed offsets and scale. The [vehicle reader](vehicles.md) validates player map links within each gallery. |
 | background expectation flags | Explicitly supported Presentation hints; missing does not imply the opposite |
 | gallery.images | Ordered Image block wrappers, preserving each child's metadata |
 | gallery.name | Optional structured Heading |
 | id / source / page | Existing wrapper Metadata |
-| layout limits, styles, grid/map fields, and other unrepresented properties | Retained metadata or dedicated future contract/fallback; no claim of typed map support |
+| layout limits, styles, other grid shapes, map regions and unrepresented properties | Retain source evidence through metadata or the unsupported Content fallback |
 
 Supplied width and height each occurred 17,048 times and were positive integers: widths 28–11,873 and heights 79–9,000. These fit int32. Layout maxima are different fields and must not replace intrinsic dimensions. The gallery renderer's temporary title/credit padding and removal of imageType are display behavior; normalized storage must retain original roles and metadata. The model does not depend on website base URLs, browser state, dynamic viewers, or automatic media downloads.
 

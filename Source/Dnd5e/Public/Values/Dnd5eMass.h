@@ -12,7 +12,8 @@ enum class EDnd5eMassUnit : uint8
 	Ounces,
 	Pounds,
 	Grams,
-	Kilograms
+	Kilograms,
+	Tons
 };
 
 USTRUCT(BlueprintType)

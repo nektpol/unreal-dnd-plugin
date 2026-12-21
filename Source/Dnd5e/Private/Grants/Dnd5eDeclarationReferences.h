@@ -14,6 +14,7 @@ namespace Dnd5e::DeclarationReferences
   const auto Category=Owner.Identity.Category;
   if (Dnd5e::Options::IsCategory(Category)) { D.Code=TEXT("Dnd5e.Options.ReferenceCollection"); }
   else if (Category==Dnd5e::Category::Trap||Category==Dnd5e::Category::Hazard) { D.Code=TEXT("Dnd5e.TrapsHazards.ReferenceCollection"); }
+  else if (Category==Dnd5e::Category::Vehicle||Category==Dnd5e::Category::VehicleUpgrade) { D.Code=TEXT("Dnd5e.Vehicles.ReferenceCollection"); }
   else if (Category==Dnd5e::Category::Object) { D.Code=TEXT("Dnd5e.Objects.ReferenceCollection"); }
   else if (Category==Dnd5e::Category::Facility) { D.Code=TEXT("Dnd5e.Bastions.ReferenceCollection"); }
   else if (Category==Dnd5e::Category::Reward) { D.Code=TEXT("Dnd5e.Rewards.ReferenceCollection"); }
