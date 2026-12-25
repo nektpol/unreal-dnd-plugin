@@ -104,6 +104,7 @@ namespace Dnd5e
 		UE_DEFINE_GAMEPLAY_TAG_COMMENT(Vehicle, "Dnd5e.Category.Vehicle", "Vehicle selector domain");
 		UE_DEFINE_GAMEPLAY_TAG_COMMENT(VehicleUpgrade, "Dnd5e.Category.VehicleUpgrade", "VehicleUpgrade selector domain");
 		UE_DEFINE_GAMEPLAY_TAG(Cult, "Dnd5e.Category.Cult");
+		UE_DEFINE_GAMEPLAY_TAG(Boon, "Dnd5e.Category.Boon");
 		UE_DEFINE_GAMEPLAY_TAG(Deity, "Dnd5e.Category.Deity");
 		UE_DEFINE_GAMEPLAY_TAG(Language, "Dnd5e.Category.Language");
 		UE_DEFINE_GAMEPLAY_TAG(LanguageScript, "Dnd5e.Category.LanguageScript");

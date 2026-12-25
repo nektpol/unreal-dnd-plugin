@@ -19,7 +19,7 @@
 #include "Widgets/Views/STableRow.h"
 
 using namespace Dnd5eBrowserContent;
-void SDnd5ePublicationBrowser::ConstructBrowser(const FString& LoadLabel,FOnClicked Load,FOnClicked Settings,const TCHAR* FirstPage)
+void SDnd5ePublicationBrowser::ConstructBrowser(const FString& LoadLabel,FOnClicked Load,FOnClicked Settings,const TCHAR* FirstPage,bool bShowImages)
 {
  FDetailsViewArgs DA;DA.bUpdatesFromSelection=false;DA.bLockable=false;DA.bHideSelectionTip=true;DA.NameAreaSettings=FDetailsViewArgs::HideNameArea;
  Details=FModuleManager::LoadModuleChecked<FPropertyEditorModule>(TEXT("PropertyEditor")).CreateDetailView(DA);
@@ -29,7 +29,8 @@ void SDnd5ePublicationBrowser::ConstructBrowser(const FString& LoadLabel,FOnClic
  const TCHAR* Labels[]={FirstPage,TEXT("Images"),TEXT("References"),TEXT("Typed details")};
  for (int32 I=0;I<static_cast<int32>(UE_ARRAY_COUNT(Labels));++I)
  {
-  Buttons->AddSlot()[SNew(SButton).Text(FText::FromString(Labels[I])).OnClicked(this,&SDnd5ePublicationBrowser::ShowPage,I)];
+  if (I!=1||bShowImages)
+  { Buttons->AddSlot()[SNew(SButton).Text(FText::FromString(Labels[I])).OnClicked(this,&SDnd5ePublicationBrowser::ShowPage,I)]; }
   if (I==3) { Switcher->AddSlot()[Details.ToSharedRef()]; }
   else
   {
@@ -128,7 +129,7 @@ void SDnd5ePublicationBrowser::AddRelations(const TArray<FDnd5eContentReferenceO
   if (Match(Target,Matches)&&Matches.Num()==1)
   {
    const auto Id=Matches[0];
-   const FString Label=Occurrence.ContentPath.StartsWith(TEXT("/ReprintSelectors/"))?TEXT("Reprinted as ")+Target.Name:Target.Name;
+   const FString Label=(Occurrence.ContentPath.StartsWith(TEXT("/ReprintSelectors/"))||Occurrence.ContentPath.StartsWith(TEXT("/Reprints/")))?TEXT("Reprinted as ")+Target.Name:Target.Name;
    Box.AddSlot().AutoHeight().HAlign(HAlign_Left).Padding(0,0,0,6)[SNew(SButton)
     .Text(FText::FromString(Label+TEXT("  •  ")+Context+TEXT("  •  ")+Occurrence.ContentPath))
     .OnClicked_Lambda([this,Id](){SelectById(Id);return FReply::Handled();})];

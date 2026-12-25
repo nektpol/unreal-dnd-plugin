@@ -16,6 +16,7 @@ namespace Dnd5e::DeclarationReferences
   else if (Category==Dnd5e::Category::Trap||Category==Dnd5e::Category::Hazard) { D.Code=TEXT("Dnd5e.TrapsHazards.ReferenceCollection"); }
   else if (Category==Dnd5e::Category::Vehicle||Category==Dnd5e::Category::VehicleUpgrade) { D.Code=TEXT("Dnd5e.Vehicles.ReferenceCollection"); }
   else if (Category==Dnd5e::Category::Deity) { D.Code=TEXT("Dnd5e.Deities.ReferenceCollection"); }
+  else if (Category==Dnd5e::Category::Cult||Category==Dnd5e::Category::Boon) { D.Code=TEXT("Dnd5e.CultsBoons.ReferenceCollection"); }
   else if (Category==Dnd5e::Category::Deck||Category==Dnd5e::Category::Card) { D.Code=TEXT("Dnd5e.Decks.ReferenceCollection"); }
   else if (Category==Dnd5e::Category::Object) { D.Code=TEXT("Dnd5e.Objects.ReferenceCollection"); }
   else if (Category==Dnd5e::Category::Facility) { D.Code=TEXT("Dnd5e.Bastions.ReferenceCollection"); }

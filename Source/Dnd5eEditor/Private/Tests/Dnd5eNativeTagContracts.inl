@@ -191,6 +191,7 @@
 { &Dnd5e::Category::Disease, TEXT("Dnd5e.Category.Disease") },
 { &Dnd5e::Category::Table, TEXT("Dnd5e.Category.Table") },
 { &Dnd5e::Category::Cult, TEXT("Dnd5e.Category.Cult") },
+{ &Dnd5e::Category::Boon, TEXT("Dnd5e.Category.Boon") },
 { &Dnd5e::Category::Deity, TEXT("Dnd5e.Category.Deity") },
 { &Dnd5e::Category::Language, TEXT("Dnd5e.Category.Language") },
 { &Dnd5e::Category::Object, TEXT("Dnd5e.Category.Object") },

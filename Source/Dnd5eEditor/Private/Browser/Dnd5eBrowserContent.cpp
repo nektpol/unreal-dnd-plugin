@@ -15,6 +15,14 @@ namespace Dnd5eBrowserContent
 {
  void Text(SVerticalBox& Box,const FText& Value)
  { if (!Value.IsEmpty()) { Box.AddSlot().AutoHeight().Padding(0,0,0,8)[SNew(STextBlock).Text(Value).AutoWrapText(true)]; } }
+ void Fact(SVerticalBox& Box,const TCHAR* Label,const FString& Value,bool bRich)
+ {
+  if (Value.IsEmpty()) { return; }
+  const FString Markup=FString(TEXT("<ContentBold>"))+Label+TEXT("</>  ")+(bRich?Value:Dnd5eBrowserText::EscapeRichText(Value));
+  Box.AddSlot().AutoHeight().Padding(0,0,0,4)
+   [SNew(SRichTextBlock).Text(FText::FromString(Markup)).AutoWrapText(true)
+    .TextStyle(&FAppStyle::Get().GetWidgetStyle<FTextBlockStyle>(TEXT("NormalText"))).DecoratorStyleSet(&Dnd5eBrowserStyles::GetContentTextStyles())];
+ }
  void Heading(SVerticalBox& Box,const FString& Title)
  {
   Box.AddSlot().AutoHeight().Padding(0,8,0,4)[SNew(STextBlock).Text(FText::FromString(Title)).Font(FCoreStyle::GetDefaultFontStyle(TEXT("Bold"),13)).ColorAndOpacity(Gold).AutoWrapText(true)];

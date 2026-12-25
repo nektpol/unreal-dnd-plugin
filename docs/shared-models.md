@@ -1581,7 +1581,7 @@ These shared types are exported Blueprint-visible values. Their storage/default/
 | SourceId | `FString`, empty | Explicit publication, active only when its presence flag is true |
 | Qualifier | `FInstancedStruct`, empty | Domain-specific typed selector value; empty for generic selectors |
 
-Deity selectors can carry `FDnd5eDeitySelector` as their qualifier. Its `Pantheon` stores an explicitly authored pantheon independently of source and display text. A missing pantheon remains unspecified. Additional reference categories include Disease, Table, Cult, Deity, Language, Object, and Deck. Category and selector storage describe the requested record and retain source evidence.
+Deity selectors can carry `FDnd5eDeitySelector` as their qualifier. Its `Pantheon` stores an explicitly authored pantheon independently of source and display text. A missing pantheon remains unspecified. Additional reference categories include Disease, Table, Cult, Boon, Deity, Language, Object, and Deck. [Cults and boons](cults-boons.md#reprints) share a catalog and keep separate selector categories. Category and selector storage describe the requested record and retain source evidence.
 
 
 ### FDnd5eCardSelector

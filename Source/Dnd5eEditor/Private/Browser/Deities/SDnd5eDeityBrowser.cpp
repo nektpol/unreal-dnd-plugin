@@ -7,16 +7,13 @@
 #include "Dnd5eEditor.h"
 #include "Editor.h"
 #include "Browser/Classes/Dnd5eClassBrowserDetails.h"
-#include "Browser/Dnd5eBrowserStyles.h"
 #include "Browser/Dnd5eBrowserText.h"
 #include "Browser/Media/Dnd5eBrowserArtwork.h"
 #include "Browser/Publications/Dnd5ePublicationArtwork.h"
 #include "Dnd5eTags.h"
-#include "Styling/AppStyle.h"
 #include "Styling/CoreStyle.h"
 #include "Widgets/Input/SButton.h"
 #include "Widgets/SBoxPanel.h"
-#include "Widgets/Text/SRichTextBlock.h"
 #include "Widgets/Text/STextBlock.h"
 
 using namespace Dnd5eBrowserContent;
@@ -77,15 +74,6 @@ namespace Dnd5eDeityBrowser
   FString Label=Tags.HasTagExact(Lawful)?TEXT("Lawful"):Tags.HasTagExact(Chaotic)?TEXT("Chaotic"):TEXT("Neutral");
   return Label+(Tags.HasTagExact(Good)?TEXT(" good"):Tags.HasTagExact(Evil)?TEXT(" evil"):TEXT(" neutral"));
  }
-
- void Fact(SVerticalBox& Box,const TCHAR* Label,const FString& Value,bool bRich=false)
- {
-  if (Value.IsEmpty()) { return; }
-  const FString Markup=FString(TEXT("<ContentBold>"))+Label+TEXT("</>  ")+(bRich?Value:Dnd5eBrowserText::EscapeRichText(Value));
-  Box.AddSlot().AutoHeight().Padding(0,0,0,4)
-   [SNew(SRichTextBlock).Text(FText::FromString(Markup)).AutoWrapText(true)
-    .TextStyle(&FAppStyle::Get().GetWidgetStyle<FTextBlockStyle>(TEXT("NormalText"))).DecoratorStyleSet(&Dnd5eBrowserStyles::GetContentTextStyles())];
- }
 }
 
 void SDnd5eDeityBrowser::Overview(SVerticalBox& Box)
@@ -137,7 +125,7 @@ void SDnd5eDeityBrowser::Related(SVerticalBox& Box,const TArray<FDnd5eContentRef
 {
  const auto& R=Selection->Record;
  const auto Printings=Catalog()->FindRelatedPrintings(R.Header.RecordId);
- if (!R.ReprintAlias.IsEmpty()) { Dnd5eDeityBrowser::Fact(Box,TEXT("Reprint alias"),R.ReprintAlias); }
+ if (!R.ReprintAlias.IsEmpty()) { Dnd5eBrowserContent::Fact(Box,TEXT("Reprint alias"),R.ReprintAlias); }
  if (!Printings.IsEmpty()) { Heading(Box,TEXT("Related printings")); }
  for (const auto& Id:Printings)
  {

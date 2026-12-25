@@ -2,9 +2,9 @@
 
 Runtime APIs and editor integration are tested by Dnd5eEditor under the Dnd5e automation prefix. The suite uses Unreal's C++ automation framework, editor context, product filter, and WITH_DEV_AUTOMATION_TESTS guard. Tests are not part of the packaged runtime module. Runtime models/helpers are exercised across the module boundary; editor settings/session behavior has separate cases.
 
-On 25 December 2026 the Win64 Development Editor build succeeded with Unreal Engine 5.8. **All 1,351 selected tests passed**, including the Deities, Decks and Cards, Vehicles, Traps and Hazards, Objects, Bastions, Psionics and Rewards groups. The run supplied roots for Deities, Decks and Cards, Vehicles, Traps and Hazards, Objects, Bastions, Psionics, Rewards, Origins, options, classes, shared rules, Bestiary, SRD Bestiary and local artwork. The host log is `Saved/Logs/DeitiesFinal.log`. Test selection depends on the dataset arguments.
+On 25 December 2026 the Win64 Development Editor build succeeded with Unreal Engine 5.8. **All 1,367 selected tests passed**, including the Cults and Boons, Deities, Decks and Cards, Vehicles, Traps and Hazards, Objects, Bastions, Psionics and Rewards groups. The run supplied roots for Cults and Boons, Deities, Decks and Cards, Vehicles, Traps and Hazards, Objects, Bastions, Psionics, Rewards, Origins, options, classes, shared rules, Bestiary, SRD Bestiary and local artwork. The host log is `Saved/Logs/CultsBoonsFinal.log`. Test selection depends on the dataset arguments.
 
-The fixed model manifest covers 200 structs and 1,196 fields. The Objects tests also check the default values, copies and serialization of the shared Bestiary defense lists and entries. The native tag manifest contains 204 identities. Creature models and loader/browser behaviors also have dedicated Bestiary tests. Schema/default/copy/serialization, Blueprint access and reflected invocation, extraction reset/copy behavior, and domain behavior are checked separately. Do not interpret a storage contract as proof of full D&D rule semantics. Older batch counts later in this document describe historical verification runs.
+The fixed model manifest covers 203 structs and 1,215 fields. The Objects tests also check the default values, copies and serialization of the shared Bestiary defense lists and entries. The native tag manifest contains 205 identities. Creature models and loader/browser behaviors also have dedicated Bestiary tests. Schema/default/copy/serialization, Blueprint access and reflected invocation, extraction reset/copy behavior, and domain behavior are checked separately. Do not interpret a storage contract as proof of full D&D rule semantics. Older batch counts later in this document describe historical verification runs.
 
 ## Coverage
 
@@ -83,7 +83,7 @@ The fixed model and tag manifests are compiled test expectations, reviewed again
 
 Storage probes deliberately populate every reflected field, including FName diagnostic codes using controlled test identifiers and inactive optional fields, to detect dropped data. They are serialization probes, not validated D&D definitions. The separately authored synthetic spell exercises contextual composition. Neither probe pretends that an extraction helper validates a rule: correctly typed default payloads remain extractable under the documented contract.
 
-The extraction tests load development-only child tags from temporary INI sources under the host Saved/Automation directory, then delete the generated files. Editor modules cannot declare native gameplay tags, so these fixtures are not native declarations or persistent project-config edits. Their in-memory dictionary nodes may remain until the editor worker exits/restarts. They prove that hierarchical descendants cannot bypass exact discriminator matching. The 204 documented exported native identities belong to the runtime module.
+The extraction tests load development-only child tags from temporary INI sources under the host Saved/Automation directory, then delete the generated files. Editor modules cannot declare native gameplay tags, so these fixtures are not native declarations or persistent project-config edits. Their in-memory dictionary nodes may remain until the editor worker exits/restarts. They prove that hierarchical descendants cannot bypass exact discriminator matching. The 205 documented exported native identities belong to the runtime module.
 
 ## Running the suite
 
@@ -136,7 +136,7 @@ All test sources live under Source/Dnd5eEditor/Private/Tests and are guarded by 
 | Dnd5eScaledRollTests.cpp | Scaling parser matrix, extractor/display/failure behavior, and opt-in raw-source versus typed-output audit |
 | Dnd5eModelTests.cpp | Parameterized model/default/Blueprint-reflection cases, copies/serialization, and 17 enum contracts |
 | Dnd5eExtractionTests.cpp | Parameterized extraction failure matrix, inner dice values, transient child-tag fixture loading, and reflected Blueprint function signatures |
-| Dnd5eNativeTagContracts.inl | Frozen expected symbol/string pairs for all 204 exported native identities |
+| Dnd5eNativeTagContracts.inl | Frozen expected symbol/string pairs for all 205 exported native identities |
 | Dnd5eTagTests.cpp | Native registration, uniqueness, hierarchy/role checks, and configured legacy text-import redirects |
 | Dnd5eJsonContractTests.cpp | Cross-module JSON request/result storage tests, diagnostic codes/locations, and value replacement |
 | Dnd5eJsonSpellReaderTests.cpp | Synthetic reader scenarios, rejected-field matrix, recursive Content/inline conversion, new scaling values, percentile/sentinel bounds, input/conversion budgets, and optional explicit-file/directory audits |
@@ -564,6 +564,22 @@ Select `Dnd5e.Objects`. The first three cases use synthetic data. To exercise th
 The [Objects](objects.md) audit for 2.39.0 covers 37 objects across 12 publications. The records comprise 26 siege weapons, one generic object and ten other objects. There are 33 supplied ability scores, five movement entries, one special AC, five special HP values and 30 actions. Seven actions store separate attack and hit entries. The reference inventory comprises 47 inline record references, seven resolved reprints, four document links and two quick references. The reader preserved no unsupported primary fields or Content.
 
 Of 11 supplementary rows, ten have primary counterparts and one supplies shared artwork to three of those ten. The 37 primary token uses, six alternate tokens and 13 gallery image uses resolve to 50 distinct local files. All 50 decoded on Win64. The host writes the aggregate report to `Saved/Automation/ObjectAudit/coverage.tsv`. Slate tests inspect the widget tree under NullRHI, so layout and appearance still require visual inspection.
+
+## Cults and boons
+
+Select `Dnd5e.CultsBoons`. The four synthetic tests use invented records. For the 2.39.0 snapshot supply `-Dnd5eCultsBoonsRoot="<data directory>"` containing `cultsboons.json`. With `-Dnd5eDeitiesRoot="<data directory>"` the snapshot also loads deities in the same namespace and checks the explicit pantheon-qualified link.
+
+| Test under `Dnd5e.CultsBoons` | Checks |
+| --- | --- |
+| Reader.PublicationsAndReferences | Distinct kinds with identical names and publications, rich text, source evidence, ordered spell references, omitted publications and future fields |
+| Reader.ReprintCategories | Original tag and UID, exact boon precedence, fallback limited to tagged reprints, namespace bounds and reverse links |
+| Reader.AtomicFailures | Malformed labels, wrong-kind fields, invalid reprints, unsupported inheritance, duplicate records and catalog retention |
+| Editor.SelectionAndReload | Slate selection, conditional fields, references, earlier printings, inspector lifetime and clearing stale state |
+| LocalSnapshot | File loading, publication and field totals, reference paths, preview formatting, reprint resolution, failed reloads and aggregate evidence |
+
+The [cults and boons](cults-boons.md) audit writes `Saved/Automation/CultBoonAudit/coverage.tsv`. The current snapshot has 30 cults and 12 boons across four publications with nine goals, ten cultist lists, eight ability adjustments, eighteen signature spell lists and four additional citations. It contains 201 references, including 65 signature spells and 77 typical cultist references. Of these 201 references, 184 omit the source. All ten reprints resolve in both directions. Nine retain a boon tag with a cult target. No unknown fields or unsupported Content were encountered.
+
+This milestone adds 16 cases. Alongside the five above, the shared model suite checks three struct contracts, three copy and serialization round trips and the kind enum. The inline coverage suite checks `@cult` and `@boon` independently with explicit and omitted sources.
 
 ## Deities
 

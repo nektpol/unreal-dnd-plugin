@@ -24,7 +24,7 @@ class SDnd5ePublicationBrowser : public SCompoundWidget
 public:
  bool SelectById(const FDnd5eRecordId& Id);
 protected:
- void ConstructBrowser(const FString& LoadLabel,FOnClicked Load,FOnClicked Settings,const TCHAR* FirstPage=TEXT("Stat Block"));
+ void ConstructBrowser(const FString& LoadLabel,FOnClicked Load,FOnClicked Settings,const TCHAR* FirstPage=TEXT("Stat Block"),bool bShowImages=true);
  void RefreshCatalog();
  FReply ShowPage(int32 Index);
  void AddRelations(const TArray<FDnd5eContentReferenceOccurrence>& Refs,const TArray<FDnd5eRecordProvenance>& OtherSources,
@@ -34,7 +34,7 @@ protected:
  virtual const FDnd5eRecordHeader& GetHeader() const = 0;
  virtual UObject* GetInspectorObject() const = 0;
  virtual void SelectRecord(const FDnd5eRecordId* Id) = 0;
- virtual void BuildImages(SVerticalBox& Box) = 0;
+ virtual void BuildImages(SVerticalBox& Box) {}
  TSharedPtr<IDetailsView> Details;
  TSharedPtr<SListView<FDnd5ePublicationRowPtr>> List;
  TSharedPtr<SSearchBox> Search;

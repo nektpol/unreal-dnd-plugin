@@ -13,6 +13,7 @@
 #include "TrapsHazards/Dnd5eTrapHazardRecord.h"
 #include "Vehicles/Dnd5eVehicleRecord.h"
 #include "Deities/Dnd5eDeityRecord.h"
+#include "CultsBoons/Dnd5eCultBoonRecord.h"
 #include "Decks/Dnd5eDeckRecord.h"
 #include "Psionics/Dnd5ePsionic.h"
 #include "Origins/Dnd5eOriginRecord.h"
@@ -33,6 +34,7 @@ namespace Dnd5eJsonReader
 			if (Tag.Equals(TEXT("skill"), ESearchCase::CaseSensitive)) { return Dnd5e::Category::Skill; }
 			if (Tag.Equals(TEXT("sense"), ESearchCase::CaseSensitive)) { return Dnd5e::Category::Sense; }
 			if (Tag.Equals(TEXT("cult"), ESearchCase::CaseSensitive)) { return Dnd5e::Category::Cult; }
+			if (Tag.Equals(TEXT("boon"), ESearchCase::CaseSensitive)) { return Dnd5e::Category::Boon; }
 			if (Tag.Equals(TEXT("deity"), ESearchCase::CaseSensitive)) { return Dnd5e::Category::Deity; }
 			if (Tag.Equals(TEXT("language"), ESearchCase::CaseSensitive)) { return Dnd5e::Category::Language; }
 			if (Tag.Equals(TEXT("object"), ESearchCase::CaseSensitive)) { return Dnd5e::Category::Object; }
@@ -183,7 +185,8 @@ namespace Dnd5eJsonReader
 		{
 			Reference.bHasTargetRecordId=true;
 		}
-		else if (Dnd5e::Deities::TryMakeId(State.Context.DatasetNamespace,Reference.TargetSelector,Reference.TargetRecordId) ||
+		else if (Dnd5e::CultsBoons::TryMakeId(State.Context.DatasetNamespace,Reference.TargetSelector,Reference.TargetRecordId) ||
+			Dnd5e::Deities::TryMakeId(State.Context.DatasetNamespace,Reference.TargetSelector,Reference.TargetRecordId) ||
 			Dnd5e::Decks::TryMakeId(State.Context.DatasetNamespace,Reference.TargetSelector,Reference.TargetRecordId) ||
 			Dnd5e::Vehicles::TryMakeId(State.Context.DatasetNamespace,Reference.TargetSelector,Reference.TargetRecordId) ||
             Dnd5e::TrapsHazards::TryMakeId(State.Context.DatasetNamespace,Reference.TargetSelector,Reference.TargetRecordId) ||

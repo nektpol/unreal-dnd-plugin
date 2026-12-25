@@ -30,61 +30,60 @@ namespace Dnd5eJsonReader::Publications
   FGameplayTag Category;
  };
 
- template<typename RecordType,typename ResultType,typename CatalogType>
- ResultType Read(const TArray<FDnd5eJsonDocument>& Documents,std::initializer_list<FDomain> Domains,
+ template<typename RecordType>
+ bool ReadRows(const TArray<FDnd5eJsonDocument>& Documents,std::initializer_list<FDomain> Domains,
   FName InvalidInputCode,bool (*MakeId)(const FString&,const FDnd5eRecordSelector&,FDnd5eRecordId&),
-  bool (*ReadPrimary)(const FJsonObject&,const FString&,RecordType&,FReadState&),bool bAllowSupplementCopies=false)
+  bool (*ReadPrimary)(const FJsonObject&,const FString&,RecordType&,FReadState&),TArray<RecordType>& Records,
+  TMap<FDnd5eRecordId,FSupplement>& Supplements,TArray<FDnd5eDiagnostic>& Diagnostics,bool bAllowSupplementCopies=false)
  {
-  ResultType Result;Result.Status=EDnd5eJsonReadStatus::Failure;
   if (Documents.IsEmpty()||Documents.Num()>1024)
   {
-   auto& D=Result.Diagnostics.AddDefaulted_GetRef();D.Severity=EDnd5eDiagnosticSeverity::Error;
-   D.Code=InvalidInputCode;D.Message=TEXT("Supply 1 to 1024 documents.");return Result;
+   auto& D=Diagnostics.AddDefaulted_GetRef();D.Severity=EDnd5eDiagnosticSeverity::Error;
+   D.Code=InvalidInputCode;D.Message=TEXT("Supply 1 to 1024 documents.");return false;
   }
-  TArray<RecordType> Records;
-  TMap<FDnd5eRecordId,FSupplement> Supplements;
   TSet<FString> Allowed={TEXT("_meta")};
-  for (const auto& Domain:Domains) { Allowed.Add(Domain.Primary);Allowed.Add(Domain.Supplement); }
+  for (const auto& Domain:Domains) { Allowed.Add(Domain.Primary);if (Domain.Supplement) { Allowed.Add(Domain.Supplement); } }
   int64 Total=0;
   for (const auto& Document:Documents)
   {
-   FReadState S{Document.Context,Document.JsonText,Result.Diagnostics,FString{}};
+   FReadState S{Document.Context,Document.JsonText,Diagnostics,FString{}};
    Total+=Document.JsonText.Len();
-   if (Total>67108864) { Fail(S,Codes::ResourceLimitExceeded,TEXT(""),TEXT("Publication document aggregate limit exceeded."));return Result; }
+   if (Total>67108864) { Fail(S,Codes::ResourceLimitExceeded,TEXT(""),TEXT("Publication document aggregate limit exceeded."));return false; }
    TSharedPtr<FJsonValue> Root;TSharedPtr<FJsonObject> Object;
-   if (!ValidateReadContext(S)||!ValidateDocumentText(S)||!PreflightJson(S)||!ParseJsonDocument(Root,S)||!RequireObject(Root,TEXT(""),Object,S)) { return Result; }
+   if (!ValidateReadContext(S)||!ValidateDocumentText(S)||!PreflightJson(S)||!ParseJsonDocument(Root,S)||!RequireObject(Root,TEXT(""),Object,S)) { return false; }
    for (const auto& Pair:Object->Values)
    {
     const FString Key(Pair.Key.Len(),*Pair.Key);
-    if (!Allowed.Contains(Key)) { Fail(S,Codes::UnsupportedRequiredValue,AppendPointer(TEXT(""),Key),TEXT("Unknown publication array."));return Result; }
+    if (!Allowed.Contains(Key)) { Fail(S,Codes::UnsupportedRequiredValue,AppendPointer(TEXT(""),Key),TEXT("Unknown publication array."));return false; }
    }
    bool bRecognized=false;
    for (const auto& Domain:Domains)
    for (const TCHAR* Field:{Domain.Primary,Domain.Supplement})
    {
+    if (!Field) { continue; }
     const auto V=FindExactField(*Object,Field);
     if (!V) { continue; }
     bRecognized=true;
     const FString Path=AppendPointer(TEXT(""),Field);
     const TArray<TSharedPtr<FJsonValue>>* Rows=nullptr;
-    if (!RequireArray(V,Path,Rows,S)) { return Result; }
-    if (Rows->Num()>100000-Records.Num()-Supplements.Num()) { Fail(S,Codes::ResourceLimitExceeded,Path,TEXT("Publication row limit exceeded."));return Result; }
+    if (!RequireArray(V,Path,Rows,S)) { return false; }
+    if (Rows->Num()>100000-Records.Num()-Supplements.Num()) { Fail(S,Codes::ResourceLimitExceeded,Path,TEXT("Publication row limit exceeded."));return false; }
     for (int32 I=0;I<Rows->Num();++I)
     {
      const auto& Row=(*Rows)[I];TSharedPtr<FJsonObject> O;
      const auto At=AppendPointer(Path,FString::FromInt(I));
      FDnd5eRecordSelector Identity;Identity.Category=Domain.Category;Identity.bHasSource=true;
      FDnd5eRecordId Id;S.SourceId.Reset();
-     if (!RequireObject(Row,At,O,S)||!ReadRequiredString(*O,TEXT("name"),At,Identity.Name,S)||!ReadRequiredString(*O,TEXT("source"),At,Identity.SourceId,S)) { return Result; }
+     if (!RequireObject(Row,At,O,S)||!ReadRequiredString(*O,TEXT("name"),At,Identity.Name,S)||!ReadRequiredString(*O,TEXT("source"),At,Identity.SourceId,S)) { return false; }
      if (!MakeId(Document.Context.DatasetNamespace,Identity,Id))
-     { Fail(S,Codes::InvalidFieldValue,At,TEXT("Invalid record identity."));return Result; }
+     { Fail(S,Codes::InvalidFieldValue,At,TEXT("Invalid record identity."));return false; }
      S.SourceId=Identity.SourceId;
      FDnd5eRecordProvenance Origin;Origin.SourceId=S.SourceId;Origin.RelativeFilePath=Document.Context.RelativeFilePath;Origin.JsonPointer=At;
-     if (!SerializeValue(Row,Origin.AdditionalMetadataJson,At,S)) { return Result; }
-     if (const auto Page=FindExactField(*O,TEXT("page"));Page&&!ReadPage(Page,AppendPointer(At,TEXT("page")),Origin.Page,S)) { return Result; }
+     if (!SerializeValue(Row,Origin.AdditionalMetadataJson,At,S)) { return false; }
+     if (const auto Page=FindExactField(*O,TEXT("page"));Page&&!ReadPage(Page,AppendPointer(At,TEXT("page")),Origin.Page,S)) { return false; }
      if (Field==Domain.Supplement)
      {
-      if (Supplements.Contains(Id)) { Fail(S,Codes::InvalidFieldValue,At,TEXT("Duplicate supplementary record."));return Result; }
+      if (Supplements.Contains(Id)) { Fail(S,Codes::InvalidFieldValue,At,TEXT("Duplicate supplementary record."));return false; }
       auto& Extra=Supplements.Add(Id);Extra.Origin=MoveTemp(Origin);
       const auto Copy=FindExactField(*O,TEXT("_copy"));
       if (Copy&&bAllowSupplementCopies)
@@ -94,21 +93,33 @@ namespace Dnd5eJsonReader::Publications
        FDnd5eRecordSelector Parent;Parent.Category=Domain.Category;Parent.bHasSource=true;
        if (!CheckAllowedKeys(*O,{TEXT("name"),TEXT("source"),TEXT("page"),TEXT("_copy")},At,S)||
            !RequireObject(Copy,P,Source,S)||!CheckAllowedKeys(*Source,{TEXT("name"),TEXT("source")},P,S)||
-           !ReadRequiredString(*Source,TEXT("name"),P,Parent.Name,S)||!ReadRequiredString(*Source,TEXT("source"),P,Parent.SourceId,S)) { return Result; }
+           !ReadRequiredString(*Source,TEXT("name"),P,Parent.Name,S)||!ReadRequiredString(*Source,TEXT("source"),P,Parent.SourceId,S)) { return false; }
        if (!MakeId(Document.Context.DatasetNamespace,Parent,Extra.CopyFrom))
-       { Fail(S,Codes::InvalidFieldValue,P,TEXT("Invalid supplement copy source."));return Result; }
+       { Fail(S,Codes::InvalidFieldValue,P,TEXT("Invalid supplement copy source."));return false; }
       }
-      else if (!ReadSupplement(*O,At,Extra.Content,S)) { return Result; }
+      else if (!ReadSupplement(*O,At,Extra.Content,S)) { return false; }
      }
      else
      {
       auto& R=Records.AddDefaulted_GetRef();R.Identity=Identity;R.Header.RecordId=Id;R.Header.Provenance.Add(MoveTemp(Origin));
-      if (!ReadPrimary(*O,At,R,S)) { return Result; }
+      if (!ReadPrimary(*O,At,R,S)) { return false; }
      }
     }
    }
-   if (!bRecognized) { Fail(S,Codes::MissingRequiredField,TEXT(""),TEXT("No primary or supplementary arrays were selected."));return Result; }
+   if (!bRecognized) { Fail(S,Codes::MissingRequiredField,TEXT(""),TEXT("No primary or supplementary arrays were selected."));return false; }
   }
+  return true;
+ }
+
+ template<typename RecordType,typename ResultType,typename CatalogType>
+ ResultType Read(const TArray<FDnd5eJsonDocument>& Documents,std::initializer_list<FDomain> Domains,
+  FName InvalidInputCode,bool (*MakeId)(const FString&,const FDnd5eRecordSelector&,FDnd5eRecordId&),
+  bool (*ReadPrimary)(const FJsonObject&,const FString&,RecordType&,FReadState&),bool bAllowSupplementCopies=false)
+ {
+  ResultType Result;Result.Status=EDnd5eJsonReadStatus::Failure;
+  TArray<RecordType> Records;
+  TMap<FDnd5eRecordId,FSupplement> Supplements;
+  if (!ReadRows(Documents,Domains,InvalidInputCode,MakeId,ReadPrimary,Records,Supplements,Result.Diagnostics,bAllowSupplementCopies)) { return Result; }
   // Check all copy chains once the input set is complete, including source-only supplements.
   if (bAllowSupplementCopies)
   {
