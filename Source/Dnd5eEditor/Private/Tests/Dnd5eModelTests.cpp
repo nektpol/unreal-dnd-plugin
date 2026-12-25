@@ -8,6 +8,7 @@
 #include "Objects/Dnd5eObjectRecord.h"
 #include "TrapsHazards/Dnd5eTrapHazardRecord.h"
 #include "Vehicles/Dnd5eVehicleRecord.h"
+#include "Deities/Dnd5eDeityRecord.h"
 #include "Decks/Dnd5eDeckRecord.h"
 #include "Grants/Dnd5eEquipmentGrant.h"
 #include "Grants/Dnd5eSpellGrant.h"

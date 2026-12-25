@@ -1,7 +1,7 @@
 // Developed by Neko Creative Technologies
 #include "Browser/Decks/SDnd5eDeckBrowser.h"
 #include "Browser/Dnd5eBrowserContent.h"
-#include "Browser/Decks/Dnd5eDeckArtwork.h"
+#include "Browser/Publications/Dnd5ePublicationArtwork.h"
 #include "Browser/Dnd5eBrowserText.h"
 #include "Browser/Media/Dnd5eBrowserArtwork.h"
 #include "Catalog/Decks/Dnd5eDeckCatalogObject.h"
@@ -122,7 +122,7 @@ void SDnd5eDeckBrowser::BuildImages(SVerticalBox& Box)
 {
  auto* C=Catalog();if (!C) { return; }
  const auto& R=Selection->Record;const FString Root=GetDefault<UDnd5eEditorDeckDatasetSettings>()->ArtworkRoot.Path;
- TArray<FDnd5eContentBlock> Plates;Dnd5eDeckArtwork::Illustrations(R.Description,Plates);
+ TArray<FDnd5eContentBlock> Plates;Dnd5ePublicationArtwork::Illustrations(R.Description,Plates);
  if (!Plates.IsEmpty())
  {
   Heading(Box,TEXT("Illustrations"));Box.AddSlot().AutoHeight()[Dnd5eBrowserArtwork::MakeGallery(Plates,Root)];

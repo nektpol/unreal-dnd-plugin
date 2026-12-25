@@ -16,6 +16,9 @@ namespace
 			Cases.Add({FString(Tag) + TEXT("Omitted"), FString(TEXT("{@")) + Tag + TEXT(" Invented}"), TEXT("Reference")});
 		}
 		Cases.Append({
+			{TEXT("DeityExplicit"), TEXT("{@deity Invented|Moon|SYN|label}"), TEXT("Reference")},
+			{TEXT("DeitySourceOmitted"), TEXT("{@deity Invented|Moon}"), TEXT("Reference")},
+			{TEXT("DeityNoPantheonExplicit"), TEXT("{@deity Invented||SYN}"), TEXT("Reference")},
 			{TEXT("Feature"), TEXT("{@classFeature Invented|Invented Class||3}"), TEXT("Reference")},
 			{TEXT("FeatureFull"), TEXT("{@classFeature Invented|Invented Class|CLS|20|SYN|label}"), TEXT("Reference")},
 			{TEXT("SubclassFeature"), TEXT("{@subclassFeature Invented|Invented Class||Invented Subclass||3}"), TEXT("Reference")},
@@ -70,8 +73,14 @@ bool FDnd5eCoverageTokensTest::RunTest(const FString& Parameters)
 		const bool ClassId=C->Name==TEXT("classExplicit") || C->Name==TEXT("FeatureFull") || C->Name==TEXT("SubclassFeatureFull");
 		const bool TrapId=C->Name==TEXT("trapExplicit"), HazardId=C->Name==TEXT("hazardExplicit");
 		TestEqual(TEXT("Complete references in supported domains receive normalized IDs"), Ref.bHasTargetRecordId,
-			C->Name==TEXT("spellExplicit") || RuleId || ClassId || TrapId || HazardId || C->Name==TEXT("deckExplicit") || C->Name==TEXT("vehicleExplicit") || C->Name==TEXT("vehupgradeExplicit") || C->Name==TEXT("featExplicit") ||
+			C->Name==TEXT("spellExplicit") || RuleId || ClassId || TrapId || HazardId || C->Name==TEXT("DeityExplicit") || C->Name==TEXT("deckExplicit") || C->Name==TEXT("vehicleExplicit") || C->Name==TEXT("vehupgradeExplicit") || C->Name==TEXT("featExplicit") ||
 			C->Name==TEXT("optfeatureExplicit") || C->Name==TEXT("raceExplicit") || C->Name==TEXT("backgroundExplicit"));
+		if (C->Name.StartsWith(TEXT("Deity")))
+		{
+			const auto* Q=Ref.TargetSelector.Qualifier.GetPtr<FDnd5eDeitySelector>();
+			TestTrue(TEXT("Pantheon presence is independent of source"), C->Name==TEXT("DeityNoPantheonExplicit")?!Ref.TargetSelector.Qualifier.IsValid():Q&&Q->Pantheon==TEXT("Moon"));
+			if (Ref.bHasTargetRecordId) { TestEqual(TEXT("Qualified deity identity"),Ref.TargetRecordId.SourceKey,FString(TEXT("dnd5e:deity:v1:invented|moon|syn"))); }
+		}
 		if (TrapId || HazardId)
 		{
 			TestEqual(TEXT("Trap and hazard publications use distinct keys"),Ref.TargetRecordId.SourceKey,

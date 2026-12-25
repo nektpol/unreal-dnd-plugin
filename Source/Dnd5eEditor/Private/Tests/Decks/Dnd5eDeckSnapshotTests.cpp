@@ -12,7 +12,7 @@
 #include "Decks/Dnd5eDeckLibrary.h"
 #include "Content/Dnd5eContentLibrary.h"
 #include "Browser/Dnd5eBrowserText.h"
-#include "Browser/Decks/Dnd5eDeckArtwork.h"
+#include "Browser/Publications/Dnd5ePublicationArtwork.h"
 #include "Browser/Media/Dnd5eBrowserArtwork.h"
 #include "Dnd5eTags.h"
 
@@ -93,7 +93,7 @@ bool FDnd5eDeckSnapshotTest::RunTest(const FString& Parameters)
    }
   }
   TArray<FDnd5eContentBlock> Images;
-  Dnd5eDeckArtwork::Illustrations(R.Description,Images);Illustrations+=Images.Num();
+  Dnd5ePublicationArtwork::Illustrations(R.Description,Images);Illustrations+=Images.Num();
   if (R.Face.Kind.IsValid()) { ++Faces;Images.Add(R.Face); }
   if (R.Back.Kind.IsValid()) { if (R.Kind==Kind::Deck) { ++DeckBacks; }else { ++CardBacks; }Images.Add(R.Back); }
   for (const auto& Block:Images)

@@ -12,6 +12,7 @@
 #include "Objects/Dnd5eObjectRecord.h"
 #include "TrapsHazards/Dnd5eTrapHazardRecord.h"
 #include "Vehicles/Dnd5eVehicleRecord.h"
+#include "Deities/Dnd5eDeityRecord.h"
 #include "Decks/Dnd5eDeckRecord.h"
 #include "Psionics/Dnd5ePsionic.h"
 #include "Origins/Dnd5eOriginRecord.h"
@@ -182,7 +183,8 @@ namespace Dnd5eJsonReader
 		{
 			Reference.bHasTargetRecordId=true;
 		}
-		else if (Dnd5e::Decks::TryMakeId(State.Context.DatasetNamespace,Reference.TargetSelector,Reference.TargetRecordId) ||
+		else if (Dnd5e::Deities::TryMakeId(State.Context.DatasetNamespace,Reference.TargetSelector,Reference.TargetRecordId) ||
+			Dnd5e::Decks::TryMakeId(State.Context.DatasetNamespace,Reference.TargetSelector,Reference.TargetRecordId) ||
 			Dnd5e::Vehicles::TryMakeId(State.Context.DatasetNamespace,Reference.TargetSelector,Reference.TargetRecordId) ||
             Dnd5e::TrapsHazards::TryMakeId(State.Context.DatasetNamespace,Reference.TargetSelector,Reference.TargetRecordId) ||
             Dnd5e::Objects::TryMakeId(State.Context.DatasetNamespace,Reference.TargetSelector,Reference.TargetRecordId) ||

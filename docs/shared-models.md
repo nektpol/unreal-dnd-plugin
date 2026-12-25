@@ -1625,7 +1625,7 @@ This optional `FDnd5eRecordSelector.Qualifier` payload stores an explicitly auth
 | --- | --- | --- |
 | Pantheon | `FString`, empty | Pantheon identity supplied by the source reference. |
 
-The reader assigns this qualifier only when the pantheon is supplied. The publication remains in the selector's SourceId and the display remains in the reference payload.
+The reader assigns this qualifier only when the pantheon is supplied. The publication remains in the selector's SourceId and the display remains in the reference payload. The [deity catalog](deities.md#identity-and-publication-handling) uses name, pantheon and publication for each record ID. A lookup without a pantheon can return multiple candidates within the same publication.
 
 ### FDnd5eClassFeatureSelector
 

@@ -2,7 +2,7 @@
 #pragma once
 #include "Content/Dnd5eContentType.h"
 
-namespace Dnd5eDeckArtwork
+namespace Dnd5ePublicationArtwork
 {
  inline void Illustrations(const TArray<FDnd5eContentBlock>& Blocks,TArray<FDnd5eContentBlock>& Out,int32 Depth=0)
  {

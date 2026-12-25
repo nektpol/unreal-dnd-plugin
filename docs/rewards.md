@@ -2,6 +2,8 @@
 
 Rewards describe benefits, drawbacks and other gifts in the supplied reference data. The plugin reads their declarations, displays them and exposes their references. Character ownership, spending charges and applying effects stay with the consuming project.
 
+The [Deities browser](deities.md#editor-browser) can also load primary reward definitions in its own namespace. Its References page displays the linked piety benefits and their spell grants.
+
 ## Open the browser
 
 1. Open **Tools → Dnd5e Reward Browser** and choose **Dataset settings**.

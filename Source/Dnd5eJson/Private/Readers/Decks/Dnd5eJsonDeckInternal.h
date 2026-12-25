@@ -1,11 +1,11 @@
 // Developed by Neko Creative Technologies
 #pragma once
 #include "Decks/Dnd5eDeckRecord.h"
-#include "Readers/Grants/Dnd5eJsonGrantValueInternal.h"
+#include "Readers/Dnd5eJsonPublicationFields.h"
 
 namespace Dnd5eJsonReader::Decks
 {
- using Value=TSharedPtr<FJsonValue>;
+ using namespace PublicationFields;
  using Record=FDnd5eDeckRecord;
  using Kind=EDnd5eDeckKind;
  struct FCopy
@@ -16,28 +16,6 @@ namespace Dnd5eJsonReader::Decks
   FDnd5eContentBlock Replacement;
   bool bHasPage=false;
  };
-
- template<class F>
- bool Each(const Value& V,const FString& At,FReadState& S,F Visit)
- {
-  const TArray<Value>* Items=nullptr;
-  if (!RequireArray(V,At,Items,S)) { return false; }
-  if (Items->IsEmpty()) { return Fail(S,Codes::InvalidFieldValue,At,TEXT("Expected a nonempty array.")); }
-  if (Items->Num()>10000) { return Fail(S,Codes::ResourceLimitExceeded,At,TEXT("Deck array limit exceeded.")); }
-  for (int32 I=0;I<Items->Num();++I)
-  { if (!Visit((*Items)[I],AppendPointer(At,FString::FromInt(I)))) { return false; } }
-  return true;
- }
-
- inline bool Strings(const FJsonObject& O,const TCHAR* Key,const FString& At,TArray<FString>& Out,FReadState& S)
- {
-  const auto V=FindExactField(O,Key);
-  return !V||Each(V,AppendPointer(At,Key),S,[&](const Value& Item,const FString& P)
-  { return GrantValues::Text(Item,P,Out.AddDefaulted_GetRef(),S); });
- }
-
- inline bool Text(const FJsonObject& O,const TCHAR* Key,const FString& At,FString& Out,FReadState& S)
- { return GrantValues::Text(FindExactField(O,Key),AppendPointer(At,Key),Out,S); }
 
  inline bool CardUid(const FString& Uid,const FString& P,FDnd5eRecordSelector& Target,FReadState& S)
  {

@@ -2,9 +2,9 @@
 
 Runtime APIs and editor integration are tested by Dnd5eEditor under the Dnd5e automation prefix. The suite uses Unreal's C++ automation framework, editor context, product filter, and WITH_DEV_AUTOMATION_TESTS guard. Tests are not part of the packaged runtime module. Runtime models/helpers are exercised across the module boundary; editor settings/session behavior has separate cases.
 
-On 21 December 2026 the Win64 Development Editor build succeeded with Unreal Engine 5.8. **All 1,340 selected tests passed**, including the Decks and Cards, Vehicles, Traps and Hazards, Objects, Bastions, Psionics and Rewards groups. The run supplied roots for Decks and Cards, Vehicles, Traps and Hazards, Objects, Bastions, Psionics, Rewards, Origins, options, classes, shared rules, Bestiary, SRD Bestiary and local artwork. The host log is `Saved/Logs/DecksFinal.log`. Test selection depends on the dataset arguments.
+On 25 December 2026 the Win64 Development Editor build succeeded with Unreal Engine 5.8. **All 1,351 selected tests passed**, including the Deities, Decks and Cards, Vehicles, Traps and Hazards, Objects, Bastions, Psionics and Rewards groups. The run supplied roots for Deities, Decks and Cards, Vehicles, Traps and Hazards, Objects, Bastions, Psionics, Rewards, Origins, options, classes, shared rules, Bestiary, SRD Bestiary and local artwork. The host log is `Saved/Logs/DeitiesFinal.log`. Test selection depends on the dataset arguments.
 
-The fixed model manifest covers 198 structs and 1,174 fields. The Objects tests also check the default values, copies and serialization of the shared Bestiary defense lists and entries. The native tag manifest contains 204 identities. Creature models and loader/browser behaviors also have dedicated Bestiary tests. Schema/default/copy/serialization, Blueprint access and reflected invocation, extraction reset/copy behavior, and domain behavior are checked separately. Do not interpret a storage contract as proof of full D&D rule semantics. Older batch counts later in this document describe historical verification runs.
+The fixed model manifest covers 200 structs and 1,196 fields. The Objects tests also check the default values, copies and serialization of the shared Bestiary defense lists and entries. The native tag manifest contains 204 identities. Creature models and loader/browser behaviors also have dedicated Bestiary tests. Schema/default/copy/serialization, Blueprint access and reflected invocation, extraction reset/copy behavior, and domain behavior are checked separately. Do not interpret a storage contract as proof of full D&D rule semantics. Older batch counts later in this document describe historical verification runs.
 
 ## Coverage
 
@@ -564,6 +564,19 @@ Select `Dnd5e.Objects`. The first three cases use synthetic data. To exercise th
 The [Objects](objects.md) audit for 2.39.0 covers 37 objects across 12 publications. The records comprise 26 siege weapons, one generic object and ten other objects. There are 33 supplied ability scores, five movement entries, one special AC, five special HP values and 30 actions. Seven actions store separate attack and hit entries. The reference inventory comprises 47 inline record references, seven resolved reprints, four document links and two quick references. The reader preserved no unsupported primary fields or Content.
 
 Of 11 supplementary rows, ten have primary counterparts and one supplies shared artwork to three of those ten. The 37 primary token uses, six alternate tokens and 13 gallery image uses resolve to 50 distinct local files. All 50 decoded on Win64. The host writes the aggregate report to `Saved/Automation/ObjectAudit/coverage.tsv`. Slate tests inspect the widget tree under NullRHI, so layout and appearance still require visual inspection.
+
+## Deities
+
+Select `Dnd5e.Deities`. Three synthetic tests exercise invented records. For the 2.39.0 local snapshot supply `-Dnd5eDeitiesRoot="<data directory>"` containing both `deities.json` and `rewards.json`. Add `-Dnd5eDeitiesArtworkRoot="<image directory>"` to decode each distinct image. The report is written under the host at `Saved/Automation/DeityAudit/coverage.tsv`.
+
+| Test under `Dnd5e.Deities` | Checks |
+| --- | --- |
+| Reader.PantheonsAndCopies | Same-source namesakes, missing publication, exact selection, forward copy chains, inheritance, aliases, related printings, source paths and conflicting reference IDs |
+| Reader.AtomicFailures | Malformed alignments, images, domains, piety flags, extension UIDs, incomplete and cyclic parents, duplicate identities and preservation of both catalog indexes |
+| Editor.SelectionAndReload | Facts, lore, reward previews, related links, separate artwork galleries, selection changes, typed inspection after garbage collection and reload |
+| LocalSnapshot | All published identities, inherited facts, references, piety rewards, local art, no preserved primary fields or unsupported Content, and retention of both catalogs after a failed reload |
+
+The [deity snapshot](deities.md) contains 563 records in 23 pantheons from 13 publications. Six copy parents and six custom extension links resolve. Fifteen piety tracks link to four distinct rewards each. There are 216 records with lore, 502 text symbols, 158 symbol images and 15 illustrations. The artwork pass decoded all 148 distinct files. Separate model tests cover the record and result contracts. Shared inline tests cover full deity references, omitted pantheons and omitted sources.
 
 ## Decks and cards
 

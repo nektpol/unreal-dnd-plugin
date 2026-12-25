@@ -10,6 +10,7 @@
 #include "Readers/Objects/Dnd5eJsonObjectReader.h"
 #include "Readers/TrapsHazards/Dnd5eJsonTrapHazardReader.h"
 #include "Readers/Vehicles/Dnd5eJsonVehicleReader.h"
+#include "Readers/Deities/Dnd5eJsonDeityReader.h"
 #include "Readers/Decks/Dnd5eJsonDeckReader.h"
 #include "Readers/Psionics/Dnd5eJsonPsionicReader.h"
 #include "Options/Dnd5eOptionLibrary.h"

@@ -37,16 +37,19 @@
 #include "Browser/Objects/SDnd5eObjectBrowser.h"
 #include "Browser/TrapsHazards/SDnd5eTrapHazardBrowser.h"
 #include "Browser/Vehicles/SDnd5eVehicleBrowser.h"
+#include "Browser/Deities/SDnd5eDeityBrowser.h"
 #include "Browser/Decks/SDnd5eDeckBrowser.h"
 #include "Settings/Bastions/Dnd5eEditorFacilityDatasetSettings.h"
 #include "Settings/Objects/Dnd5eEditorObjectDatasetSettings.h"
 #include "Settings/TrapsHazards/Dnd5eEditorTrapHazardDatasetSettings.h"
 #include "Settings/Vehicles/Dnd5eEditorVehicleDatasetSettings.h"
+#include "Settings/Deities/Dnd5eEditorDeityDatasetSettings.h"
 #include "Settings/Decks/Dnd5eEditorDeckDatasetSettings.h"
 #include "Subsystems/Bastions/Dnd5eEditorFacilityDatasetSubsystem.h"
 #include "Subsystems/Objects/Dnd5eEditorObjectDatasetSubsystem.h"
 #include "Subsystems/TrapsHazards/Dnd5eEditorTrapHazardDatasetSubsystem.h"
 #include "Subsystems/Vehicles/Dnd5eEditorVehicleDatasetSubsystem.h"
+#include "Subsystems/Deities/Dnd5eEditorDeityDatasetSubsystem.h"
 #include "Subsystems/Decks/Dnd5eEditorDeckDatasetSubsystem.h"
 #include "Browser/Psionics/SDnd5ePsionicBrowser.h"
 #include "Settings/Psionics/Dnd5eEditorPsionicDatasetSettings.h"
@@ -67,6 +70,7 @@ namespace
     const FName ObjectBrowserTabName(TEXT("Dnd5eObjectBrowser"));
     const FName TrapHazardBrowserTabName(TEXT("Dnd5eTrapHazardBrowser"));
     const FName VehicleBrowserTabName(TEXT("Dnd5eVehicleBrowser"));
+    const FName DeityBrowserTabName(TEXT("Dnd5eDeityBrowser"));
     const FName DeckBrowserTabName(TEXT("Dnd5eDeckBrowser"));
     const FName PsionicBrowserTabName(TEXT("Dnd5ePsionicBrowser"));
 
@@ -114,6 +118,8 @@ void FDnd5eEditorModule::StartupModule()
         .SetDisplayName(LOCTEXT("TrapHazardBrowserTitle","Dnd5e Traps and Hazards Browser")).SetMenuType(ETabSpawnerMenuType::Hidden);
     FGlobalTabmanager::Get()->RegisterNomadTabSpawner(VehicleBrowserTabName,FOnSpawnTab::CreateRaw(this,&FDnd5eEditorModule::SpawnVehicleBrowser))
         .SetDisplayName(LOCTEXT("VehicleBrowserTitle","Dnd5e Vehicles Browser")).SetMenuType(ETabSpawnerMenuType::Hidden);
+    FGlobalTabmanager::Get()->RegisterNomadTabSpawner(DeityBrowserTabName,FOnSpawnTab::CreateRaw(this,&FDnd5eEditorModule::SpawnDeityBrowser))
+        .SetDisplayName(LOCTEXT("DeityBrowserTitle","Dnd5e Deities Browser")).SetMenuType(ETabSpawnerMenuType::Hidden);
     FGlobalTabmanager::Get()->RegisterNomadTabSpawner(DeckBrowserTabName,FOnSpawnTab::CreateRaw(this,&FDnd5eEditorModule::SpawnDeckBrowser))
         .SetDisplayName(LOCTEXT("DeckBrowserTitle","Dnd5e Decks and Cards Browser")).SetMenuType(ETabSpawnerMenuType::Hidden);
     FGlobalTabmanager::Get()->RegisterNomadTabSpawner(PsionicBrowserTabName,FOnSpawnTab::CreateRaw(this,&FDnd5eEditorModule::SpawnPsionicBrowser))
@@ -162,10 +168,12 @@ void FDnd5eEditorModule::ShutdownModule()
         if (TSharedPtr<SDockTab> Tab=ObjectBrowserTab.Pin()) { Tab->SetContent(SNullWidget::NullWidget);Tab->RequestCloseTab(); }
         if (TSharedPtr<SDockTab> Tab=TrapHazardBrowserTab.Pin()) { Tab->SetContent(SNullWidget::NullWidget);Tab->RequestCloseTab(); }
         if (TSharedPtr<SDockTab> Tab=VehicleBrowserTab.Pin()) { Tab->SetContent(SNullWidget::NullWidget);Tab->RequestCloseTab(); }
+        if (TSharedPtr<SDockTab> Tab=DeityBrowserTab.Pin()) { Tab->SetContent(SNullWidget::NullWidget);Tab->RequestCloseTab(); }
         if (TSharedPtr<SDockTab> Tab=DeckBrowserTab.Pin()) { Tab->SetContent(SNullWidget::NullWidget);Tab->RequestCloseTab(); }
         FGlobalTabmanager::Get()->UnregisterNomadTabSpawner(ObjectBrowserTabName);
         FGlobalTabmanager::Get()->UnregisterNomadTabSpawner(TrapHazardBrowserTabName);
         FGlobalTabmanager::Get()->UnregisterNomadTabSpawner(VehicleBrowserTabName);
+        FGlobalTabmanager::Get()->UnregisterNomadTabSpawner(DeityBrowserTabName);
         FGlobalTabmanager::Get()->UnregisterNomadTabSpawner(DeckBrowserTabName);
         if (TSharedPtr<SDockTab> Tab=PsionicBrowserTab.Pin()) { Tab->SetContent(SNullWidget::NullWidget);Tab->RequestCloseTab(); }
         FGlobalTabmanager::Get()->UnregisterNomadTabSpawner(PsionicBrowserTabName);
@@ -177,6 +185,7 @@ void FDnd5eEditorModule::ShutdownModule()
     ObjectBrowserTab.Reset();
     TrapHazardBrowserTab.Reset();
     VehicleBrowserTab.Reset();
+    DeityBrowserTab.Reset();
     DeckBrowserTab.Reset();
     PsionicBrowserTab.Reset();
     BestiaryBrowserTab.Reset();
@@ -221,6 +230,9 @@ void FDnd5eEditorModule::RegisterMenus()
     Section.AddMenuEntry("Dnd5eVehicleDatasetSettings",LOCTEXT("VehicleSettings","Dnd5e Vehicles Dataset Settings"),LOCTEXT("VehicleSettingsTip","Choose a local data directory and publication namespace."),FSlateIcon(),FUIAction(FExecuteAction::CreateRaw(this,&FDnd5eEditorModule::OpenVehicleDatasetSettings)));
     Section.AddMenuEntry("Dnd5eLoadVehicleDataset",LOCTEXT("LoadVehicles","Load Dnd5e Vehicles Dataset"),LOCTEXT("LoadVehiclesTip","Load vehicles and upgrades with optional artwork."),FSlateIcon(),FUIAction(FExecuteAction::CreateRaw(this,&FDnd5eEditorModule::LoadVehicleDataset)));
     Section.AddMenuEntry("Dnd5eVehicleBrowser",LOCTEXT("VehicleBrowser","Dnd5e Vehicles Browser"),LOCTEXT("VehicleBrowserTip","Inspect vehicles, components, deck maps and upgrades."),FSlateIcon(),FUIAction(FExecuteAction::CreateRaw(this,&FDnd5eEditorModule::OpenVehicleBrowser)));
+    Section.AddMenuEntry("Dnd5eDeityDatasetSettings",LOCTEXT("DeitySettings","Dnd5e Deities Dataset Settings"),LOCTEXT("DeitySettingsTip","Choose a local data directory and publication namespace."),FSlateIcon(),FUIAction(FExecuteAction::CreateRaw(this,&FDnd5eEditorModule::OpenDeityDatasetSettings)));
+    Section.AddMenuEntry("Dnd5eLoadDeityDataset",LOCTEXT("LoadDeities","Load Dnd5e Deities Dataset"),LOCTEXT("LoadDeitiesTip","Load deities and optional piety rewards."),FSlateIcon(),FUIAction(FExecuteAction::CreateRaw(this,&FDnd5eEditorModule::LoadDeityDataset)));
+    Section.AddMenuEntry("Dnd5eDeityBrowser",LOCTEXT("DeityBrowser","Dnd5e Deities Browser"),LOCTEXT("DeityBrowserTip","Inspect pantheons, domains, holy symbols and piety rewards."),FSlateIcon(),FUIAction(FExecuteAction::CreateRaw(this,&FDnd5eEditorModule::OpenDeityBrowser)));
     Section.AddMenuEntry("Dnd5eDeckDatasetSettings",LOCTEXT("DeckSettings","Dnd5e Decks and Cards Dataset Settings"),LOCTEXT("DeckSettingsTip","Choose a local data directory and publication namespace."),FSlateIcon(),FUIAction(FExecuteAction::CreateRaw(this,&FDnd5eEditorModule::OpenDeckDatasetSettings)));
     Section.AddMenuEntry("Dnd5eLoadDeckDataset",LOCTEXT("LoadDecks","Load Dnd5e Decks and Cards Dataset"),LOCTEXT("LoadDecksTip","Load decks, ordered card lists and spreads."),FSlateIcon(),FUIAction(FExecuteAction::CreateRaw(this,&FDnd5eEditorModule::LoadDeckDataset)));
     Section.AddMenuEntry("Dnd5eDeckBrowser",LOCTEXT("DeckBrowser","Dnd5e Decks and Cards Browser"),LOCTEXT("DeckBrowserTip","Inspect card faces, backs, membership and spreads."),FSlateIcon(),FUIAction(FExecuteAction::CreateRaw(this,&FDnd5eEditorModule::OpenDeckBrowser)));
@@ -544,6 +556,28 @@ void FDnd5eEditorModule::OpenObjectBrowser() { FGlobalTabmanager::Get()->TryInvo
 TSharedRef<SDockTab> FDnd5eEditorModule::SpawnObjectBrowser(const FSpawnTabArgs& Args)
 {
  TSharedRef<SDockTab> Tab=SNew(SDockTab).TabRole(ETabRole::NomadTab)[SNew(SDnd5eObjectBrowser)];ObjectBrowserTab=Tab;return Tab;
+}
+void FDnd5eEditorModule::OpenDeityDatasetSettings()
+{
+ const auto* Settings=GetDefault<UDnd5eEditorDeityDatasetSettings>();
+ FModuleManager::LoadModuleChecked<ISettingsModule>(TEXT("Settings")).ShowViewer(Settings->GetContainerName(),Settings->GetCategoryName(),Settings->GetSectionName());
+}
+void FDnd5eEditorModule::LoadDeityDataset()
+{
+ FMessageLog Log(DatasetLogName);Log.SuppressLoggingToOutputLog();Log.NewPage(LOCTEXT("DeityLoadPage","Deities dataset load"));
+ auto* Session=GEditor?GEditor->GetEditorSubsystem<UDnd5eEditorDeityDatasetSubsystem>():nullptr;
+ if (!Session) { Log.Error(LOCTEXT("DeitySessionUnavailable","The editor deities dataset service is unavailable."));Log.Open(EMessageSeverity::Info,true);return; }
+ auto* Settings=GetMutableDefault<UDnd5eEditorDeityDatasetSettings>();Settings->SaveConfig();
+ const auto& Result=Session->LoadSelection(Settings->DatasetRoot.Path,Settings->DatasetNamespace,Settings->bLoadRewards?Settings->DatasetRoot.Path:FString{});
+ if (Result.Status==EDnd5eJsonReadStatus::Success)
+ { Log.Info(FText::Format(LOCTEXT("DeitiesLoaded","Loaded {0} deities with {1} diagnostics."),FText::AsNumber(Result.RecordCount),FText::AsNumber(Result.Diagnostics.Num()))); }
+ else { Log.Error(FText::Format(LOCTEXT("DeityLoadFailure","Load failed. The active deities catalog still contains {0} records."),FText::AsNumber(Session->GetRecordCount()))); }
+ WriteDatasetDiagnostics(Log,Result.Diagnostics);Log.Open(EMessageSeverity::Info,true);
+}
+void FDnd5eEditorModule::OpenDeityBrowser() { FGlobalTabmanager::Get()->TryInvokeTab(DeityBrowserTabName); }
+TSharedRef<SDockTab> FDnd5eEditorModule::SpawnDeityBrowser(const FSpawnTabArgs& Args)
+{
+ TSharedRef<SDockTab> Tab=SNew(SDockTab).TabRole(ETabRole::NomadTab)[SNew(SDnd5eDeityBrowser)];DeityBrowserTab=Tab;return Tab;
 }
 void FDnd5eEditorModule::OpenDeckDatasetSettings()
 {
