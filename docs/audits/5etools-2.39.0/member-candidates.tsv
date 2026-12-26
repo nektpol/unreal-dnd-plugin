@@ -1,0 +1,721 @@
+family	member	occurrences	example_source_file	example_pointer
+Bastions	entrySummary	5	bastions.json	/facility/15/prerequisite/0/otherSummary/entrySummary
+Bastions	expertise	1	bastions.json	/facility/22/prerequisite/0/expertise
+Bastions	membership	17	bastions.json	/facility/0/prerequisite/0/membership
+Bastions	otherSummary	5	bastions.json	/facility/15/prerequisite/0/otherSummary
+Bastions	spellcastingFocus	12	bastions.json	/facility/2/prerequisite/0/spellcastingFocus
+Bestiary	AATM	2	bestiary/fluff-index.json	/AATM
+Bestiary	ABH	2	bestiary/fluff-index.json	/ABH
+Bestiary	AI	2	bestiary/fluff-index.json	/AI
+Bestiary	AU	4	bestiary/bestiary-aud.json	/_meta/otherSources/monster/AU
+Bestiary	AUD	2	bestiary/fluff-index.json	/AUD
+Bestiary	AWM	2	bestiary/fluff-index.json	/AWM
+Bestiary	AitFR-DN	2	bestiary/fluff-index.json	/AitFR-DN
+Bestiary	AitFR-FCD	2	bestiary/fluff-index.json	/AitFR-FCD
+Bestiary	AitFR-ISF	2	bestiary/fluff-index.json	/AitFR-ISF
+Bestiary	AitFR-THP	2	bestiary/fluff-index.json	/AitFR-THP
+Bestiary	BAM	5	bestiary/bestiary-bmt.json	/_meta/otherSources/monster/BAM
+Bestiary	BGDIA	2	bestiary/fluff-index.json	/BGDIA
+Bestiary	BGG	3	bestiary/bestiary-gotsf.json	/_meta/otherSources/monster/BGG
+Bestiary	BMT	2	bestiary/fluff-index.json	/BMT
+Bestiary	CM	2	bestiary/fluff-index.json	/CM
+Bestiary	CRCotN	2	bestiary/fluff-index.json	/CRCotN
+Bestiary	CoA	2	bestiary/fluff-index.json	/CoA
+Bestiary	CoS	4	bestiary/bestiary-cm.json	/_meta/otherSources/monster/CoS
+Bestiary	DC	2	bestiary/fluff-index.json	/DC
+Bestiary	DIP	4	bestiary/bestiary-dc.json	/_meta/otherSources/monster/DIP
+Bestiary	DMG	7	bestiary/bestiary-bgdia.json	/_meta/otherSources/monster/DMG
+Bestiary	DSotDQ	3	bestiary/bestiary-veor.json	/_meta/otherSources/monster/DSotDQ
+Bestiary	DitLCoT	2	bestiary/fluff-index.json	/DitLCoT
+Bestiary	DoD	2	bestiary/fluff-index.json	/DoD
+Bestiary	DoSI	4	bestiary/bestiary-bmt.json	/_meta/otherSources/monster/DoSI
+Bestiary	DrDe-BD	1	bestiary/index.json	/DrDe-BD
+Bestiary	EFA	2	bestiary/fluff-index.json	/EFA
+Bestiary	EGW	4	bestiary/bestiary-crcotn.json	/_meta/otherSources/monster/EGW
+Bestiary	ERLW	3	bestiary/bestiary-efa.json	/_meta/otherSources/monster/ERLW
+Bestiary	ESK	1	bestiary/index.json	/ESK
+Bestiary	FRAiF	3	bestiary/bestiary-nf.json	/_meta/otherSources/monster/FRAiF
+Bestiary	FTD	3	bestiary/bestiary-fraif.json	/_meta/otherSources/monster/FTD
+Bestiary	GGR	3	bestiary/bestiary-mot.json	/_meta/otherSources/monster/GGR
+Bestiary	GoS	9	bestiary/bestiary-dc.json	/_meta/otherSources/monster/GoS
+Bestiary	GotSF	1	bestiary/index.json	/GotSF
+Bestiary	HAT-TG	2	bestiary/fluff-index.json	/HAT-TG
+Bestiary	HftT	3	bestiary/bestiary-imr.json	/_meta/otherSources/monster/HftT
+Bestiary	HoL	1	bestiary/index.json	/HoL
+Bestiary	HotB	2	bestiary/fluff-index.json	/HotB
+Bestiary	HotDQ	4	bestiary/bestiary-mpmm.json	/_meta/otherSources/monster/HotDQ
+Bestiary	IDRotF	2	bestiary/fluff-index.json	/IDRotF
+Bestiary	IMR	2	bestiary/fluff-index.json	/IMR
+Bestiary	JttRC	3	bestiary/bestiary-qftis.json	/_meta/otherSources/monster/JttRC
+Bestiary	KKW	2	bestiary/fluff-index.json	/KKW
+Bestiary	KftGV	2	bestiary/fluff-index.json	/KftGV
+Bestiary	LFL	2	bestiary/fluff-index.json	/LFL
+Bestiary	LLK	3	bestiary/bestiary-imr.json	/_meta/otherSources/monster/LLK
+Bestiary	LMoP	3	bestiary/bestiary-rmbre.json	/_meta/otherSources/monster/LMoP
+Bestiary	LR	2	bestiary/fluff-index.json	/LR
+Bestiary	LRDT	2	bestiary/fluff-index.json	/LRDT
+Bestiary	LoX	2	bestiary/fluff-index.json	/LoX
+Bestiary	MCV1SC	2	bestiary/fluff-index.json	/MCV1SC
+Bestiary	MCV2DC	2	bestiary/fluff-index.json	/MCV2DC
+Bestiary	MCV3MC	2	bestiary/fluff-index.json	/MCV3MC
+Bestiary	MCV4EC	2	bestiary/fluff-index.json	/MCV4EC
+Bestiary	MFF	3	bestiary/bestiary-imr.json	/_meta/otherSources/monster/MFF
+Bestiary	MGELFT	2	bestiary/fluff-index.json	/MGELFT
+Bestiary	MM	62	bestiary/bestiary-aatm.json	/_meta/otherSources/monster/MM
+Bestiary	MOT	4	bestiary/bestiary-cm.json	/_meta/otherSources/monster/MOT
+Bestiary	MPMM	9	bestiary/bestiary-aatm.json	/_meta/otherSources/monster/MPMM
+Bestiary	MPP	4	bestiary/bestiary-aatm.json	/_meta/otherSources/monster/MPP
+Bestiary	MTF	18	bestiary/bestiary-bgdia.json	/_meta/otherSources/monster/MTF
+Bestiary	MaBJoV	2	bestiary/fluff-index.json	/MaBJoV
+Bestiary	MisMV1	2	bestiary/fluff-index.json	/MisMV1
+Bestiary	NF	2	bestiary/fluff-index.json	/NF
+Bestiary	NRH-ASS	2	bestiary/bestiary-nrh-at.json	/_meta/otherSources/monster/NRH-ASS
+Bestiary	NRH-AT	1	bestiary/index.json	/NRH-AT
+Bestiary	NRH-AVitW	1	bestiary/index.json	/NRH-AVitW
+Bestiary	NRH-AWoL	1	bestiary/index.json	/NRH-AWoL
+Bestiary	NRH-CoI	1	bestiary/index.json	/NRH-CoI
+Bestiary	NRH-TCMC	7	bestiary/bestiary-nrh-ass.json	/_meta/otherSources/monster/NRH-TCMC
+Bestiary	NRH-TLT	1	bestiary/index.json	/NRH-TLT
+Bestiary	OoW	2	bestiary/fluff-index.json	/OoW
+Bestiary	OotA	2	bestiary/fluff-index.json	/OotA
+Bestiary	PHB	1	bestiary/index.json	/PHB
+Bestiary	PL	2	bestiary/fluff-index.json	/PL
+Bestiary	PSA	2	bestiary/fluff-index.json	/PSA
+Bestiary	PSD	2	bestiary/fluff-index.json	/PSD
+Bestiary	PSI	2	bestiary/fluff-index.json	/PSI
+Bestiary	PSK	2	bestiary/fluff-index.json	/PSK
+Bestiary	PSX	2	bestiary/fluff-index.json	/PSX
+Bestiary	PSZ	2	bestiary/fluff-index.json	/PSZ
+Bestiary	PaBTSO	2	bestiary/fluff-index.json	/PaBTSO
+Bestiary	PotA	4	bestiary/bestiary-gos.json	/_meta/otherSources/monster/PotA
+Bestiary	QftIS	2	bestiary/fluff-index.json	/QftIS
+Bestiary	RHW	2	bestiary/fluff-index.json	/RHW
+Bestiary	RMBRE	2	bestiary/fluff-index.json	/RMBRE
+Bestiary	RWG	1	bestiary/index.json	/RWG
+Bestiary	RoT	5	bestiary/bestiary-bgdia.json	/_meta/otherSources/monster/RoT
+Bestiary	RtG	1	bestiary/index.json	/RtG
+Bestiary	SADS	2	bestiary/fluff-index.json	/SADS
+Bestiary	SCC	2	bestiary/fluff-index.json	/SCC
+Bestiary	SDW	2	bestiary/fluff-index.json	/SDW
+Bestiary	SKT	7	bestiary/bestiary-dc.json	/_meta/otherSources/monster/SKT
+Bestiary	SLW	1	bestiary/index.json	/SLW
+Bestiary	TCE	3	bestiary/bestiary-erlw.json	/_meta/otherSources/monster/TCE
+Bestiary	TTP	2	bestiary/fluff-index.json	/TTP
+Bestiary	TftYP	10	bestiary/bestiary-dc.json	/_meta/otherSources/monster/TftYP
+Bestiary	ToA	5	bestiary/bestiary-bgdia.json	/_meta/otherSources/monster/ToA
+Bestiary	ToFW	2	bestiary/fluff-index.json	/ToFW
+Bestiary	VD	2	bestiary/fluff-index.json	/VD
+Bestiary	VEoR	2	bestiary/fluff-index.json	/VEoR
+Bestiary	VGM	19	bestiary/bestiary-bgdia.json	/_meta/otherSources/monster/VGM
+Bestiary	VRGR	6	bestiary/bestiary-aatm.json	/_meta/otherSources/monster/VRGR
+Bestiary	WBtW	4	bestiary/bestiary-bmt.json	/_meta/otherSources/monster/WBtW
+Bestiary	WDH	2	bestiary/fluff-index.json	/WDH
+Bestiary	WDMM	2	bestiary/fluff-index.json	/WDMM
+Bestiary	WttHC	2	bestiary/fluff-index.json	/WttHC
+Bestiary	XDMG	1	bestiary/index.json	/XDMG
+Bestiary	XGE	1	bestiary/index.json	/XGE
+Bestiary	XMM	13	bestiary/bestiary-abh.json	/_meta/otherSources/monster/XMM
+Bestiary	XPHB	2	bestiary/fluff-index.json	/XPHB
+Bestiary	actionTags	2371	bestiary/bestiary-aatm.json	/monster/0/actionTags
+Bestiary	conditionInflict	1611	bestiary/bestiary-aatm.json	/monster/1/conditionInflict
+Bestiary	conditionInflictLegendary	81	bestiary/bestiary-aitfr-dn.json	/monster/2/conditionInflictLegendary
+Bestiary	conditionInflictSpell	619	bestiary/bestiary-aatm.json	/monster/1/conditionInflictSpell
+Bestiary	crMin	27	bestiary/template.json	/monsterTemplate/12/crMin
+Bestiary	damageTags	3532	bestiary/bestiary-aatm.json	/monster/0/damageTags
+Bestiary	damageTagsLegendary	93	bestiary/bestiary-aitfr-dn.json	/monster/2/damageTagsLegendary
+Bestiary	damageTagsSpell	711	bestiary/bestiary-aatm.json	/monster/1/damageTagsSpell
+Bestiary	dependencies	59	bestiary/bestiary-bgdia.json	/_meta/dependencies
+Bestiary	dragonAge	154	bestiary/bestiary-bam.json	/monster/3/dragonAge
+Bestiary	internalCopies	66	bestiary/bestiary-bgdia.json	/_meta/internalCopies
+Bestiary	isNamedCreature	1231	bestiary/bestiary-ai.json	/monster/1/isNamedCreature
+Bestiary	isReprinted	17	bestiary/bestiary-wtthc.json	/monster/0/isReprinted
+Bestiary	languageTags	2865	bestiary/bestiary-aatm.json	/monster/0/languageTags
+Bestiary	prerequisite	1	bestiary/template.json	/monsterTemplate/1/prerequisite
+Bestiary	ref	32	bestiary/template.json	/monsterTemplate/0/ref
+Bestiary	savingThrowForced	1881	bestiary/bestiary-aatm.json	/monster/1/savingThrowForced
+Bestiary	savingThrowForcedLegendary	163	bestiary/bestiary-aitfr-dn.json	/monster/2/savingThrowForcedLegendary
+Bestiary	savingThrowForcedSpell	1022	bestiary/bestiary-aatm.json	/monster/1/savingThrowForcedSpell
+Bestiary	senseTags	2537	bestiary/bestiary-aatm.json	/monster/0/senseTags
+Bestiary	shortName	25	bestiary/bestiary-awm.json	/monster/7/shortName
+Bestiary	sidekickHidden	15	bestiary/bestiary-dc.json	/monster/1/type/sidekickHidden
+Bestiary	sidekickTags	5	bestiary/bestiary-dsotdq.json	/monster/1/type/sidekickTags
+Bestiary	sidekickType	21	bestiary/bestiary-dc.json	/monster/1/type/sidekickType
+Bestiary	spellcastingTags	1176	bestiary/bestiary-aatm.json	/monster/1/spellcastingTags
+Bestiary	swarmSize	50	bestiary/bestiary-bam.json	/monster/41/type/swarmSize
+Bestiary	traitTags	2229	bestiary/bestiary-aatm.json	/monster/0/traitTags
+Classes	B	13	class/class-artificer.json	/class/1/startingEquipment/defaultData/0/B
+Classes	a	40	class/class-artificer.json	/class/0/startingEquipment/defaultData/2/a
+Classes	artificer	2	class/fluff-index.json	/artificer
+Classes	barbarian	2	class/fluff-index.json	/barbarian
+Classes	bard	2	class/fluff-index.json	/bard
+Classes	cleric	2	class/fluff-index.json	/cleric
+Classes	druid	2	class/fluff-index.json	/druid
+Classes	fighter	2	class/fluff-index.json	/fighter
+Classes	genTables	4	class/class-barbarian.json	/subclassFeature/45/entries/3/data/genTables
+Classes	heavy	4	class/class-fighter.json	/class/0/startingProficiencies/armorProficiencies/0/heavy
+Classes	internalCopies	20	class/class-artificer.json	/_meta/internalCopies
+Classes	isRequiredOption	1	class/class-monk.json	/subclassFeature/8/entries/1/entries/2/data/isRequiredOption
+Classes	light	39	class/class-artificer.json	/class/0/startingProficiencies/armorProficiencies/0/light
+Classes	medium	24	class/class-artificer.json	/class/0/startingProficiencies/armorProficiencies/0/medium
+Classes	monk	2	class/fluff-index.json	/monk
+Classes	mystic	2	class/fluff-index.json	/mystic
+Classes	paladin	2	class/fluff-index.json	/paladin
+Classes	prerequisite	28	class/class-warlock.json	/classFeature/18/entries/1/entries/0/preserve/prerequisite
+Classes	preserve	48	class/class-sorcerer.json	/classFeature/5/entries/2/entries/0/preserve
+Classes	ranger	2	class/fluff-index.json	/ranger
+Classes	rogue	2	class/fluff-index.json	/rogue
+Classes	s1	12	class/class-warlock.json	/subclass/0/additionalSpells/0/expanded/s1
+Classes	s2	12	class/class-warlock.json	/subclass/0/additionalSpells/0/expanded/s2
+Classes	s3	12	class/class-warlock.json	/subclass/0/additionalSpells/0/expanded/s3
+Classes	s4	12	class/class-warlock.json	/subclass/0/additionalSpells/0/expanded/s4
+Classes	s5	12	class/class-warlock.json	/subclass/0/additionalSpells/0/expanded/s5
+Classes	s6	1	class/class-bard.json	/class/1/additionalSpells/0/expanded/s6
+Classes	s7	1	class/class-bard.json	/class/1/additionalSpells/0/expanded/s7
+Classes	s8	1	class/class-bard.json	/class/1/additionalSpells/0/expanded/s8
+Classes	s9	1	class/class-bard.json	/class/1/additionalSpells/0/expanded/s9
+Classes	shield	28	class/class-artificer.json	/class/0/startingProficiencies/armorProficiencies/0/shield
+Classes	sidekick	2	class/fluff-index.json	/sidekick
+Classes	simple	2	class/class-monk.json	/class/1/startingProficiencies/weaponProficiencies/0/simple
+Classes	sorcerer	2	class/fluff-index.json	/sorcerer
+Classes	tableInclude	5	class/class-barbarian.json	/subclassFeature/45/entries/3/data/genTables/tableInclude
+Classes	warlock	2	class/fluff-index.json	/warlock
+Classes	wizard	2	class/fluff-index.json	/wizard
+Decks	CoS	3	decks.json	/deck/31/spreads/0/positions/3/outcomes/adventure/CoS
+Decks	internalCopies	1	decks.json	/_meta/internalCopies
+Deities	internalCopies	1	deities.json	/_meta/internalCopies
+Items	DMG	1	magicvariants.json	/linkedLootTables/DMG
+Items	additionalEntries	24	items-base.json	/baseitem/0/additionalEntries
+Items	additionalSources	24	items-base.json	/baseitem/0/additionalSources
+Items	age	43	items-base.json	/baseitem/2/age
+Items	alias	6	items-base.json	/baseitem/203/alias
+Items	ammo	17	magicvariants.json	/magicvariant/0/ammo
+Items	ammoType	44	items-base.json	/baseitem/2/ammoType
+Items	amount	4	items.json	/item/271/ability/choose/0/amount
+Items	appliesTo	2	items-base.json	/itemTypeAdditionalEntries/0/appliesTo
+Items	arrow	5	items-base.json	/baseitem/4/arrow
+Items	atomicPackContents	2	items.json	/item/156/atomicPackContents
+Items	axe	8	items-base.json	/baseitem/14/axe
+Items	barDimensions	3	items.json	/item/874/barDimensions
+Items	bolt	5	items-base.json	/baseitem/21/bolt
+Items	bow	8	items-base.json	/baseitem/114/bow
+Items	bright	86	items.json	/item/50/light/0/bright
+Items	bulletFirearm	7	items-base.json	/baseitem/59/bulletFirearm
+Items	bulletSling	4	items-base.json	/baseitem/186/bulletSling
+Items	capCargo	32	items.json	/item/53/capCargo
+Items	capPassenger	18	items.json	/item/53/capPassenger
+Items	carryingCapacity	17	items.json	/item/347/carryingCapacity
+Items	cellEnergy	7	items-base.json	/baseitem/57/cellEnergy
+Items	classFeatures	53	items.json	/item/11/classFeatures
+Items	club	4	items-base.json	/baseitem/38/club
+Items	containerCapacity	31	items.json	/item/135/containerCapacity
+Items	crew	35	items.json	/item/53/crew
+Items	crewMax	1	items.json	/item/2058/crewMax
+Items	crewMin	1	items.json	/item/2058/crewMin
+Items	critThreshold	6	items.json	/item/342/critThreshold
+Items	crossbow	8	items-base.json	/baseitem/80/crossbow
+Items	curse	53	items.json	/item/80/curse
+Items	dagger	2	items-base.json	/baseitem/48/dagger
+Items	detail1	59	items.json	/item/47/detail1
+Items	detail2	14	items.json	/item/1932/detail2
+Items	dim	104	items.json	/item/50/light/0/dim
+Items	equal	28	items.json	/item/74/modifySpeed/equal
+Items	firearm	23	items-base.json	/baseitem/2/firearm
+Items	focus	61	items.json	/item/0/focus
+Items	genTables	2	items.json	/item/2428/entries/4/data/genTables
+Items	grantsLanguage	27	items.json	/item/195/grantsLanguage
+Items	grantsProficiency	25	items.json	/item/55/grantsProficiency
+Items	group	23	items-base.json	/baseitem/46/group
+Items	hammer	6	items-base.json	/baseitem/111/hammer
+Items	hasRefs	122	items.json	/item/47/hasRefs
+Items	internalCopies	4	fluff-items.json	/_meta/internalCopies
+Items	itemTypeAdditionalEntries	1	items-base.json	/itemTypeAdditionalEntries
+Items	lance	2	items-base.json	/baseitem/99/lance
+Items	light	94	items.json	/item/50/light
+Items	mace	4	items-base.json	/baseitem/123/mace
+Items	miscTags	363	items-base.json	/baseitem/57/miscTags
+Items	modifySpeed	51	items.json	/item/74/modifySpeed
+Items	multiply	3	items.json	/item/283/modifySpeed/multiply
+Items	needleBlowgun	4	items-base.json	/baseitem/19/needleBlowgun
+Items	net	15	items-base.json	/baseitem/137/net
+Items	optionalfeatures	100	items.json	/item/60/optionalfeatures
+Items	poisonTypes	38	items.json	/item/118/poisonTypes
+Items	polearm	5	items-base.json	/baseitem/65/polearm
+Items	rapier	2	items-base.json	/baseitem/156/rapier
+Items	scfType	68	items-base.json	/baseitem/46/scfType
+Items	seeAlsoDeck	8	items.json	/item/562/seeAlsoDeck
+Items	seeAlsoVehicle	31	items.json	/item/97/seeAlsoVehicle
+Items	sentient	54	items.json	/item/129/sentient
+Items	shape	4	items.json	/item/335/light/0/shape
+Items	shippingCost	1	items.json	/item/2058/shippingCost
+Items	spear	5	items-base.json	/baseitem/95/spear
+Items	spellScrollLevel	47	items.json	/item/706/spellScrollLevel
+Items	staff	69	items-base.json	/baseitem/198/staff
+Items	static	59	items.json	/item/82/ability/static
+Items	sword	38	items-base.json	/baseitem/52/sword
+Items	tableInclude	2	items.json	/item/2428/entries/4/data/genTables/tableInclude
+Items	tableName	1	items.json	/item/2428/entries/4/data/genTables/tableName
+Items	tattoo	29	items.json	/item/47/tattoo
+Items	travelCost	1	items.json	/item/2058/travelCost
+Items	typeAlt	4	items.json	/item/1855/typeAlt
+Items	valueMult	1	magicvariants.json	/magicvariant/70/inherits/valueMult
+Items	valueRarity	11	items-base.json	/baseitem/3/valueRarity
+Items	vehAc	35	items.json	/item/53/vehAc
+Items	vehDmgThresh	30	items.json	/item/265/vehDmgThresh
+Items	vehHp	35	items.json	/item/53/vehHp
+Items	vehSpeed	36	items.json	/item/53/vehSpeed
+Items	volume	8	items.json	/item/163/containerCapacity/volume
+Items	w	3	items.json	/item/874/barDimensions/w
+Items	weapon	120	items-base.json	/baseitem/2/weapon
+Items	weightMult	1	magicvariants.json	/magicvariant/70/inherits/weightMult
+Items	weightNote	2	items.json	/item/2440/weightNote
+Items	weightless	7	items.json	/item/143/containerCapacity/weightless
+Items	wondrous	1047	items.json	/item/0/wondrous
+Life	Adversaries	1	life.json	/lifeClass/8/other/Adversaries
+Life	Ambition	1	life.json	/lifeClass/11/other/Ambition
+Life	Benefactor	1	life.json	/lifeClass/8/other/Benefactor
+Life	Eccentricity	1	life.json	/lifeClass/11/other/Eccentricity
+Life	Embarrassment	1	life.json	/lifeClass/1/other/Embarrassment
+Life	Homeland	1	life.json	/lifeClass/7/other/Homeland
+Life	Instructor	1	life.json	/lifeClass/4/other/Instructor
+Life	Instrument	1	life.json	/lifeClass/1/other/Instrument
+Life	Keepsake	1	life.json	/lifeClass/2/other/Keepsake
+Life	Master	1	life.json	/lifeClass/5/other/Master
+Life	Mentor	1	life.json	/lifeClass/3/other/Mentor
+Life	Monastery	1	life.json	/lifeClass/5/other/Monastery
+Life	Nemesis	1	life.json	/lifeClass/6/other/Nemesis
+Life	Reaction	1	life.json	/lifeClass/9/other/Reaction
+Life	Secret	1	life.json	/lifeClass/2/other/Secret
+Life	Spellbook	1	life.json	/lifeClass/11/other/Spellbook
+Life	Superstitions	1	life.json	/lifeClass/0/other/Superstitions
+Life	Symbol	1	life.json	/lifeClass/6/other/Symbol
+Life	Tattoo	1	life.json	/lifeClass/0/other/Tattoo
+Life	Temple	1	life.json	/lifeClass/2/other/Temple
+Life	Temptation	1	life.json	/lifeClass/6/other/Temptation
+Objects	internalCopies	1	fluff-objects.json	/_meta/internalCopies
+Options	acrobatics	1	feats.json	/feat/52/skillProficiencies/0/acrobatics
+Options	arcana	1	feats.json	/feat/52/skillProficiencies/0/arcana
+Options	athletics	1	feats.json	/feat/52/skillProficiencies/0/athletics
+Options	blindsight	4	feats.json	/feat/0/senses/0/blindsight
+Options	darkvision	2	feats.json	/feat/158/bonusSenses/0/darkvision
+Options	deception	2	feats.json	/feat/52/skillProficiencies/0/deception
+Options	draconic	1	feats.json	/feat/78/languageProficiencies/0/draconic
+Options	firearms	1	feats.json	/feat/141/weaponProficiencies/0/firearms
+Options	heavy	2	feats.json	/feat/146/armorProficiencies/0/heavy
+Options	history	1	feats.json	/feat/52/skillProficiencies/0/history
+Options	improvised	1	feats.json	/feat/275/weaponProficiencies/0/improvised
+Options	insight	1	feats.json	/feat/52/skillProficiencies/0/insight
+Options	internalCopies	1	fluff-feats.json	/_meta/internalCopies
+Options	intimidation	3	feats.json	/feat/52/skillProficiencies/0/intimidation
+Options	investigation	1	feats.json	/feat/52/skillProficiencies/0/investigation
+Options	light	2	feats.json	/feat/163/armorProficiencies/0/light
+Options	martial	1	feats.json	/feat/190/weaponProficiencies/0/martial
+Options	medicine	1	feats.json	/feat/52/skillProficiencies/0/medicine
+Options	medium	2	feats.json	/feat/196/armorProficiencies/0/medium
+Options	nature	1	feats.json	/feat/52/skillProficiencies/0/nature
+Options	perception	3	feats.json	/feat/0/skillProficiencies/0/perception
+Options	performance	1	feats.json	/feat/52/skillProficiencies/0/performance
+Options	persuasion	2	feats.json	/feat/52/skillProficiencies/0/persuasion
+Options	religion	1	feats.json	/feat/52/skillProficiencies/0/religion
+Options	s1	20	feats.json	/feat/4/additionalSpells/0/prepared/s1
+Options	s2	20	feats.json	/feat/4/additionalSpells/0/prepared/s2
+Options	s3	20	feats.json	/feat/4/additionalSpells/0/prepared/s3
+Options	s4	20	feats.json	/feat/4/additionalSpells/0/prepared/s4
+Options	s5	20	feats.json	/feat/4/additionalSpells/0/prepared/s5
+Options	shield	2	feats.json	/feat/164/armorProficiencies/0/shield
+Options	stealth	1	feats.json	/feat/52/skillProficiencies/0/stealth
+Options	survival	1	feats.json	/feat/52/skillProficiencies/0/survival
+Options	sylvan	1	feats.json	/feat/111/languageProficiencies/0/sylvan
+Options	truesight	2	feats.json	/feat/61/senses/0/truesight
+Origins	B	34	backgrounds.json	/background/2/startingEquipment/0/B
+Origins	a	57	backgrounds.json	/background/0/startingEquipment/0/a
+Origins	abyssal	1	races.json	/race/158/languageProficiencies/0/abyssal
+Origins	acrobatics	13	backgrounds.json	/background/9/skillProficiencies/0/acrobatics
+Origins	amount	5	races.json	/race/23/ability/0/choose/amount
+Origins	anyGamingSet	21	backgrounds.json	/background/26/toolProficiencies/0/anyGamingSet
+Origins	anyLanguage	2	backgrounds.json	/background/42/skillToolLanguageProficiencies/0/anyLanguage
+Origins	anyStandard	66	backgrounds.json	/background/1/languageProficiencies/0/anyStandard
+Origins	anyTool	2	backgrounds.json	/background/42/skillToolLanguageProficiencies/1/anyTool
+Origins	aquan	4	races.json	/race/107/languageProficiencies/0/aquan
+Origins	arcana	14	backgrounds.json	/background/3/skillProficiencies/0/arcana
+Origins	athletics	30	backgrounds.json	/background/9/skillProficiencies/0/athletics
+Origins	auran	4	races.json	/race/0/languageProficiencies/0/auran
+Origins	campaign	4	backgrounds.json	/background/62/prerequisite/0/campaign
+Origins	celestial	2	races.json	/race/3/languageProficiencies/0/celestial
+Origins	common	78	races.json	/race/1/languageProficiencies/0/common
+Origins	damageType	55	races.json	/race/28/_versions/0/_implementations/0/_variables/damageType
+Origins	deception	18	backgrounds.json	/background/25/skillProficiencies/0/deception
+Origins	draconic	6	races.json	/race/27/languageProficiencies/0/draconic
+Origins	dwarvish	4	backgrounds.json	/background/33/languageProficiencies/0/dwarvish
+Origins	elvish	7	races.json	/race/38/languageProficiencies/0/elvish
+Origins	firearms	1	races.json	/race/50/weaponProficiencies/0/firearms
+Origins	giant	4	backgrounds.json	/background/64/languageProficiencies/0/giant
+Origins	gnomish	4	races.json	/race/55/languageProficiencies/0/gnomish
+Origins	goblin	10	races.json	/race/13/languageProficiencies/0/goblin
+Origins	halfling	1	races.json	/race/73/languageProficiencies/0/halfling
+Origins	history	22	backgrounds.json	/background/0/skillProficiencies/0/history
+Origins	infernal	1	races.json	/race/143/languageProficiencies/0/infernal
+Origins	insight	28	backgrounds.json	/background/1/skillProficiencies/0/insight
+Origins	internalCopies	4	backgrounds.json	/_meta/internalCopies
+Origins	intimidation	19	backgrounds.json	/background/0/skillProficiencies/0/intimidation
+Origins	investigation	16	backgrounds.json	/background/7/skillProficiencies/0/investigation
+Origins	light	3	races.json	/race/82/armorProficiencies/0/light
+Origins	medicine	11	backgrounds.json	/background/38/skillProficiencies/0/medicine
+Origins	medium	2	races.json	/subrace/12/armorProficiencies/0/medium
+Origins	nature	13	backgrounds.json	/background/41/skillProficiencies/0/nature
+Origins	orc	5	races.json	/race/72/languageProficiencies/0/orc
+Origins	other	24	races.json	/race/1/languageProficiencies/0/other
+Origins	perception	32	backgrounds.json	/background/25/skillProficiencies/0/perception
+Origins	performance	13	backgrounds.json	/background/28/skillProficiencies/0/performance
+Origins	persuasion	27	backgrounds.json	/background/7/skillProficiencies/0/persuasion
+Origins	primordial	2	races.json	/race/48/languageProficiencies/0/primordial
+Origins	religion	13	backgrounds.json	/background/1/skillProficiencies/0/religion
+Origins	s0	10	backgrounds.json	/background/11/additionalSpells/0/expanded/s0
+Origins	s1	28	backgrounds.json	/background/11/additionalSpells/0/expanded/s1
+Origins	s2	28	backgrounds.json	/background/11/additionalSpells/0/expanded/s2
+Origins	s3	28	backgrounds.json	/background/11/additionalSpells/0/expanded/s3
+Origins	s4	28	backgrounds.json	/background/11/additionalSpells/0/expanded/s4
+Origins	s5	28	backgrounds.json	/background/11/additionalSpells/0/expanded/s5
+Origins	savingThrow	30	races.json	/subrace/6/_versions/0/_implementations/0/_variables/savingThrow
+Origins	stealth	22	backgrounds.json	/background/39/skillProficiencies/0/stealth
+Origins	survival	28	backgrounds.json	/background/5/skillProficiencies/0/survival
+Origins	sylvan	2	races.json	/race/17/languageProficiencies/0/sylvan
+Origins	terran	1	races.json	/race/57/languageProficiencies/0/terran
+Origins	undercommon	6	races.json	/race/57/languageProficiencies/0/undercommon
+Origins	weighted	148	backgrounds.json	/background/0/ability/0/choose/weighted
+Origins	weights	148	backgrounds.json	/background/0/ability/0/choose/weighted/weights
+Recipes	internalCopies	1	fluff-recipes.json	/_meta/internalCopies
+Spells	AAG	6	generated/gendata-spell-source-lookup.json	/phb/dancing lights/race/AAG
+Spells	ABH	53	generated/gendata-spell-source-lookup.json	/ai/distort value/feat/ABH
+Spells	AU	1731	generated/gendata-spell-source-lookup.json	/aag/air bubble/subclass/XPHB/Monk/AU
+Spells	Aarakocra	2	generated/gendata-spell-source-lookup.json	/phb/gust of wind/race/MPMM/Aarakocra
+Spells	Aasimar	9	generated/gendata-spell-source-lookup.json	/phb/daylight/race/DMG/Aasimar
+Spells	Aberrant	11	generated/gendata-spell-source-lookup.json	/xphb/arms of hadar/subclass/XPHB/Sorcerer/XPHB/Aberrant
+Spells	Abjurer	65	generated/gendata-spell-source-lookup.json	/ftd/fizban's platinum shield/subclass/XPHB/Wizard/XPHB/Abjurer
+Spells	Alchemist	32	generated/gendata-spell-source-lookup.json	/phb/blight/subclass/TCE/Artificer/TCE/Alchemist
+Spells	Ancients	30	generated/gendata-spell-source-lookup.json	/phb/commune with nature/subclass/PHB/Paladin/PHB/Ancients
+Spells	Arcana	464	generated/gendata-spell-source-lookup.json	/ftd/draconic transformation/subclass/PHB/Cleric/SCAG/Arcana
+Spells	Archfey	31	generated/gendata-spell-source-lookup.json	/phb/blink/subclass/PHB/Warlock/PHB/Archfey
+Spells	Armorer	30	generated/gendata-spell-source-lookup.json	/phb/fire shield/subclass/TCE/Artificer/TCE/Armorer
+Spells	Artificer	339	generated/gendata-spell-source-lookup.json	/aag/air bubble/class/TCE/Artificer
+Spells	Artillerist	30	generated/gendata-spell-source-lookup.json	/phb/cone of cold/subclass/TCE/Artificer/TCE/Artillerist
+Spells	BAM	1	generated/gendata-spell-source-lookup.json	/aag/air bubble/reward/BAM
+Spells	BGDIA	2	generated/gendata-spell-source-lookup.json	/phb/hellish rebuke/reward/BGDIA
+Spells	BGG	36	generated/gendata-spell-source-lookup.json	/phb/armor of agathys/feat/BGG
+Spells	BMT	26	generated/gendata-spell-source-lookup.json	/phb/banishment/reward/BMT
+Spells	Banneret	1	generated/gendata-spell-source-lookup.json	/xphb/comprehend languages/subclass/XPHB/Fighter/FRHoF/Banneret
+Spells	Barbarian	25	generated/gendata-spell-source-lookup.json	/phb/augury/subclass/PHB/Barbarian
+Spells	Bard	797	generated/gendata-spell-source-lookup.json	/aag/air bubble/subclass/XPHB/Bard
+Spells	CM	4	generated/gendata-spell-source-lookup.json	/phb/hallucinatory terrain/reward/CM
+Spells	Cartographer	11	generated/gendata-spell-source-lookup.json	/xphb/banishment/subclass/EFA/Artificer/EFA/Cartographer
+Spells	Cartomancer	2	generated/gendata-spell-source-lookup.json	/phb/prestidigitation/feat/BMT/Cartomancer
+Spells	Celestial	36	generated/gendata-spell-source-lookup.json	/phb/cure wounds/subclass/PHB/Warlock/XGE/Celestial
+Spells	Chronurgy	30	generated/gendata-spell-source-lookup.json	/egw/sapping sting/subclass/PHB/Wizard/EGW/Chronurgy
+Spells	Cleric	1206	generated/gendata-spell-source-lookup.json	/ai/fast friends/class/PHB/Cleric
+Spells	Clockwork	10	generated/gendata-spell-source-lookup.json	/xphb/aid/subclass/XPHB/Sorcerer/XPHB/Clockwork
+Spells	Conjurer	103	generated/gendata-spell-source-lookup.json	/aag/air bubble/subclass/XPHB/Wizard/AU/Conjurer
+Spells	Conquest	40	generated/gendata-spell-source-lookup.json	/phb/armor of agathys/subclass/PHB/Paladin/XGE/Conquest
+Spells	Crown	40	generated/gendata-spell-source-lookup.json	/phb/aura of vitality/subclass/XPHB/Paladin/SCAG/Crown
+Spells	DIP	2	generated/gendata-spell-source-lookup.json	/phb/lightning bolt/reward/DIP
+Spells	DMG	126	generated/gendata-spell-source-lookup.json	/phb/animate dead/subclass/XPHB/Cleric/DMG
+Spells	DSotDQ	329	generated/gendata-spell-source-lookup.json	/ai/distort value/feat/DSotDQ
+Spells	Death	56	generated/gendata-spell-source-lookup.json	/phb/animate dead/subclass/XPHB/Cleric/DMG/Death
+Spells	Devotion	30	generated/gendata-spell-source-lookup.json	/phb/beacon of hope/subclass/PHB/Paladin/PHB/Devotion
+Spells	Diviner	49	generated/gendata-spell-source-lookup.json	/phb/arcane eye/subclass/XPHB/Wizard/XPHB/Diviner
+Spells	DrDe	1	generated/gendata-spell-source-lookup.json	/xphb/wall of fire/reward/DrDe
+Spells	Draconic	10	generated/gendata-spell-source-lookup.json	/xphb/alter self/subclass/XPHB/Sorcerer/XPHB/Draconic
+Spells	Drakewarden	4	generated/gendata-spell-source-lookup.json	/phb/thaumaturgy/subclass/PHB/Ranger/FTD/Drakewarden
+Spells	Druid	588	generated/gendata-spell-source-lookup.json	/aag/air bubble/class/PHB/Druid
+Spells	Duergar	4	generated/gendata-spell-source-lookup.json	/phb/enlarge~1reduce/race/MPMM/Duergar
+Spells	EEPC	11	generated/gendata-spell-source-lookup.json	/phb/burning hands/race/EEPC
+Spells	EFA	763	generated/gendata-spell-source-lookup.json	/aag/air bubble/class/EFA
+Spells	EGW	42	generated/gendata-spell-source-lookup.json	/phb/druidcraft/race/EGW
+Spells	ERLW	328	generated/gendata-spell-source-lookup.json	/ai/distort value/feat/ERLW
+Spells	Elements	1	generated/gendata-spell-source-lookup.json	/xphb/elementalism/subclass/XPHB/Monk/XPHB/Elements
+Spells	Elf	92	generated/gendata-spell-source-lookup.json	/phb/acid splash/race/XPHB/Elf
+Spells	Enchanter	61	generated/gendata-spell-source-lookup.json	/ai/fast friends/subclass/XPHB/Wizard/AU/Enchanter
+Spells	Evoker	113	generated/gendata-spell-source-lookup.json	/ai/jim's magic missile/subclass/XPHB/Wizard/XPHB/Evoker
+Spells	FRHoF	132	generated/gendata-spell-source-lookup.json	/phb/acid splash/feat/FRHoF
+Spells	FTD	10	generated/gendata-spell-source-lookup.json	/phb/contact other plane/reward/FTD
+Spells	Faerie	6	generated/gendata-spell-source-lookup.json	/phb/druidcraft/race/LFL/Faerie
+Spells	Fairy	12	generated/gendata-spell-source-lookup.json	/phb/druidcraft/race/MPMM/Fairy
+Spells	Fathomless	44	generated/gendata-spell-source-lookup.json	/phb/bigby's hand/subclass/PHB/Warlock/TCE/Fathomless
+Spells	Fey-Touched	40	generated/gendata-spell-source-lookup.json	/phb/animal friendship/feat/XPHB/Fey-Touched
+Spells	Fiend	30	generated/gendata-spell-source-lookup.json	/phb/blindness~1deafness/subclass/PHB/Warlock/PHB/Fiend
+Spells	Fighter	784	generated/gendata-spell-source-lookup.json	/aag/air bubble/subclass/XPHB/Fighter
+Spells	Firbolg	8	generated/gendata-spell-source-lookup.json	/phb/detect magic/race/MPMM/Firbolg
+Spells	Flamekin	3	generated/gendata-spell-source-lookup.json	/xphb/burning hands/race/LFL/Flamekin
+Spells	Forge	40	generated/gendata-spell-source-lookup.json	/phb/animate objects/subclass/PHB/Cleric/XGE/Forge
+Spells	GGR	268	generated/gendata-spell-source-lookup.json	/phb/acid splash/background/GGR
+Spells	Genie	104	generated/gendata-spell-source-lookup.json	/phb/blur/subclass/XPHB/Warlock/TCE/Genie
+Spells	Giant	8	generated/gendata-spell-source-lookup.json	/phb/druidcraft/subclass/PHB/Barbarian/BGG/Giant
+Spells	Githyanki	6	generated/gendata-spell-source-lookup.json	/phb/jump/race/MPMM/Githyanki
+Spells	Githzerai	6	generated/gendata-spell-source-lookup.json	/phb/detect thoughts/race/MPMM/Githzerai
+Spells	Glamour	5	generated/gendata-spell-source-lookup.json	/phb/command/subclass/PHB/Bard/XGE/Glamour
+Spells	Glory	30	generated/gendata-spell-source-lookup.json	/phb/commune/subclass/PHB/Paladin/TCE/Glory
+Spells	Grave	33	generated/gendata-spell-source-lookup.json	/phb/antilife shell/subclass/PHB/Cleric/XGE/Grave
+Spells	Graviturgy	30	generated/gendata-spell-source-lookup.json	/egw/sapping sting/subclass/PHB/Wizard/EGW/Graviturgy
+Spells	Hexblade	40	generated/gendata-spell-source-lookup.json	/phb/banishing smite/subclass/PHB/Warlock/XGE/Hexblade
+Spells	Hexblood	6	generated/gendata-spell-source-lookup.json	/phb/disguise self/race/VRGR/Hexblood
+Spells	IDRotF	18	generated/gendata-spell-source-lookup.json	/phb/cone of cold/reward/IDRotF
+Spells	Illusion	2	generated/gendata-spell-source-lookup.json	/phb/minor illusion/subclass/PHB/Wizard/PHB/Illusion
+Spells	Illusionist	67	generated/gendata-spell-source-lookup.json	/ai/distort value/subclass/XPHB/Wizard/XPHB/Illusionist
+Spells	Khoravar	73	generated/gendata-spell-source-lookup.json	/phb/acid splash/race/EFA/Khoravar
+Spells	Knowledge	35	generated/gendata-spell-source-lookup.json	/phb/arcane eye/subclass/PHB/Cleric/PHB/Knowledge
+Spells	Kobold	49	generated/gendata-spell-source-lookup.json	/phb/acid splash/race/MPMM/Kobold
+Spells	LFL	45	generated/gendata-spell-source-lookup.json	/phb/druidcraft/race/LFL
+Spells	Land	149	generated/gendata-spell-source-lookup.json	/phb/barkskin/subclass/PHB/Druid/PHB/Land
+Spells	Life	30	generated/gendata-spell-source-lookup.json	/phb/beacon of hope/subclass/PHB/Cleric/PHB/Life
+Spells	Light	32	generated/gendata-spell-source-lookup.json	/phb/burning hands/subclass/PHB/Cleric/PHB/Light
+Spells	Lore	452	generated/gendata-spell-source-lookup.json	/aag/air bubble/subclass/XPHB/Bard/XPHB/Lore
+Spells	Lunar	60	generated/gendata-spell-source-lookup.json	/phb/alter self/subclass/XPHB/Sorcerer/DSotDQ/Lunar
+Spells	MOT	53	generated/gendata-spell-source-lookup.json	/phb/blinding smite/reward/MOT
+Spells	MPMM	95	generated/gendata-spell-source-lookup.json	/phb/acid splash/race/MPMM
+Spells	MTF	58	generated/gendata-spell-source-lookup.json	/phb/arcane lock/race/MTF
+Spells	Monk	289	generated/gendata-spell-source-lookup.json	/aag/air bubble/subclass/XPHB/Monk
+Spells	Moon	40	generated/gendata-spell-source-lookup.json	/phb/alter self/subclass/PHB/Druid/PHB/Moon
+Spells	Nature	102	generated/gendata-spell-source-lookup.json	/phb/animal friendship/subclass/XPHB/Cleric/PHB/Nature
+Spells	Necromancer	62	generated/gendata-spell-source-lookup.json	/phb/animate dead/subclass/XPHB/Wizard/AU/Necromancer
+Spells	Oathbreaker	40	generated/gendata-spell-source-lookup.json	/phb/animate dead/subclass/XPHB/Paladin/DMG/Oathbreaker
+Spells	Order	40	generated/gendata-spell-source-lookup.json	/phb/command/subclass/PHB/Cleric/TCE/Order
+Spells	PHB	3110	generated/gendata-spell-source-lookup.json	/aag/air bubble/class/PHB
+Spells	PSA	254	generated/gendata-spell-source-lookup.json	/phb/aid/subclass/XPHB/Cleric/PSA
+Spells	PSK	54	generated/gendata-spell-source-lookup.json	/phb/alarm/feat/PSK
+Spells	PSX	66	generated/gendata-spell-source-lookup.json	/phb/acid splash/race/PSX
+Spells	PSZ	72	generated/gendata-spell-source-lookup.json	/phb/acid splash/race/PSZ
+Spells	Paladin	364	generated/gendata-spell-source-lookup.json	/phb/aid/class/PHB/Paladin
+Spells	Peace	40	generated/gendata-spell-source-lookup.json	/phb/aid/subclass/XPHB/Cleric/TCE/Peace
+Spells	Phantom	1	generated/gendata-spell-source-lookup.json	/xphb/speak with dead/subclass/XPHB/Rogue/RHW/Phantom
+Spells	Quicksmithing	23	generated/gendata-spell-source-lookup.json	/phb/alarm/feat/PSK/Quicksmithing
+Spells	RHW	66	generated/gendata-spell-source-lookup.json	/xphb/alter self/subclass/XPHB/Ranger/RHW
+Spells	Ranger	242	generated/gendata-spell-source-lookup.json	/aag/air bubble/class/PHB/Ranger
+Spells	Reanimator	11	generated/gendata-spell-source-lookup.json	/xphb/animate dead/subclass/EFA/Artificer/RHW/Reanimator
+Spells	Redemption	40	generated/gendata-spell-source-lookup.json	/phb/calm emotions/subclass/XPHB/Paladin/XGE/Redemption
+Spells	Rimekin	3	generated/gendata-spell-source-lookup.json	/xphb/flame blade/race/LFL/Rimekin
+Spells	Rogue	778	generated/gendata-spell-source-lookup.json	/aag/air bubble/subclass/XPHB/Rogue
+Spells	SCAG	387	generated/gendata-spell-source-lookup.json	/ftd/draconic transformation/subclass/PHB/Cleric/SCAG
+Spells	SCC	232	generated/gendata-spell-source-lookup.json	/ai/distort value/feat/SCC
+Spells	SatO	14	generated/gendata-spell-source-lookup.json	/phb/chill touch/feat/SatO
+Spells	Sea	11	generated/gendata-spell-source-lookup.json	/xphb/conjure elemental/subclass/XPHB/Druid/XPHB/Sea
+Spells	Shadow	25	generated/gendata-spell-source-lookup.json	/phb/darkness/subclass/PHB/Monk/PHB/Shadow
+Spells	Shadow-Touched	18	generated/gendata-spell-source-lookup.json	/ai/distort value/feat/XPHB/Shadow-Touched
+Spells	Siren	2	generated/gendata-spell-source-lookup.json	/phb/friends/race/PSX/Siren
+Spells	Sorcerer	1086	generated/gendata-spell-source-lookup.json	/aag/air bubble/class/PHB/Sorcerer
+Spells	Spellfire	11	generated/gendata-spell-source-lookup.json	/xphb/aura of vitality/subclass/XPHB/Sorcerer/FRHoF/Spellfire
+Spells	Spirits	3	generated/gendata-spell-source-lookup.json	/phb/guidance/subclass/PHB/Bard/VRGR/Spirits
+Spells	Spores	36	generated/gendata-spell-source-lookup.json	/phb/animate dead/subclass/XPHB/Druid/TCE/Spores
+Spells	Stars	6	generated/gendata-spell-source-lookup.json	/phb/guidance/subclass/PHB/Druid/TCE/Stars
+Spells	Swarmkeeper	24	generated/gendata-spell-source-lookup.json	/phb/arcane eye/subclass/PHB/Ranger/TCE/Swarmkeeper
+Spells	TCE	875	generated/gendata-spell-source-lookup.json	/aag/air bubble/class/TCE
+Spells	Telekinetic	3	generated/gendata-spell-source-lookup.json	/phb/mage hand/feat/TCE/Telekinetic
+Spells	Telepathic	3	generated/gendata-spell-source-lookup.json	/phb/detect thoughts/feat/TCE/Telepathic
+Spells	Tempest	40	generated/gendata-spell-source-lookup.json	/phb/call lightning/subclass/XPHB/Cleric/PHB/Tempest
+Spells	Tiefling	16	generated/gendata-spell-source-lookup.json	/phb/darkness/race/PHB/Tiefling
+Spells	ToA	8	generated/gendata-spell-source-lookup.json	/phb/animal friendship/reward/ToA
+Spells	ToFW	2	generated/gendata-spell-source-lookup.json	/phb/eyebite/reward/ToFW
+Spells	ToR	2	generated/gendata-spell-source-lookup.json	/phb/water breathing/reward/ToR
+Spells	Transmuter	114	generated/gendata-spell-source-lookup.json	/aag/create spelljamming helm/subclass/XPHB/Wizard/AU/Transmuter
+Spells	Trickery	30	generated/gendata-spell-source-lookup.json	/phb/blink/subclass/PHB/Cleric/PHB/Trickery
+Spells	Triton	16	generated/gendata-spell-source-lookup.json	/phb/fog cloud/race/MOT/Triton
+Spells	Twilight	40	generated/gendata-spell-source-lookup.json	/phb/aura of life/subclass/PHB/Cleric/TCE/Twilight
+Spells	Undead	30	generated/gendata-spell-source-lookup.json	/phb/antilife shell/subclass/PHB/Warlock/VRGR/Undead
+Spells	Undying	44	generated/gendata-spell-source-lookup.json	/phb/aura of life/subclass/PHB/Warlock/SCAG/Undying
+Spells	VGM	17	generated/gendata-spell-source-lookup.json	/phb/animal friendship/race/VGM
+Spells	VNotEE	2	generated/gendata-spell-source-lookup.json	/phb/clairvoyance/reward/VNotEE
+Spells	VRGR	26	generated/gendata-spell-source-lookup.json	/phb/antilife shell/subclass/PHB/Warlock/VRGR
+Spells	Vengeance	30	generated/gendata-spell-source-lookup.json	/phb/bane/subclass/PHB/Paladin/PHB/Vengeance
+Spells	Vestige	40	generated/gendata-spell-source-lookup.json	/xphb/aid/subclass/XPHB/Warlock/AU/Vestige
+Spells	WBtW	6	generated/gendata-spell-source-lookup.json	/phb/druidcraft/race/WBtW
+Spells	War	30	generated/gendata-spell-source-lookup.json	/phb/crusader's mantle/subclass/PHB/Cleric/PHB/War
+Spells	Warlock	633	generated/gendata-spell-source-lookup.json	/ai/distort value/class/PHB/Warlock
+Spells	Watchers	42	generated/gendata-spell-source-lookup.json	/phb/alarm/subclass/XPHB/Paladin/TCE/Watchers
+Spells	Wildfire	40	generated/gendata-spell-source-lookup.json	/phb/aura of life/subclass/PHB/Druid/TCE/Wildfire
+Spells	Wizard	1417	generated/gendata-spell-source-lookup.json	/aag/air bubble/class/PHB/Wizard
+Spells	XDMG	8	generated/gendata-spell-source-lookup.json	/xphb/conjure animals/reward/XDMG
+Spells	XGE	813	generated/gendata-spell-source-lookup.json	/ai/fast friends/subclass/XPHB/Sorcerer/XGE
+Spells	XPHB	3577	generated/gendata-spell-source-lookup.json	/aag/air bubble/class/XPHB
+Spells	Yuan-Ti	6	generated/gendata-spell-source-lookup.json	/phb/animal friendship/race/MPMM/Yuan-Ti
+Spells	aag	1	generated/gendata-spell-source-lookup.json	/aag
+Spells	ai	1	generated/gendata-spell-source-lookup.json	/ai
+Spells	aid	2	generated/gendata-spell-source-lookup.json	/phb/aid
+Spells	aitfr-avt	1	generated/gendata-spell-source-lookup.json	/aitfr-avt
+Spells	alarm	2	generated/gendata-spell-source-lookup.json	/phb/alarm
+Spells	antagonize	1	generated/gendata-spell-source-lookup.json	/bmt/antagonize
+Spells	au	1	generated/gendata-spell-source-lookup.json	/au
+Spells	augury	2	generated/gendata-spell-source-lookup.json	/phb/augury
+Spells	awaken	2	generated/gendata-spell-source-lookup.json	/phb/awaken
+Spells	backlash	1	generated/gendata-spell-source-lookup.json	/frhof/backlash
+Spells	bane	2	generated/gendata-spell-source-lookup.json	/phb/bane
+Spells	banishment	2	generated/gendata-spell-source-lookup.json	/phb/banishment
+Spells	barkskin	2	generated/gendata-spell-source-lookup.json	/phb/barkskin
+Spells	befuddlement	1	generated/gendata-spell-source-lookup.json	/xphb/befuddlement
+Spells	bless	2	generated/gendata-spell-source-lookup.json	/phb/bless
+Spells	blight	2	generated/gendata-spell-source-lookup.json	/phb/blight
+Spells	blink	2	generated/gendata-spell-source-lookup.json	/phb/blink
+Spells	blur	2	generated/gendata-spell-source-lookup.json	/phb/blur
+Spells	bmt	1	generated/gendata-spell-source-lookup.json	/bmt
+Spells	catapult	1	generated/gendata-spell-source-lookup.json	/xge/catapult
+Spells	catnap	2	generated/gendata-spell-source-lookup.json	/xge/catnap
+Spells	ceremony	1	generated/gendata-spell-source-lookup.json	/xge/ceremony
+Spells	clairvoyance	2	generated/gendata-spell-source-lookup.json	/phb/clairvoyance
+Spells	clone	2	generated/gendata-spell-source-lookup.json	/phb/clone
+Spells	cloudkill	2	generated/gendata-spell-source-lookup.json	/phb/cloudkill
+Spells	command	2	generated/gendata-spell-source-lookup.json	/phb/command
+Spells	commune	2	generated/gendata-spell-source-lookup.json	/phb/commune
+Spells	compulsion	2	generated/gendata-spell-source-lookup.json	/phb/compulsion
+Spells	confusion	2	generated/gendata-spell-source-lookup.json	/phb/confusion
+Spells	contagion	2	generated/gendata-spell-source-lookup.json	/phb/contagion
+Spells	contingency	2	generated/gendata-spell-source-lookup.json	/phb/contingency
+Spells	counterspell	2	generated/gendata-spell-source-lookup.json	/phb/counterspell
+Spells	creation	2	generated/gendata-spell-source-lookup.json	/phb/creation
+Spells	darkness	2	generated/gendata-spell-source-lookup.json	/phb/darkness
+Spells	darkvision	2	generated/gendata-spell-source-lookup.json	/phb/darkvision
+Spells	dawn	1	generated/gendata-spell-source-lookup.json	/xge/dawn
+Spells	daylight	2	generated/gendata-spell-source-lookup.json	/phb/daylight
+Spells	demiplane	2	generated/gendata-spell-source-lookup.json	/phb/demiplane
+Spells	detonate	1	generated/gendata-spell-source-lookup.json	/au/detonate
+Spells	dirge	1	generated/gendata-spell-source-lookup.json	/frhof/dirge
+Spells	disintegrate	2	generated/gendata-spell-source-lookup.json	/phb/disintegrate
+Spells	divination	2	generated/gendata-spell-source-lookup.json	/phb/divination
+Spells	doomtide	1	generated/gendata-spell-source-lookup.json	/frhof/doomtide
+Spells	dream	2	generated/gendata-spell-source-lookup.json	/phb/dream
+Spells	druidcraft	2	generated/gendata-spell-source-lookup.json	/phb/druidcraft
+Spells	earthbind	1	generated/gendata-spell-source-lookup.json	/xge/earthbind
+Spells	earthquake	2	generated/gendata-spell-source-lookup.json	/phb/earthquake
+Spells	efa	1	generated/gendata-spell-source-lookup.json	/efa
+Spells	egw	1	generated/gendata-spell-source-lookup.json	/egw
+Spells	elementalism	1	generated/gendata-spell-source-lookup.json	/xphb/elementalism
+Spells	enervation	2	generated/gendata-spell-source-lookup.json	/xge/enervation
+Spells	entangle	2	generated/gendata-spell-source-lookup.json	/phb/entangle
+Spells	enthrall	2	generated/gendata-spell-source-lookup.json	/phb/enthrall
+Spells	etherealness	2	generated/gendata-spell-source-lookup.json	/phb/etherealness
+Spells	eyebite	2	generated/gendata-spell-source-lookup.json	/phb/eyebite
+Spells	fabricate	2	generated/gendata-spell-source-lookup.json	/phb/fabricate
+Spells	fear	2	generated/gendata-spell-source-lookup.json	/phb/fear
+Spells	feeblemind	1	generated/gendata-spell-source-lookup.json	/phb/feeblemind
+Spells	fireball	2	generated/gendata-spell-source-lookup.json	/phb/fireball
+Spells	forbiddance	2	generated/gendata-spell-source-lookup.json	/phb/forbiddance
+Spells	forcecage	2	generated/gendata-spell-source-lookup.json	/phb/forcecage
+Spells	foresight	2	generated/gendata-spell-source-lookup.json	/phb/foresight
+Spells	frhof	1	generated/gendata-spell-source-lookup.json	/frhof
+Spells	friends	2	generated/gendata-spell-source-lookup.json	/phb/friends
+Spells	frostbite	1	generated/gendata-spell-source-lookup.json	/xge/frostbite
+Spells	ftd	1	generated/gendata-spell-source-lookup.json	/ftd
+Spells	gate	2	generated/gendata-spell-source-lookup.json	/phb/gate
+Spells	geas	2	generated/gendata-spell-source-lookup.json	/phb/geas
+Spells	ggr	1	generated/gendata-spell-source-lookup.json	/ggr
+Spells	glibness	2	generated/gendata-spell-source-lookup.json	/phb/glibness
+Spells	goodberry	2	generated/gendata-spell-source-lookup.json	/phb/goodberry
+Spells	grease	2	generated/gendata-spell-source-lookup.json	/phb/grease
+Spells	guidance	2	generated/gendata-spell-source-lookup.json	/phb/guidance
+Spells	gust	1	generated/gendata-spell-source-lookup.json	/xge/gust
+Spells	hallow	2	generated/gendata-spell-source-lookup.json	/phb/hallow
+Spells	harm	2	generated/gendata-spell-source-lookup.json	/phb/harm
+Spells	haste	2	generated/gendata-spell-source-lookup.json	/phb/haste
+Spells	heal	2	generated/gendata-spell-source-lookup.json	/phb/heal
+Spells	heroism	2	generated/gendata-spell-source-lookup.json	/phb/heroism
+Spells	hex	2	generated/gendata-spell-source-lookup.json	/phb/hex
+Spells	hindsight	1	generated/gendata-spell-source-lookup.json	/au/hindsight
+Spells	identify	2	generated/gendata-spell-source-lookup.json	/phb/identify
+Spells	idrotf	1	generated/gendata-spell-source-lookup.json	/idrotf
+Spells	immolation	1	generated/gendata-spell-source-lookup.json	/xge/immolation
+Spells	imprisonment	2	generated/gendata-spell-source-lookup.json	/phb/imprisonment
+Spells	infestation	1	generated/gendata-spell-source-lookup.json	/xge/infestation
+Spells	invisibility	2	generated/gendata-spell-source-lookup.json	/phb/invisibility
+Spells	invulnerability	2	generated/gendata-spell-source-lookup.json	/xge/invulnerability
+Spells	jump	2	generated/gendata-spell-source-lookup.json	/phb/jump
+Spells	knock	2	generated/gendata-spell-source-lookup.json	/phb/knock
+Spells	levitate	2	generated/gendata-spell-source-lookup.json	/phb/levitate
+Spells	light	2	generated/gendata-spell-source-lookup.json	/phb/light
+Spells	llk	1	generated/gendata-spell-source-lookup.json	/llk
+Spells	longstrider	2	generated/gendata-spell-source-lookup.json	/phb/longstrider
+Spells	maelstrom	1	generated/gendata-spell-source-lookup.json	/xge/maelstrom
+Spells	maze	2	generated/gendata-spell-source-lookup.json	/phb/maze
+Spells	mending	2	generated/gendata-spell-source-lookup.json	/phb/mending
+Spells	message	2	generated/gendata-spell-source-lookup.json	/phb/message
+Spells	mislead	2	generated/gendata-spell-source-lookup.json	/phb/mislead
+Spells	moonbeam	2	generated/gendata-spell-source-lookup.json	/phb/moonbeam
+Spells	nondetection	2	generated/gendata-spell-source-lookup.json	/phb/nondetection
+Spells	passwall	2	generated/gendata-spell-source-lookup.json	/phb/passwall
+Spells	phb	1	generated/gendata-spell-source-lookup.json	/phb
+Spells	polymorph	2	generated/gendata-spell-source-lookup.json	/phb/polymorph
+Spells	prestidigitation	2	generated/gendata-spell-source-lookup.json	/phb/prestidigitation
+Spells	pyrotechnics	1	generated/gendata-spell-source-lookup.json	/xge/pyrotechnics
+Spells	regenerate	2	generated/gendata-spell-source-lookup.json	/phb/regenerate
+Spells	reincarnate	2	generated/gendata-spell-source-lookup.json	/phb/reincarnate
+Spells	resistance	2	generated/gendata-spell-source-lookup.json	/phb/resistance
+Spells	resurrection	2	generated/gendata-spell-source-lookup.json	/phb/resurrection
+Spells	revivify	2	generated/gendata-spell-source-lookup.json	/phb/revivify
+Spells	sanctuary	2	generated/gendata-spell-source-lookup.json	/phb/sanctuary
+Spells	sato	1	generated/gendata-spell-source-lookup.json	/sato
+Spells	scatter	1	generated/gendata-spell-source-lookup.json	/xge/scatter
+Spells	scc	1	generated/gendata-spell-source-lookup.json	/scc
+Spells	scrying	2	generated/gendata-spell-source-lookup.json	/phb/scrying
+Spells	seeming	2	generated/gendata-spell-source-lookup.json	/phb/seeming
+Spells	sending	2	generated/gendata-spell-source-lookup.json	/phb/sending
+Spells	sequester	2	generated/gendata-spell-source-lookup.json	/phb/sequester
+Spells	shapechange	2	generated/gendata-spell-source-lookup.json	/phb/shapechange
+Spells	shatter	2	generated/gendata-spell-source-lookup.json	/phb/shatter
+Spells	shield	2	generated/gendata-spell-source-lookup.json	/phb/shield
+Spells	shillelagh	2	generated/gendata-spell-source-lookup.json	/phb/shillelagh
+Spells	silence	2	generated/gendata-spell-source-lookup.json	/phb/silence
+Spells	simulacrum	2	generated/gendata-spell-source-lookup.json	/phb/simulacrum
+Spells	skywrite	1	generated/gendata-spell-source-lookup.json	/xge/skywrite
+Spells	sleep	2	generated/gendata-spell-source-lookup.json	/phb/sleep
+Spells	slow	2	generated/gendata-spell-source-lookup.json	/phb/slow
+Spells	snare	1	generated/gendata-spell-source-lookup.json	/xge/snare
+Spells	stoneskin	2	generated/gendata-spell-source-lookup.json	/phb/stoneskin
+Spells	suggestion	2	generated/gendata-spell-source-lookup.json	/phb/suggestion
+Spells	sunbeam	2	generated/gendata-spell-source-lookup.json	/phb/sunbeam
+Spells	sunburst	2	generated/gendata-spell-source-lookup.json	/phb/sunburst
+Spells	symbol	2	generated/gendata-spell-source-lookup.json	/phb/symbol
+Spells	tce	1	generated/gendata-spell-source-lookup.json	/tce
+Spells	telekinesis	2	generated/gendata-spell-source-lookup.json	/phb/telekinesis
+Spells	telepathy	2	generated/gendata-spell-source-lookup.json	/phb/telepathy
+Spells	teleport	2	generated/gendata-spell-source-lookup.json	/phb/teleport
+Spells	thaumaturgy	2	generated/gendata-spell-source-lookup.json	/phb/thaumaturgy
+Spells	thunderclap	2	generated/gendata-spell-source-lookup.json	/xge/thunderclap
+Spells	thunderwave	2	generated/gendata-spell-source-lookup.json	/phb/thunderwave
+Spells	tongues	2	generated/gendata-spell-source-lookup.json	/phb/tongues
+Spells	transfix	1	generated/gendata-spell-source-lookup.json	/au/transfix
+Spells	tsunami	2	generated/gendata-spell-source-lookup.json	/phb/tsunami
+Spells	wardaway	1	generated/gendata-spell-source-lookup.json	/frhof/wardaway
+Spells	web	2	generated/gendata-spell-source-lookup.json	/phb/web
+Spells	weird	2	generated/gendata-spell-source-lookup.json	/phb/weird
+Spells	whirlwind	1	generated/gendata-spell-source-lookup.json	/xge/whirlwind
+Spells	wish	2	generated/gendata-spell-source-lookup.json	/phb/wish
+Spells	wristpocket	1	generated/gendata-spell-source-lookup.json	/egw/wristpocket
+Spells	xge	1	generated/gendata-spell-source-lookup.json	/xge
+Spells	xphb	1	generated/gendata-spell-source-lookup.json	/xphb
+VariantRules	genTables	2	variantrules.json	/variantrule/190/entries/4/entries/1/data/genTables
+VariantRules	tableInclude	2	variantrules.json	/variantrule/190/entries/4/entries/1/data/genTables/tableInclude
+Volume	allowRefDupe	1	book/book-phb.json	/bookData/0/data/7/entries/10/entries/2/entries/5/data/allowRefDupe
+Volume	blocks	17	adventure/adventure-coa.json	/adventureData/0/data/0/entries/7/entries/0/blocks
+Volume	className	72	book/book-au.json	/bookData/0/data/1/entries/2/entries/3/className
+Volume	classSource	72	book/book-au.json	/bookData/0/data/1/entries/2/entries/3/classSource
+Volume	dmref	26	book/book-al.json	/bookData/0/data/0/entries/3/data/dmref
+Volume	fauxGroupName	20	book/book-xdmg.json	/bookData/0/data/6/entries/10/entries/1/entries/0/data/genTables/fauxGroupName
+Volume	fauxGroupPage	20	book/book-xdmg.json	/bookData/0/data/6/entries/10/entries/1/entries/0/data/genTables/fauxGroupPage
+Volume	fauxGroupSource	20	book/book-xdmg.json	/bookData/0/data/6/entries/10/entries/1/entries/0/data/genTables/fauxGroupSource
+Volume	foundryImporterMap	2	book/book-xdmg.json	/bookData/0/data/4/entries/8/entries/6/entries/2/images/0/data/foundryImporterMap
+Volume	genTables	177	adventure/adventure-coa.json	/adventureData/0/data/13/entries/2/entries/1/entries/1/data/genTables
+Volume	isFauxGroupAdditional	20	book/book-xdmg.json	/bookData/0/data/6/entries/10/entries/1/entries/0/data/genTables/isFauxGroupAdditional
+Volume	isIgnore	2	book/book-xdmg.json	/bookData/0/data/4/entries/8/entries/6/entries/2/images/0/data/foundryImporterMap/isIgnore
+Volume	isSkipRootName	2464	adventure/adventure-aitfr-dn.json	/adventureData/0/data/5/entries/3/entries/0/data/renderCompact/isSkipRootName
+Volume	maxHeight	295	adventure/adventure-hbtd.json	/adventureData/0/data/0/entries/5/entries/4/entries/4/rows/0/0/maxHeight
+Volume	maxWidth	389	adventure/adventure-aud.json	/adventureData/0/data/1/entries/7/entries/2/entries/1/maxWidth
+Volume	pantheon	42	adventure/adventure-dsotdq.json	/adventureData/0/data/0/entries/11/entries/5/entries/2/pantheon
+Volume	quickrefIndex	18	book/book-phb.json	/bookData/0/data/5/entries/4/entries/2/data/quickrefIndex
+Volume	quickrefKeep	1	book/book-phb.json	/bookData/0/data/10/entries/4/entries/9/entries/2/data/quickrefKeep
+Volume	renderCompact	2464	adventure/adventure-aitfr-dn.json	/adventureData/0/data/5/entries/3/entries/0/data/renderCompact
+Volume	reprintedAs	76	book/book-dmg.json	/bookData/0/data/2/entries/5/entries/6/entries/1/data/genTables/reprintedAs
+Volume	ruleType	14	book/book-frhof.json	/bookData/0/data/5/entries/3/data/variantRuleInclude/ruleType
+Volume	shortName	72	book/book-au.json	/bookData/0/data/1/entries/2/entries/3/shortName
+Volume	skipSectionPrefix	30	adventure/adventure-skt.json	/adventureData/0/data/0/entries/2/entries/4/entries/6/entries/4/entries/1/data/genTables/skipSectionPrefix
+Volume	slotSize	101	book/book-hflott.json	/bookData/0/data/1/entries/6/entries/1/slotSize
+Volume	tableChapterIgnore	27	book/book-screen.json	/bookData/0/data/0/entries/0/data/genTables/tableChapterIgnore
+Volume	tableIgnore	38	book/book-bam.json	/bookData/0/data/0/entries/7/entries/3/entries/2/entries/0/data/genTables/tableIgnore
+Volume	tableInclude	13	adventure/adventure-coa.json	/adventureData/0/data/13/entries/2/entries/1/entries/1/data/genTables/tableInclude
+Volume	tableName	3	adventure/adventure-toa.json	/adventureData/0/data/7/entries/2/entries/5/entries/19/entries/1/data/genTables/tableName
+Volume	tableNamePrefix	4	book/book-xge.json	/bookData/0/data/2/entries/13/entries/7/entries/5/entries/2/entries/7/data/genTables/tableNamePrefix
+Volume	variantRuleInclude	14	book/book-frhof.json	/bookData/0/data/5/entries/3/data/variantRuleInclude
+Volume	wrappeds	68	adventure/adventure-cos.json	/adventureData/0/data/2/entries/2/entries/7/entries/1/entries/0/wrappeds

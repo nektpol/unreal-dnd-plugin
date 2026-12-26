@@ -1,0 +1,176 @@
+syntax	kind	shared_content_reader_literal	occurrences	example_source_file	example_pointer
+ability	inline	yes	11	adventure/adventure-crcotn.json	/adventureData/0/data/1/entries/6/entries/3/entries/2/entries/4/items/0/entry
+action	inline	yes	2261	actions.json	/action/0/entries/1
+actresponse	inline	yes	78	bestiary/bestiary-abh.json	/monster/4/reaction/0/entries/0
+actsave	inline	yes	543	bestiary/bestiary-abh.json	/monster/0/action/2/entries/0
+actsavefail	inline	yes	562	bestiary/bestiary-abh.json	/monster/0/action/2/entries/0
+actsavefailby	inline	yes	1	bestiary/bestiary-xmm.json	/monster/249/action/0/entries/0
+actsavesuccess	inline	yes	259	bestiary/bestiary-abh.json	/monster/2/bonus/1/entries/0
+actsavesuccessorfail	inline	yes	85	bestiary/bestiary-abh.json	/monster/3/legendary/1/entries/0
+acttrigger	inline	yes	78	bestiary/bestiary-abh.json	/monster/4/reaction/0/entries/0
+adventure	inline	yes	960	adventure/adventure-aitfr-isf.json	/adventureData/0/data/3/entries/0
+area	inline	yes	23924	adventure/adventure-aud.json	/adventureData/0/data/0/entries/1/entries/1
+atk	inline	yes	4625	adventure/adventure-cos.json	/adventureData/0/data/8/entries/9/entries/53/entries/2/entries/1/entries/0
+atkr	inline	yes	1011	adventure/adventure-sos.json	/adventureData/0/data/1/entries/7/entries/4/entries/2/entries/7/entries/3/entries/1/items/1/entry
+autodice	inline	no	1	renderdemo.json	/renderdemo/0/entry/entries/7/items/3
+b	inline	yes	6747	adventure/adventure-aud.json	/adventureData/0/data/1/entries/7/entries/2/entries/3/entries/3/entries/1/items/0
+background	inline	yes	1041	adventure/adventure-aud.json	/adventureData/0/data/2/entries/8/entries/1/entries/4/entries/2/items/0
+backgroundfluff	inline	no	1	renderdemo.json	/renderdemo/0/entry/entries/7/items/12/items/4
+bold	inline	yes	59	adventure/adventure-ttp.json	/adventureData/0/data/0/entries/4
+book	inline	yes	5990	actions.json	/action/1/entries/1
+boon	inline	yes	11	book/book-mtf.json	/bookData/0/data/0/entries/12/entries/2/items/0
+card	inline	yes	922	adventure/adventure-cos.json	/adventureData/0/data/2/entries/2/entries/5/entries/3/rows/0/1
+chance	inline	yes	417	adventure/adventure-aitfr-isf.json	/adventureData/0/data/2/entries/12/entries/0
+charoption	inline	yes	54	adventure/adventure-hotdq.json	/adventureData/0/data/9/entries/2/entries/1/items/0
+class	inline	yes	1376	adventure/adventure-aud.json	/adventureData/0/data/2/entries/8/entries/1/entries/4/entries/4/rows/0/0
+classfeature	inline	yes	153	book/book-hflott.json	/bookData/0/data/1/entries/4
+classfluff	inline	no	1	renderdemo.json	/renderdemo/0/entry/entries/7/items/12/items/7
+code	inline	no	2	renderdemo.json	/renderdemo/0/entry/entries/7/items/0
+coinflip	inline	yes	5	adventure/adventure-rmbre.json	/adventureData/0/data/1/entries/6/entries/2/entries/1/entries/3/entries/0
+color	inline	yes	104	book/book-bmt.json	/bookData/0/data/2/entries/4/entries/2/rows/1/0
+comic	inline	yes	448	adventure/adventure-rmbre.json	/adventureData/0/data/0/entries/5/entries/1/images/0/title
+comich1	inline	no	62	book/book-rmr.json	/bookData/0/data/0/entries/3/entries/0
+comich2	inline	no	4	book/book-rmr.json	/bookData/0/data/0/entries/18/entries/5/entries/0
+comich3	inline	no	70	book/book-rmr.json	/bookData/0/data/0/entries/11/entries/1
+comich4	inline	no	31	book/book-rmr.json	/bookData/0/data/0/entries/3/entries/3
+comicnote	inline	no	59	book/book-rmr.json	/bookData/0/data/3/entries/5/entries/0/entries/0/items/0
+condition	inline	yes	12014	actions.json	/action/11/entries/1
+creature	inline	yes	56608	adventure/adventure-aitfr-avt.json	/adventureData/0/data/1/entries/6
+creaturefluff	inline	no	3	book/book-fraif.json	/bookData/0/data/5/entries/6/entries/7/entries/3/entries/1
+crochet	inline	yes	18	book/book-cabomp.json	/bookData/0/data/0/entries/0/entries/0
+crochetfluff	inline	no	1	renderdemo.json	/renderdemo/0/entry/entries/7/items/12/items/34
+cult	inline	yes	36	bestiary/fluff-bestiary-mpmm.json	/monsterFluff/22/entries/2
+d20	inline	yes	10	adventure/adventure-veor.json	/adventureData/0/data/8/entries/4/entries/4/entries/9/entries/3/entries/0
+damage	inline	yes	12057	adventure/adventure-aitfr-avt.json	/adventureData/0/data/2/entries/9/entries/3/entries/0/entries/0
+dc	inline	yes	15916	actions.json	/action/23/entries/0
+dcyourspellsave	inline	yes	4	bestiary/bestiary-rhw.json	/monster/45/trait/0/entries/0
+deck	inline	yes	141	adventure/adventure-cos.json	/adventureData/0/data/1/entries/4/entries/6/entries/0
+deity	inline	yes	1175	adventure/adventure-bgdia.json	/adventureData/0/data/2/entries/6/entries/5/entries/6/entries/1/entries/0
+dice	inline	yes	14616	actions.json	/action/40/entries/1
+disease	inline	yes	85	adventure/adventure-gos.json	/adventureData/0/data/8/entries/8/entries/6/entries/4/entries/1
+facility	inline	yes	122	bastions.json	/facility/4/entries/1/entries/0
+feat	inline	yes	949	adventure/adventure-bgdia.json	/adventureData/0/data/6/entries/10/entries/7/entries/3/entries/0
+filter	inline	yes	1582	adventure/adventure-coa.json	/adventureData/0/data/0/entries/15/entries/4/entries/2
+font	inline	yes	124	adventure/adventure-drde-acfas.json	/adventureData/0/data/1/entries/12/entries/0
+footnote	inline	yes	36	bestiary/bestiary-ps-x.json	/monster/20/_copy/_mod/action/0/items/0/entries/0
+h	inline	yes	5627	adventure/adventure-pip.json	/adventureData/0/data/0/entries/16/entries/8/entries/1/entries/0/entries/0
+hazard	inline	yes	273	adventure/adventure-bgdia.json	/adventureData/0/data/1/entries/8/entries/3/entries/8/entries/0
+highlight	inline	no	11	book/book-rmr.json	/bookData/0/data/0/entries/18/entries/7/entries/0
+hit	inline	yes	6359	adventure/adventure-aitfr-thp.json	/adventureData/0/data/1/entries/5/entries/1/entries/0/entries/0
+hityourspellattack	inline	yes	75	bestiary/bestiary-au.json	/monster/2/action/1/entries/0
+hom	inline	yes	36	bestiary/bestiary-aud.json	/monster/2/action/1/entries/0
+homebrew	inline	no	6	renderdemo.json	/renderdemo/0/entry/entries/7/items/10
+i	inline	yes	7788	adventure/adventure-aud.json	/adventureData/0/data/0/entries/1/entries/0
+italic	inline	yes	60	encounters.json	/encounter/1/tables/1/table/15/result
+item	inline	yes	21080	actions.json	/action/12/entries/0
+itemfluff	inline	no	1	renderdemo.json	/renderdemo/0/entry/entries/7/items/12/items/1
+itemmastery	inline	yes	110	book/book-xdmg.json	/bookData/0/data/2/entries/14/entries/2/entries/4/entries/1/rows/1/row/3
+itemproperty	inline	yes	276	book/book-sac.json	/bookData/0/data/0/entries/2/entries/4/entries/7/entries/0/entries/0
+kbd	inline	no	6	renderdemo.json	/renderdemo/0/entry/entries/7/items/0
+language	inline	yes	236	adventure/adventure-aitfr-dn.json	/adventureData/0/data/2/entries/4/entries/7/entries/0
+legroup	inline	no	4	bestiary/template.json	/legendaryGroupTemplate/0/ref
+link	inline	yes	180	adventure/adventure-bqdd.json	/adventureData/0/data/0/entries/5/entries/0
+loader	inline	no	2	renderdemo.json	/renderdemo/0/entry/entries/7/items/16/entries/4
+m	inline	yes	2	vehicles.json	/vehicle/11/weapon/2/action/0/entries/0
+note	inline	yes	308	actions.json	/action/21/entries/2
+object	inline	yes	66	adventure/adventure-dsotdq.json	/adventureData/0/data/3/entries/13/entries/4/entries/1
+optfeature	inline	yes	172	book/book-efa.json	/bookData/0/data/5/entries/5/entries/3/entries/1/items/0
+psionic	inline	yes	3	renderdemo.json	/renderdemo/0/entry/entries/7/items/12/items/15
+quickref	inline	yes	1465	actions.json	/action/4/entries/2
+race	inline	yes	499	adventure/adventure-bgdia.json	/adventureData/0/data/6/entries/10/entries/5/entries/5/entries/4
+racefluff	inline	no	1	renderdemo.json	/renderdemo/0/entry/entries/7/items/12/items/5
+recharge	inline	yes	964	adventure/adventure-oow.json	/adventureData/0/data/2/entries/14/entries/2/entries/0/entries/1/name
+recipe	inline	yes	312	adventure/adventure-bgdia.json	/adventureData/0/data/1/entries/7/entries/2/entries/2
+recipefluff	inline	no	1	renderdemo.json	/renderdemo/0/entry/entries/7/items/12/items/33
+reward	inline	yes	288	adventure/adventure-azfyt.json	/adventureData/0/data/0/entries/4/entries/6/entries/3/items/0/entry
+s	inline	no	31	adventure/adventure-cm.json	/adventureData/0/data/11/entries/6/entries/4/entries/4/entries/3/entries/1
+s2	inline	no	1	renderdemo.json	/renderdemo/0/entry/entries/7/items/0
+savingthrow	inline	no	2	adventure/adventure-crcotn.json	/adventureData/0/data/1/entries/6/entries/3/entries/2/entries/4/items/2/entry
+scaledamage	inline	yes	180	psionics.json	/psionic/3/modes/0/entries/0
+scaledice	inline	yes	17	psionics.json	/psionic/43/modes/0/entries/0
+sense	inline	yes	1071	adventure/adventure-aud.json	/adventureData/0/data/5/entries/8/entries/2/entries/0
+skill	inline	yes	11084	actions.json	/action/4/entries/1
+skillcheck	inline	yes	40	adventure/adventure-crcotn.json	/adventureData/0/data/1/entries/6/entries/3/entries/4/entries/5/entries/3/items/0/entry
+spell	inline	yes	26231	actions.json	/action/29/entries/1
+spellfluff	inline	no	1	renderdemo.json	/renderdemo/0/entry/entries/7/items/12/items/0
+status	inline	yes	976	actions.json	/action/0/entries/4/entries/0
+strike	inline	no	1	renderdemo.json	/renderdemo/0/entry/entries/7/items/0
+strikedouble	inline	no	1	renderdemo.json	/renderdemo/0/entry/entries/7/items/0
+style	inline	yes	25	bestiary/fluff-bestiary-mm.json	/monsterFluff/1/entries/1/entries/0/by
+sub	inline	no	1	renderdemo.json	/renderdemo/0/entry/entries/7/items/0
+subclass	inline	yes	69	book/book-efa.json	/bookData/0/data/1/entries/3/entries/0
+subclassfeature	inline	yes	81	actions.json	/action/0/entries/1
+subclassfluff	inline	no	1	renderdemo.json	/renderdemo/0/entry/entries/7/items/12/items/8
+sup	inline	yes	7	adventure/adventure-aud.json	/adventureData/0/data/5/entries/12/entries/6/entries/10/entries/4/entries/2/items/2
+table	inline	yes	899	actions.json	/action/12/entries/0
+tip	inline	yes	6	book/book-xphb.json	/bookData/0/data/0/entries/4/entries/3
+trap	inline	yes	62	adventure/adventure-aud.json	/adventureData/0/data/3/entries/18/entries/4/entries/3/entries/1
+u	inline	no	7	adventure/adventure-kftgv.json	/adventureData/0/data/2/entries/7/entries/7/entries/14/entries/3/entries/0
+u2	inline	no	1	renderdemo.json	/renderdemo/0/entry/entries/7/items/0
+underline	inline	no	1	renderdemo.json	/renderdemo/0/entry/entries/7/items/0
+underlinedouble	inline	no	1	renderdemo.json	/renderdemo/0/entry/entries/7/items/0
+unit	inline	no	96	recipes.json	/recipe/0/ingredients/5/entry
+variantrule	inline	yes	7029	actions.json	/action/2/entries/0
+vehicle	inline	yes	314	adventure/adventure-aud.json	/adventureData/0/data/5/entries/11/entries/3/entries/2
+vehupgrade	inline	yes	35	adventure/adventure-bgdia.json	/adventureData/0/data/3/entries/9/entries/5/entries/3/entries/1
+abilityAttackMod	body-object type	yes	18	book/book-xphb.json	/bookData/0/data/2/entries/3/entries/7/entries/2/entries/8/entries/1/type
+abilityDc	body-object type	yes	20	book/book-xphb.json	/bookData/0/data/2/entries/3/entries/7/entries/2/entries/9/entries/1/type
+abilityGeneric	body-object type	no	11	book/book-phb.json	/bookData/0/data/7/entries/9/entries/7/entries/2/type
+appendix	body-object type	no	191	adventures.json	/adventure/0/contents/5/ordinal/type
+attack	body-object type	no	7	objects.json	/object/0/actionEntries/0/entries/0/type
+bonus	body-object type	yes	41	class/class-barbarian.json	/class/0/classTableGroups/0/rows/0/1/type
+bonusSpeed	body-object type	yes	41	class/class-monk.json	/class/0/classTableGroups/0/rows/0/2/type
+celestial	body-object type	no	1	renderdemo.json	/renderdemo/0/entry/entries/50/entries/1/statblockData/type
+cell	body-object type	yes	962	adventure/adventure-cos.json	/adventureData/0/data/3/entries/13/entries/0/entries/3/rows/0/0/type
+cellHeader	body-object type	yes	15	adventure/adventure-toa.json	/adventureData/0/data/7/entries/2/entries/4/colLabelRows/0/2/type
+chapter	body-object type	no	392	adventures.json	/adventure/1/contents/1/ordinal/type
+creature	body-object type	no	10	foundry-actions.json	/action/0/activities/0/target/affects/type
+dice	body-object type	yes	101	class/class-bard.json	/class/1/classTableGroups/0/rows/0/0/type
+entries	body-object type	yes	63247	actions.json	/action/0/entries/2/type
+episode	body-object type	no	6	adventures.json	/adventure/25/contents/1/ordinal/type
+external	body-object type	yes	1	renderdemo.json	/renderdemo/0/entry/entries/43/href/type
+feet	body-object type	no	1	renderdemo.json	/renderdemo/0/entry/entries/50/entries/3/statblockData/range/distance/type
+flowBlock	body-object type	no	115	adventure/adventure-coa.json	/adventureData/0/data/0/entries/7/entries/0/blocks/0/type
+flowchart	body-object type	no	17	adventure/adventure-coa.json	/adventureData/0/data/0/entries/7/entries/0/type
+gallery	body-object type	no	1180	adventure/adventure-aitfr-fcd.json	/adventureData/0/data/4/entries/2/type
+hexColsEven	body-object type	no	18	adventure/adventure-aitfr-thp.json	/adventureData/0/data/1/entries/11/entries/2/grid/type
+hexColsOdd	body-object type	no	72	adventure/adventure-cos.json	/adventureData/0/data/3/entries/14/entries/1/images/0/grid/type
+hexRowsOdd	body-object type	no	12	adventure/adventure-gos.json	/adventureData/0/data/1/entries/10/entries/2/images/0/grid/type
+homebrew	body-object type	no	5	renderdemo.json	/renderdemo/1/entry/entries/0/type
+hr	body-object type	yes	14	book/book-cabomp.json	/bookData/0/data/6/entries/3/type
+image	body-object type	yes	16139	adventure/adventure-aitfr-avt.json	/adventureData/0/data/0/entries/0/type
+ingredient	body-object type	no	622	recipes.json	/recipe/36/ingredients/0/entries/0/type
+inline	body-object type	yes	2	renderdemo.json	/renderdemo/0/entry/entries/11/type
+inlineBlock	body-object type	no	4	book/book-phb.json	/bookData/0/data/12/entries/3/type
+inset	body-object type	yes	2699	actions.json	/action/32/entries/5/type
+insetReadaloud	body-object type	yes	7794	adventure/adventure-aitfr-avt.json	/adventureData/0/data/1/entries/4/type
+instant	body-object type	no	1	renderdemo.json	/renderdemo/0/entry/entries/50/entries/3/statblockData/duration/0/type
+internal	body-object type	yes	17765	adventure/adventure-aitfr-avt.json	/adventureData/0/data/0/entries/0/href/type
+item	body-object type	yes	17711	adventure/adventure-aitfr-avt.json	/adventureData/0/data/6/entries/0/items/0/type
+itemSpell	body-object type	yes	2	races.json	/race/57/entries/0/entries/1/items/0/type
+itemSub	body-object type	yes	133	bestiary/bestiary-abh.json	/monster/3/trait/2/entries/1/items/0/type
+level	body-object type	no	23	adventures.json	/adventure/20/contents/1/ordinal/type
+link	body-object type	yes	4	renderdemo.json	/renderdemo/0/entry/entries/11/entries/1/type
+list	body-object type	yes	8678	actions.json	/action/32/entries/5/entries/1/type
+none	body-object type	no	1066	adventure/adventure-aud.json	/adventureData/0/data/1/entries/14/entries/2/entries/1/images/0/grid/type
+options	body-object type	yes	41	class/class-barbarian.json	/subclassFeature/18/entries/2/type
+part	body-object type	no	18	adventures.json	/adventure/0/contents/1/ordinal/type
+point	body-object type	no	1	renderdemo.json	/renderdemo/0/entry/entries/50/entries/3/statblockData/range/type
+quote	body-object type	yes	1085	adventure/adventure-aud.json	/adventureData/0/data/3/entries/1/type
+refClassFeature	body-object type	yes	32	class/class-artificer.json	/classFeature/22/entries/2/type
+refFeat	body-object type	yes	2	class/class-paladin.json	/classFeature/27/entries/1/entries/0/type
+refOptionalfeature	body-object type	yes	161	class/class-bard.json	/subclassFeature/38/entries/1/entries/0/type
+refSubclassFeature	body-object type	yes	547	class/class-artificer.json	/subclassFeature/0/entries/2/type
+row	body-object type	yes	829	adventure/adventure-hotb.json	/adventureData/0/data/2/entries/12/entries/6/entries/2/rows/1/type
+section	body-object type	yes	9443	adventure/adventure-aitfr-avt.json	/adventureData/0/data/0/type
+spellcasting	body-object type	yes	15	adventure/adventure-coa.json	/adventureData/0/data/8/entries/5/entries/5/entries/3/entries/1/entries/4/entries/1/type
+square	body-object type	yes	3383	adventure/adventure-aitfr-avt.json	/adventureData/0/data/1/entries/9/grid/type
+statblock	body-object type	yes	10460	adventure/adventure-aitfr-avt.json	/adventureData/0/data/4/entries/2/type
+statblockInline	body-object type	yes	7	renderdemo.json	/renderdemo/0/entry/entries/50/entries/1/type
+table	body-object type	yes	4877	actions.json	/action/27/entries/1/entries/3/type
+tableGroup	body-object type	yes	21	adventure/adventure-dsotdq.json	/adventureData/0/data/0/entries/11/entries/2/type
+utility	body-object type	no	10	foundry-actions.json	/action/0/activities/0/type
+variant	body-object type	no	1	renderdemo.json	/renderdemo/0/entry/entries/47/type
+variantInner	body-object type	yes	6	adventure/adventure-pip.json	/adventureData/0/data/0/entries/16/entries/8/entries/1/type
+variantSub	body-object type	yes	4	bestiary/bestiary-mm.json	/monster/347/variant/0/entries/1/entries/2/type
+wrapper	body-object type	no	68	adventure/adventure-cos.json	/adventureData/0/data/2/entries/2/entries/7/entries/1/entries/0/type

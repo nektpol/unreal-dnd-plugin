@@ -1,0 +1,137 @@
+reference_family	source_check	occurrences	example_source_file	example_pointer
+_copy	structural reference occurrence	3036	backgrounds.json	/background/10/_copy
+_copy:background	structural explicit target present	29	backgrounds.json	/background/10/_copy
+_copy:deck	structural explicit target present	2	decks.json	/deck/11/_copy
+_copy:deity	structural explicit target present	6	deities.json	/deity/47/_copy
+_copy:feat	structural explicit target present	3	fluff-feats.json	/featFluff/2/_copy
+_copy:item	structural explicit target absent	11	fluff-items.json	/itemFluff/0/_copy
+_copy:item	structural explicit target present	210	fluff-items.json	/itemFluff/22/_copy
+_copy:itemType	structural source omitted	2	items-base.json	/itemType/11/_copy
+_copy:legendaryGroup	structural explicit target present	16	bestiary/legendarygroups.json	/legendaryGroup/11/_copy
+_copy:monster	structural explicit target absent	1159	bestiary/fluff-bestiary-au.json	/monsterFluff/0/_copy
+_copy:monster	structural explicit target present	1259	bestiary/bestiary-bgdia.json	/monster/2/_copy
+_copy:monsterTemplate	structural explicit target present	3	bestiary/template.json	/monsterTemplate/26/_copy
+_copy:object	structural explicit target absent	3	fluff-objects.json	/objectFluff/3/_copy
+_copy:race	structural explicit target absent	19	fluff-races.json	/raceFluff/18/_copy
+_copy:race	structural explicit target present	88	fluff-races.json	/raceFluff/5/_copy
+_copy:recipe	structural explicit target present	1	fluff-recipes.json	/recipeFluff/59/_copy
+_copy:subclass	structural explicit target absent	22	class/fluff-class-barbarian.json	/subclassFluff/2/_copy
+_copy:subclass	structural explicit target present	124	class/class-artificer.json	/subclass/1/_copy
+_copy:subclassFeature	structural explicit target present	75	class/class-cleric.json	/subclassFeature/150/_copy
+action	explicit source target present	1467	actions.json	/action/9/entries/0
+action	source omitted	794	actions.json	/action/0/entries/1
+adventure	specialized identity	955	adventure/adventure-aitfr-isf.json	/adventureData/0/data/3/entries/0
+area	specialized identity	23924	adventure/adventure-aud.json	/adventureData/0/data/0/entries/1/entries/1
+background	explicit source target present	414	adventure/adventure-aud.json	/adventureData/0/data/2/entries/8/entries/1/entries/4/entries/2/items/0
+background	source omitted	627	adventure/adventure-cm.json	/adventureData/0/data/9/entries/5/entries/3/entries/0
+book	specialized identity	5990	actions.json	/action/1/entries/1
+boon	explicit source target present	1	renderdemo.json	/renderdemo/0/entry/entries/7/items/12/items/17
+boon	source omitted	10	book/book-mtf.json	/bookData/0/data/0/entries/12/entries/2/items/0
+card	explicit source target absent	922	adventure/adventure-cos.json	/adventureData/0/data/2/entries/2/entries/5/entries/3/rows/0/1
+charoption	explicit source target present	53	adventure/adventure-hotdq.json	/adventureData/0/data/9/entries/2/entries/1/items/0
+charoption	source omitted	1	renderdemo.json	/renderdemo/0/entry/entries/7/items/12/items/28
+class	explicit source target present	776	adventure/adventure-aud.json	/adventureData/0/data/2/entries/8/entries/1/entries/4/entries/4/rows/0/0
+class	source omitted	600	adventure/adventure-bgdia.json	/adventureData/0/data/10/entries/6/entries/3/entries/0
+classfeature	specialized identity	153	book/book-hflott.json	/bookData/0/data/1/entries/4
+condition	explicit source target absent	1	adventure/adventure-lr.json	/adventureData/0/data/1/entries/9/entries/11/entries/4/entries/0/entries/2/entries/3/entries/0
+condition	explicit source target present	2187	actions.json	/action/11/entries/1
+condition	source omitted	9826	actions.json	/action/16/entries/0
+creature	explicit source target present	33867	adventure/adventure-aitfr-dn.json	/adventureData/0/data/0/entries/5/entries/3/entries/0
+creature	source omitted	22741	adventure/adventure-aitfr-avt.json	/adventureData/0/data/1/entries/6
+cult	explicit source target present	23	bestiary/fluff-bestiary-mpmm.json	/monsterFluff/22/entries/2
+cult	source omitted	13	book/book-mtf.json	/bookData/0/data/0/entries/6/entries/5/items/0
+deck	explicit source target present	140	adventure/adventure-cos.json	/adventureData/0/data/1/entries/4/entries/6/entries/0
+deck	source omitted	1	renderdemo.json	/renderdemo/0/entry/entries/7/items/12/items/29
+deity	specialized identity	1175	adventure/adventure-bgdia.json	/adventureData/0/data/2/entries/6/entries/5/entries/6/entries/1/entries/0
+disease	explicit source target present	67	adventure/adventure-lr.json	/adventureData/0/data/1/entries/9/entries/11/entries/4/entries/0/entries/2/entries/3/entries/0
+disease	source omitted	18	adventure/adventure-gos.json	/adventureData/0/data/8/entries/8/entries/6/entries/4/entries/1
+facility	explicit source target present	122	bastions.json	/facility/4/entries/1/entries/0
+feat	explicit source target present	812	adventure/adventure-dsotdq.json	/adventureData/0/data/1/entries/12/entries/2/entries/2/entries/1/items/0
+feat	source omitted	137	adventure/adventure-bgdia.json	/adventureData/0/data/6/entries/10/entries/7/entries/3/entries/0
+filter	specialized identity	1582	adventure/adventure-coa.json	/adventureData/0/data/0/entries/15/entries/4/entries/2
+hazard	explicit source target present	169	adventure/adventure-bgdia.json	/adventureData/0/data/3/entries/5/entries/5/entries/0
+hazard	source omitted	104	adventure/adventure-bgdia.json	/adventureData/0/data/1/entries/8/entries/3/entries/8/entries/0
+item	explicit source target absent	711	adventure/adventure-aud.json	/adventureData/0/data/2/entries/8/entries/1/entries/5/entries/5
+item	explicit source target present	14020	actions.json	/action/12/entries/0
+item	source omitted	6349	adventure/adventure-aitfr-avt.json	/adventureData/0/data/2/entries/7/entries/3/entries/0/entries/0
+itemmastery	specialized identity	110	book/book-xdmg.json	/bookData/0/data/2/entries/14/entries/2/entries/4/entries/1/rows/1/row/3
+itemproperty	specialized identity	276	book/book-sac.json	/bookData/0/data/0/entries/2/entries/4/entries/7/entries/0/entries/0
+language	explicit source target present	175	adventure/adventure-dsotdq.json	/adventureData/0/data/0/entries/9/entries/2/entries/2/rows/0/0
+language	source omitted	61	adventure/adventure-aitfr-dn.json	/adventureData/0/data/2/entries/4/entries/7/entries/0
+legendaryGroup	structural reference occurrence	249	bestiary/bestiary-abh.json	/monster/3/legendaryGroup
+legendaryGroup:legendaryGroup	structural explicit target absent	1	bestiary/bestiary-wdmm.json	/monster/94/legendaryGroup
+legendaryGroup:legendaryGroup	structural explicit target present	241	bestiary/bestiary-abh.json	/monster/3/legendaryGroup
+link	specialized identity	180	adventure/adventure-bqdd.json	/adventureData/0/data/0/entries/5/entries/0
+object	explicit source target present	28	adventure/adventure-dsotdq.json	/adventureData/0/data/3/entries/13/entries/4/entries/1
+object	source omitted	38	adventure/adventure-hotdq.json	/adventureData/0/data/8/entries/7/entries/0/entries/5/entries/1
+optfeature	explicit source target present	116	book/book-efa.json	/bookData/0/data/5/entries/5/entries/3/entries/1/items/0
+optfeature	source omitted	56	book/book-tce.json	/bookData/0/data/1/entries/12/entries/8/entries/0/items/0/entry
+psionic	explicit source target present	2	renderdemo.json	/renderdemo/0/entry/entries/7/items/12/items/15
+psionic	source omitted	1	renderdemo.json	/renderdemo/0/entry/entries/7/items/12/items/15
+quickref	specialized identity	1465	actions.json	/action/4/entries/2
+race	explicit source target absent	112	adventure/adventure-pota.json	/adventureData/0/data/7/entries/9/entries/0/items/0
+race	explicit source target present	293	adventure/adventure-dsotdq.json	/adventureData/0/data/0/entries/5/entries/1
+race	source omitted	94	adventure/adventure-bgdia.json	/adventureData/0/data/6/entries/10/entries/5/entries/5/entries/4
+recipe	explicit source target present	271	adventure/adventure-bgdia.json	/adventureData/0/data/1/entries/7/entries/2/entries/2
+recipe	source omitted	41	book/book-hf.json	/bookData/0/data/0/entries/2
+reprintedAs	structural reference occurrence	2966	actions.json	/action/1/reprintedAs
+reprintedAs:action	structural explicit target absent	2	actions.json	/action/18/reprintedAs
+reprintedAs:action	structural explicit target present	17	actions.json	/action/1/reprintedAs
+reprintedAs:artObjects	structural explicit target present	5	loot.json	/artObjects/0/reprintedAs
+reprintedAs:background	structural explicit target present	13	backgrounds.json	/background/1/reprintedAs
+reprintedAs:boon	structural explicit target absent	8	cultsboons.json	/boon/1/reprintedAs
+reprintedAs:charoption	structural explicit target absent	2	charcreationoptions.json	/charoption/21/reprintedAs
+reprintedAs:class	structural explicit target present	13	class/class-artificer.json	/class/0/reprintedAs
+reprintedAs:condition	structural explicit target present	15	conditionsdiseases.json	/condition/0/reprintedAs
+reprintedAs:cult	structural explicit target present	2	cultsboons.json	/cult/11/reprintedAs
+reprintedAs:deck	structural explicit target present	5	decks.json	/deck/8/reprintedAs
+reprintedAs:disease	structural explicit target present	3	conditionsdiseases.json	/disease/4/reprintedAs
+reprintedAs:feat	structural explicit target present	50	feats.json	/feat/2/reprintedAs
+reprintedAs:gems	structural explicit target present	6	loot.json	/gems/0/reprintedAs
+reprintedAs:hazard	structural explicit target present	15	trapshazards.json	/hazard/5/reprintedAs
+reprintedAs:item	structural explicit target absent	63	items.json	/item/110/reprintedAs
+reprintedAs:item	structural explicit target present	823	items-base.json	/baseitem/0/reprintedAs
+reprintedAs:itemProperty	structural explicit target absent	12	items-base.json	/itemProperty/0/reprintedAs
+reprintedAs:itemType	structural explicit target absent	30	items-base.json	/itemType/1/reprintedAs
+reprintedAs:language	structural explicit target present	46	languages.json	/language/0/reprintedAs
+reprintedAs:monster	structural explicit target present	792	bestiary/bestiary-cm.json	/monster/0/reprintedAs
+reprintedAs:object	structural explicit target present	7	objects.json	/object/2/reprintedAs
+reprintedAs:optionalfeature	structural explicit target absent	19	optionalfeatures.json	/optionalfeature/5/reprintedAs
+reprintedAs:optionalfeature	structural explicit target present	65	optionalfeatures.json	/optionalfeature/0/reprintedAs
+reprintedAs:race	structural explicit target absent	17	races.json	/subrace/11/reprintedAs
+reprintedAs:race	structural explicit target present	94	races.json	/race/1/reprintedAs
+reprintedAs:reward	structural explicit target absent	11	rewards.json	/reward/29/reprintedAs
+reprintedAs:reward	structural explicit target present	14	rewards.json	/reward/9/reprintedAs
+reprintedAs:sense	structural explicit target present	4	senses.json	/sense/0/reprintedAs
+reprintedAs:skill	structural explicit target present	18	skills.json	/skill/0/reprintedAs
+reprintedAs:spell	structural explicit target present	389	spells/spells-ftd.json	/spell/6/reprintedAs
+reprintedAs:status	structural explicit target present	2	conditionsdiseases.json	/status/1/reprintedAs
+reprintedAs:subclass	structural explicit target absent	77	class/class-artificer.json	/subclass/0/reprintedAs
+reprintedAs:subclassFeature	structural explicit target present	1	class/class-sorcerer.json	/subclassFeature/15/entries/2/data/genTables/reprintedAs
+reprintedAs:table	structural explicit target present	71	generated/gendata-tables.json	/table/13/reprintedAs
+reprintedAs:trap	structural explicit target present	8	trapshazards.json	/trap/2/reprintedAs
+reprintedAs:variantrule	structural explicit target absent	2	variantrules.json	/variantrule/106/reprintedAs
+reprintedAs:variantrule	structural explicit target present	11	variantrules.json	/variantrule/7/reprintedAs
+reprintedAs:vehicle	structural explicit target present	1	vehicles.json	/vehicle/0/reprintedAs
+reward	explicit source target present	238	adventure/adventure-azfyt.json	/adventureData/0/data/0/entries/4/entries/6/entries/3/items/0/entry
+reward	source omitted	50	adventure/adventure-bgdia.json	/adventureData/0/data/7/entries/6/entries/4/entries/7/entries/5
+sense	explicit source target present	236	adventure/adventure-aud.json	/adventureData/0/data/5/entries/8/entries/2/entries/0
+sense	source omitted	835	adventure/adventure-bgdia.json	/adventureData/0/data/1/entries/7/entries/2/entries/2
+skill	explicit source target present	1574	actions.json	/action/17/entries/0
+skill	source omitted	9510	actions.json	/action/4/entries/1
+spell	explicit source target present	4876	adventure/adventure-aitfr-avt.json	/adventureData/0/data/2/entries/10/entries/1
+spell	source omitted	21355	actions.json	/action/29/entries/1
+status	explicit source target present	259	actions.json	/action/28/entries/1
+status	source omitted	717	actions.json	/action/0/entries/4/entries/0
+subclass	specialized identity	69	book/book-efa.json	/bookData/0/data/1/entries/3/entries/0
+subclassfeature	specialized identity	81	actions.json	/action/0/entries/1
+table	explicit source target present	579	actions.json	/action/12/entries/0
+table	source omitted	320	adventure/adventure-bgdia.json	/adventureData/0/data/1/entries/7/entries/7/entries/6/entries/2
+trap	explicit source target absent	1	adventure/adventure-xmts.json	/adventureData/0/data/3/entries/5/entries/4/entries/0/entries/1/rows/3/1
+trap	explicit source target present	51	adventure/adventure-aud.json	/adventureData/0/data/3/entries/18/entries/4/entries/3/entries/1
+trap	source omitted	10	adventure/adventure-sdw.json	/adventureData/0/data/5/entries/3/entries/6/entries/7/entries/3/entries/0
+variantrule	explicit source target present	7007	actions.json	/action/2/entries/0
+variantrule	source omitted	22	adventure/adventure-idrotf.json	/adventureData/0/data/13/entries/6/entries/7/entries/10/entries/3/entries/7
+vehicle	explicit source target absent	2	renderdemo.json	/renderdemo/0/entry/entries/7/items/12/items/24
+vehicle	explicit source target present	252	adventure/adventure-bgdia.json	/adventureData/0/data/3/entries/7/entries/7/entries/2/entries/3/entries/0
+vehicle	source omitted	60	adventure/adventure-aud.json	/adventureData/0/data/5/entries/11/entries/3/entries/2
