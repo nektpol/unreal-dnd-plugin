@@ -126,7 +126,7 @@ namespace
 	}
 
 	bool ReadDefinitionRelationships(const FJsonObject& Object, const FString& Pointer,
-	TArray<FDnd5eRecordRelationship>& Out, Dnd5eJsonReader::FReadState& State)
+	FGameplayTag Category, TArray<FDnd5eRecordRelationship>& Out, Dnd5eJsonReader::FReadState& State)
 	{
 		using namespace Dnd5eJsonReader;
 		const auto Reprints = FindExactField(Object, TEXT("reprintedAs"));
@@ -148,9 +148,19 @@ namespace
 			if (!ValidateIdentityText(Link.SourceReference, EntryPointer, State)) { return false; }
 			Link.Kind = Dnd5e::Record::Relationship::ReprintedAs;
 			Link.SourceFormat = TEXT("5etools");
+			FString Key, Source;
+			if (Link.SourceReference.Split(TEXT("|"), &Key, &Source, ESearchCase::CaseSensitive) &&
+				!Source.Contains(TEXT("|")))
+			{
+				Link.bHasTargetRecord = Dnd5e::ItemDefinitions::TryMakeId(State.Context.DatasetNamespace,
+					Category, Key, Source, Link.TargetRecordId);
+			}
+			if (!Link.bHasTargetRecord)
+			{
+				AddDiagnostic(State, EDnd5eDiagnosticSeverity::Warning, Codes::UnresolvedReference,
+					EntryPointer, TEXT("Definition reprint needs an explicit definition key and publication."));
+			}
 			Out.Add(MoveTemp(Link));
-			AddDiagnostic(State, EDnd5eDiagnosticSeverity::Warning, Codes::UnresolvedReference,
-				EntryPointer, TEXT("Definition reprint reference retained for later resolution."));
 		}
 		return true;
 	}
@@ -293,7 +303,7 @@ namespace
 		auto& Origin = Out.Header.Provenance[0];
 		TGuardValue<FString> SourceGuard(State.SourceId, Origin.SourceId);
 		return ReadDefinitionEntries(Object, Pointer, Out.Description, State) &&
-			ReadDefinitionRelationships(Object, Pointer, Out.Relationships, State) &&
+			ReadDefinitionRelationships(Object, Pointer, Category, Out.Relationships, State) &&
 			ReadDefinitionMetadata(Object, Pointer, Origin, Category, State);
 	}
 
@@ -359,7 +369,7 @@ FDnd5eJsonItemDefinitionReadResult FDnd5eJsonItemDefinitionReader::Read(const FD
 	    Row.Pointer = Pointer;
 	    auto& Type = Row.Value;
 	    if (!ReadDefinitionHeader(*Object, Pointer, Dnd5e::Category::ItemType, Type.Header, Type.Abbreviation, State) ||
-	        !ReadDefinitionRelationships(*Object, Pointer, Type.Relationships, State) ||
+	        !ReadDefinitionRelationships(*Object, Pointer, Dnd5e::Category::ItemType, Type.Relationships, State) ||
 	        !ReadDefinitionMetadata(*Object, Pointer, Type.Header.Provenance[0], Dnd5e::Category::ItemType, State))
 	    {
 	        return false;

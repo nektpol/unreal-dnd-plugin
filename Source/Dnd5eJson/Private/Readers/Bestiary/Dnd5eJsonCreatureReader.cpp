@@ -96,16 +96,6 @@ namespace
 			Fail(State, Codes::InvalidFieldValue, TEXT("/monster"), TEXT("Creature name and source were not found."));
 	}
 
-	FDnd5eRecordId MakeCreatureRecordId(const FString& Name, const FString& SourceId, const FString& DatasetNamespace)
-	{
-		FDnd5eRecordId Id;
-		Id.DatasetNamespace = DatasetNamespace;
-		Id.Category = Dnd5e::Category::Creature;
-		Id.SourceKey = TEXT("5etools:creature:v1:") + EscapeIdentityComponent(Name) +
-			TEXT("|") + EscapeIdentityComponent(SourceId);
-		return Id;
-	}
-
 	bool ReadCreatureHeader(const FJsonObject& Object, const FString& Pointer,
 		FDnd5eRecordHeader& Header, FReadState& State)
 	{

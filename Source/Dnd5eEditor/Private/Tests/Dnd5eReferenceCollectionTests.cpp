@@ -1,6 +1,10 @@
 // Developed by Neko Creative Technologies
 #if WITH_DEV_AUTOMATION_TESTS
 
+#include "Readers/Dnd5eJsonReferenceIndex.h"
+#include "Classes/Dnd5eClassTypes.h"
+#include "Readers/Bestiary/Dnd5eJsonCreatureReader.h"
+#include "Readers/Items/Dnd5eJsonItemReader.h"
 #include "Dnd5eTestSupport.h"
 #include "Readers/Spells/Dnd5eJsonSpellReader.h"
 #include "Dom/JsonObject.h"
@@ -232,7 +236,8 @@ bool FDnd5eCollectionReaderTest::RunTest(const FString& Parameters)
 	{
 		TestEqual(TEXT("Primary path"), Out[0].ContentPath, FString(TEXT("/Description/0/Payload/Inlines/1/Payload")));
 		TestEqual(TEXT("Higher path"), Out[1].ContentPath, FString(TEXT("/HigherLevelDescription/0/Payload/Inlines/1/Payload")));
-		TestTrue(TEXT("No ID inference for non-spell reference"), !Out[1].Reference.bHasTargetRecordId);
+		TestTrue(TEXT("Explicit non-spell source supplies a canonical item identity"), Out[1].Reference.bHasTargetRecordId &&
+			Out[1].Reference.TargetRecordId.Category == Dnd5e::Category::Item);
 	}
 	return !HasAnyErrors();
 }
@@ -273,6 +278,106 @@ bool FDnd5eExternalCollectionTest::RunTest(const FString& Directory)
 	}
 	TestTrue(TEXT("External snapshot exercises references"), ReferenceCount > 0);
 	AddInfo(FString::Printf(TEXT("Collected %d typed reference occurrences across %d spells in %d files; %d spells returned opaque-fallback warnings. No passages are logged; this does not count references hidden in fallback text."), ReferenceCount, RecordCount, Files.Num(), FallbackRecords));
+	return !HasAnyErrors();
+}
+
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDnd5eSourceQualifiedReferenceIndexTest, "Dnd5e.Content.References.CatalogIndex",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+bool FDnd5eSourceQualifiedReferenceIndexTest::RunTest(const FString& Parameters)
+{
+	const FString Dataset = TEXT("reference-audit-fixture");
+	FDnd5eJsonSpellReadRequest Request;
+	Request.Context.DatasetNamespace = Dataset;
+	Request.SpellIndex = 0;
+	Request.JsonText = TEXT(R"json({"spell":[{"name":"Invented Caller","source":"SYN","level":0,"school":"V",
+		"time":[{"number":1,"unit":"action"}],"range":{"type":"point","distance":{"type":"self"}},
+		"components":{"v":true},"duration":[{"type":"instant"}],
+		"entries":["{@item Invented Stone|DMG} {@creature Invented Scout|MM|Scout|details} {@creature invented scout|mm} {@item Invented Stone} {@item Pocket Stone|DMG} {@item Alternate Stone} {@item Shared Alias|DMG} {@classFeature Shared Alias|Invented Class|PHB|1|PHB}"]}]})json");
+	const auto Read = FDnd5eJsonSpellReader::ReadSpell(Request);
+
+	FDnd5eJsonDocument Items;
+	Items.Context = Request.Context;
+	Items.JsonText = TEXT(R"json({"item":[{"name":"Invented Stone","source":"DMG","rarity":"none","alias":["Pocket Stone","Shared Alias"]},
+		{"name":"Alternate Stone","source":"XPHB","rarity":"none"},
+		{"name":"Other Stone","source":"DMG","rarity":"none","alias":["Shared Alias"]}]})json");
+	const auto Stone = FDnd5eJsonItemReader::ReadAtIndex(Items, 0);
+	const auto Alternate = FDnd5eJsonItemReader::ReadAtIndex(Items, 1);
+	const auto Other = FDnd5eJsonItemReader::ReadAtIndex(Items, 2);
+
+	FDnd5eJsonDocument Bestiary;
+	Bestiary.Context = Request.Context;
+	Bestiary.JsonText = TEXT(R"json({"monster":[{"name":"Invented Scout","source":"MM","size":["S"],"type":"fey","alignment":["N"],
+		"ac":[12],"hp":{"average":5,"formula":"1d8"},"speed":{"walk":30},"passive":10,"str":10,"dex":10,"con":10,"int":10,"wis":10,"cha":10,"cr":"0"}]})json");
+	const auto Scout = FDnd5eJsonCreatureReader::ReadCreature(Bestiary, TEXT("Invented Scout"), TEXT("MM"));
+	if (!TestTrue(TEXT("Ordinary readers load the owners and targets"), Read.Status == EDnd5eJsonReadStatus::Success &&
+		Stone.Status == EDnd5eJsonReadStatus::Success && Alternate.Status == EDnd5eJsonReadStatus::Success &&
+		Other.Status == EDnd5eJsonReadStatus::Success && Scout.Status == EDnd5eJsonReadStatus::Success))
+	{
+		for (const auto* Diagnostics : {&Read.Diagnostics, &Stone.Diagnostics, &Alternate.Diagnostics, &Other.Diagnostics, &Scout.Diagnostics})
+		{
+			for (const auto& Entry : *Diagnostics) { AddInfo(Entry.JsonPointer + TEXT(" ") + Entry.Message); }
+		}
+		return false;
+	}
+
+	TArray<FDnd5eContentReferenceOccurrence> Occurrences;
+	TArray<FDnd5eDiagnostic> Diagnostics;
+	if (!TestTrue(TEXT("All inline selectors are collected"),
+		UDnd5eSpellContentLibrary::CollectSpellReferences(Read.Spell, Occurrences, Diagnostics) &&
+		Occurrences.Num() == 8)) { return false; }
+	using EMatch = EDnd5eJsonReferenceMatch;
+	FDnd5eJsonReferenceIndex Index;
+	Index.Add(Stone.Item.Header);
+	Index.Add(Alternate.Item.Header);
+	Index.Add(Other.Item.Header);
+	Index.Add(Scout.Creature.Header);
+	FDnd5eRecordId Target;
+	const auto& StoneRef = Occurrences[0].Reference;
+	const auto& ScoutRef = Occurrences[1].Reference;
+	TestTrue(TEXT("Explicit item reference uses the item catalog identity"),
+		StoneRef.bHasTargetRecordId && StoneRef.TargetRecordId == Stone.Item.Header.RecordId &&
+		Index.Resolve(Dataset, StoneRef, Target) == EMatch::Matched && Target == Stone.Item.Header.RecordId);
+	TestTrue(TEXT("Explicit creature identity is unchanged and keeps its fragment"),
+		ScoutRef.bHasTargetRecordId && ScoutRef.TargetRecordId == Scout.Creature.Header.RecordId &&
+		ScoutRef.TargetFragment == TEXT("details") &&
+		Index.Resolve(Dataset, ScoutRef, Target) == EMatch::Matched && Target == Scout.Creature.Header.RecordId);
+	TestTrue(TEXT("Case variants resolve to the loaded creature ID"),
+		Index.Resolve(Dataset, Occurrences[2].Reference, Target) == EMatch::Matched && Target == Scout.Creature.Header.RecordId);
+	const auto& Omitted = Occurrences[3].Reference;
+	TestTrue(TEXT("Default lookup is opt-in and does not invent an authored publication"),
+		!Omitted.bHasTargetRecordId && !Omitted.TargetSelector.bHasSource &&
+		Index.Resolve(Dataset, Omitted, Target) == EMatch::MissingSource &&
+		Index.Resolve(Dataset, Omitted, Target, true) == EMatch::Matched && Target == Stone.Item.Header.RecordId);
+	TestTrue(TEXT("Aliases can bind a unique record in an explicit publication"),
+		Index.Resolve(Dataset, Occurrences[4].Reference, Target) == EMatch::Matched && Target == Stone.Item.Header.RecordId);
+	TestTrue(TEXT("Another publication does not substitute for the default"),
+		Index.Resolve(Dataset, Occurrences[5].Reference, Target, true) == EMatch::TargetNotFound && Target.SourceKey.IsEmpty());
+	TestTrue(TEXT("Shared aliases remain ambiguous without returning a target"),
+		Index.Resolve(Dataset, Occurrences[6].Reference, Target) == EMatch::Ambiguous && Target.SourceKey.IsEmpty());
+	TestTrue(TEXT("Record qualifiers and dataset boundaries are respected"),
+		Index.Resolve(Dataset, Occurrences[7].Reference, Target) == EMatch::TargetNotFound &&
+		Index.Resolve(TEXT("another-dataset"), StoneRef, Target, true) == EMatch::TargetNotFound);
+	FDnd5eReferenceContent FeatureRef;
+	FeatureRef.bHasTargetSelector = true;
+	FeatureRef.SourceFormat = TEXT("5etools");
+	FeatureRef.TargetSelector.Category = Dnd5e::Category::ClassFeature;
+	FeatureRef.TargetSelector.Name = TEXT("Scene Feature");
+	FDnd5eClassFeatureSelector Feature;
+	Feature.ClassName = TEXT("Invented Class");
+	Feature.bHasClassSource = true;
+	Feature.ClassSourceId = TEXT("XPHB");
+	Feature.Level = 1;
+	FeatureRef.TargetSelector.Qualifier = FInstancedStruct::Make<FDnd5eClassFeatureSelector>(Feature);
+	FDnd5eRecordSelector Complete;
+	FDnd5eRecordHeader Header;
+	TestTrue(TEXT("Class feature ID uses its class publication"),
+		Dnd5e::Classes::CompleteSelector(FeatureRef.TargetSelector, Complete) &&
+		Dnd5e::Classes::TryMakeId(Dataset, Complete, Header.RecordId));
+	Index.Add(Header);
+	TestTrue(TEXT("Default class feature publication follows the qualified parent"),
+		Index.Resolve(Dataset, FeatureRef, Target, true) == EMatch::Matched && Target == Header.RecordId &&
+		Complete.SourceId == TEXT("XPHB") && !FeatureRef.TargetSelector.bHasSource);
 	return !HasAnyErrors();
 }
 

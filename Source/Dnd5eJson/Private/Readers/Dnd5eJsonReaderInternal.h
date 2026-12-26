@@ -73,6 +73,8 @@ namespace Dnd5eJsonReader
 	bool IsValidIdentityText(const FString& Text);
 	bool ValidateIdentityText(const FString& Text, const FString& Pointer, FReadState& State);
 	FString EscapeIdentityComponent(const FString& Text);
+	FDnd5eRecordId MakeCreatureRecordId(const FString& Name, const FString& SourceId, const FString& DatasetNamespace);
+	bool TryMakeReferenceTargetId(const FString& DatasetNamespace, const FDnd5eRecordSelector& Selector, FDnd5eRecordId& Out);
 	FDnd5eRecordId MakeSpellRecordId(const FString& Name, const FString& Source, const FString& DatasetNamespace);
 	bool TryNormalizeSpellUid(const FString& Uid, const FString& DatasetNamespace, FDnd5eRecordId& RecordId);
 	bool ReadSourceCitations(const FJsonObject& Object, const TCHAR* Field, const FString& Pointer, TArray<FDnd5eRecordProvenance>& Out, FReadState& State);

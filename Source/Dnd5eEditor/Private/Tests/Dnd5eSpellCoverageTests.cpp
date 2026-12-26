@@ -72,8 +72,9 @@ bool FDnd5eCoverageTokensTest::RunTest(const FString& Parameters)
 			C->Name == TEXT("skillExplicit") || C->Name == TEXT("senseExplicit") || C->Name == TEXT("languageExplicit") || C->Name == TEXT("diseaseExplicit");
 		const bool ClassId=C->Name==TEXT("classExplicit") || C->Name==TEXT("FeatureFull") || C->Name==TEXT("SubclassFeatureFull");
 		const bool TrapId=C->Name==TEXT("trapExplicit"), HazardId=C->Name==TEXT("hazardExplicit");
+		const bool EquipmentOrCreatureId = C->Name == TEXT("itemExplicit") || C->Name == TEXT("creatureExplicit");
 		TestEqual(TEXT("Complete references in supported domains receive normalized IDs"), Ref.bHasTargetRecordId,
-			C->Name==TEXT("spellExplicit") || RuleId || ClassId || TrapId || HazardId || C->Name==TEXT("DeityExplicit") || C->Name==TEXT("tableExplicit") || C->Name==TEXT("crochetExplicit") || C->Name==TEXT("recipeExplicit") || C->Name==TEXT("cultExplicit") || C->Name==TEXT("boonExplicit") || C->Name==TEXT("deckExplicit") || C->Name==TEXT("vehicleExplicit") || C->Name==TEXT("vehupgradeExplicit") || C->Name==TEXT("featExplicit") ||
+			C->Name==TEXT("spellExplicit") || RuleId || ClassId || TrapId || HazardId || EquipmentOrCreatureId || C->Name==TEXT("DeityExplicit") || C->Name==TEXT("tableExplicit") || C->Name==TEXT("crochetExplicit") || C->Name==TEXT("recipeExplicit") || C->Name==TEXT("cultExplicit") || C->Name==TEXT("boonExplicit") || C->Name==TEXT("deckExplicit") || C->Name==TEXT("vehicleExplicit") || C->Name==TEXT("vehupgradeExplicit") || C->Name==TEXT("featExplicit") ||
 			C->Name==TEXT("optfeatureExplicit") || C->Name==TEXT("raceExplicit") || C->Name==TEXT("backgroundExplicit"));
 		if (C->Name.StartsWith(TEXT("Deity")))
 		{

@@ -42,6 +42,8 @@ The external item audit loaded 2,861 primary records and 102 definitions before 
 6. The host retained the automation log at `Saved/Logs/DatasetCoverageRun.log` and the domain-specific outputs under `Saved/Automation`. The audit used Win64 Development Editor and `Automation RunTests Dnd5e` with the local dataset roots. Temporary instrumentation and the one-off spell corpus harness were removed after the run. The report tables contain schema names, paths, counts and fingerprints.
 7. The audit captures the complete source inventory and points to observed runtime gaps. Per-property execution traces and a combined pass over all catalog references remain follow-up work. The field and syntax candidates, explicit target checks and domain assertions provide starting points for those checks.
 
+The [cross-catalog reference audit](reference-audit.md) records the source-level outcomes and the subsequent resolver changes.
+
 ## Follow-up order
 
 1. Review the high-frequency item metadata and Bestiary provenance fields. Classify gameplay-relevant fields for typed readers and identify upstream search or display hints that can stay raw.

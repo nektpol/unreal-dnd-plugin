@@ -60,9 +60,11 @@ bool FDnd5eDefinitionReaderConversionTest::RunTest(const FString& Parameters)
 		Evidence->TryGetNumberField(TEXT("page"), Page) && Page == 0 &&
 		Origin.Page.Kind == EDnd5ePageReferenceKind::Unspecified);
 
-	TestTrue(TEXT("Reprint remains unresolved"), Property.Relationships.Num() == 1 &&
-		!Property.Relationships[0].bHasTargetRecord && Property.Relationships[0].SourceReference == TEXT("P|SYN-B"));
-	TestEqual(TEXT("Two preservation diagnostics"), Result.Diagnostics.Num(), 2);
+	TestTrue(TEXT("Explicit reprint carries a type-qualified target and preserves its authored UID"), Property.Relationships.Num() == 1 &&
+		Property.Relationships[0].bHasTargetRecord &&
+		Property.Relationships[0].TargetRecordId.Category == Dnd5e::Category::ItemProperty &&
+		Property.Relationships[0].SourceReference == TEXT("P|SYN-B"));
+	TestEqual(TEXT("Only unknown metadata produces a warning"), Result.Diagnostics.Num(), 1);
 	return !HasAnyErrors();
 }
 
@@ -101,7 +103,7 @@ bool FDnd5eDefinitionReaderPublishTest::RunTest(const FString& Parameters)
 	if (!TestTrue(TEXT("Publish through Blueprint library"), UDnd5eJsonItemDefinitionCatalogLibrary::BuildItemDefinitionCatalog(
 		Catalog, DefinitionDocument(DefinitionFixture), Diagnostics))) { return false; }
 	const auto Ids = Catalog->GetDefinitionIds();
-	TestTrue(TEXT("Preserve warnings after publication"), Ids.Num() == 5 && Diagnostics.Num() == 2);
+	TestTrue(TEXT("Preserve warnings after publication"), Ids.Num() == 5 && Diagnostics.Num() == 1);
 	TestFalse(TEXT("Failed read rejects replacement"), UDnd5eJsonItemDefinitionCatalogLibrary::BuildItemDefinitionCatalog(
 		Catalog, DefinitionDocument(TEXT(R"({"itemType":[],"itemMastery":[{}]})")), Diagnostics));
 	TestTrue(TEXT("Failed replacement preserves ordered IDs"), Catalog->GetDefinitionIds() == Ids);

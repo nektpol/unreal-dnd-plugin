@@ -168,6 +168,57 @@ namespace Dnd5eJsonReader
 		Selector = MoveTemp(Candidate); return true;
 	}
 
+	FDnd5eRecordId MakeCreatureRecordId(const FString& Name, const FString& SourceId, const FString& DatasetNamespace)
+	{
+		FDnd5eRecordId Id;
+		Id.DatasetNamespace = DatasetNamespace;
+		Id.Category = Dnd5e::Category::Creature;
+		Id.SourceKey = TEXT("5etools:creature:v1:") + EscapeIdentityComponent(Name) +
+			TEXT("|") + EscapeIdentityComponent(SourceId);
+		return Id;
+	}
+
+	bool TryMakeReferenceTargetId(const FString& DatasetNamespace, const FDnd5eRecordSelector& Selector, FDnd5eRecordId& Out)
+	{
+		const auto Category = Selector.Category;
+		if (Dnd5e::Classes::IsCategory(Category)) { return Dnd5e::Classes::TryMakeId(DatasetNamespace, Selector, Out); }
+		if (!Selector.bHasSource) { return false; }
+		if (Category == Dnd5e::Category::Spell)
+		{
+			Out = MakeSpellRecordId(Selector.Name, Selector.SourceId, DatasetNamespace);
+			return true;
+		}
+		if (Category == Dnd5e::Category::Creature)
+		{
+			Out = MakeCreatureRecordId(Selector.Name, Selector.SourceId, DatasetNamespace);
+			return true;
+		}
+		if (Category == Dnd5e::Category::Item) { return Dnd5e::Items::TryMakeId(DatasetNamespace, Selector.Name, Selector.SourceId, Out); }
+		if (Category == Dnd5e::Category::ItemEntry) { return Dnd5e::Items::TryMakeEntryTemplateId(DatasetNamespace, Selector.Name, Selector.SourceId, Out); }
+		if (Category == Dnd5e::Category::ItemMastery || Category == Dnd5e::Category::ItemProperty || Category == Dnd5e::Category::ItemType)
+		{
+			return Dnd5e::ItemDefinitions::TryMakeId(DatasetNamespace, Category, Selector.Name, Selector.SourceId, Out);
+		}
+		if (Dnd5e::Rules::IsDefinitionCategory(Category))
+		{
+			return Dnd5e::Rules::TryMakeId(DatasetNamespace, Category, Selector.Name, Selector.SourceId, Out);
+		}
+		return Dnd5e::Tables::TryMakeId(DatasetNamespace, Selector, Out) ||
+			Dnd5e::Homecrafts::TryMakeId(DatasetNamespace, Selector, Out) ||
+			Dnd5e::Recipes::TryMakeId(DatasetNamespace, Selector, Out) ||
+			Dnd5e::CultsBoons::TryMakeId(DatasetNamespace, Selector, Out) ||
+			Dnd5e::Deities::TryMakeId(DatasetNamespace, Selector, Out) ||
+			Dnd5e::Decks::TryMakeId(DatasetNamespace, Selector, Out) ||
+			Dnd5e::Vehicles::TryMakeId(DatasetNamespace, Selector, Out) ||
+			Dnd5e::TrapsHazards::TryMakeId(DatasetNamespace, Selector, Out) ||
+			Dnd5e::Objects::TryMakeId(DatasetNamespace, Selector, Out) ||
+			Dnd5e::Bastions::TryMakeId(DatasetNamespace, Selector, Out) ||
+			Dnd5e::Psionics::TryMakeId(DatasetNamespace, Selector, Out) ||
+			Dnd5e::Rewards::TryMakeId(DatasetNamespace, Selector, Out) ||
+			Dnd5e::Options::TryMakeId(DatasetNamespace, Selector, Out) ||
+			Dnd5e::Origins::TryMakeId(DatasetNamespace, Selector, Out);
+	}
+
 	bool ReadRecordReference(const FString& Tag, const TArray<FString>& Parts, const FString& Token, const FString& Pointer,
 		TArray<FDnd5eInlineContent>& Inlines, FReadState& State, int32 Depth)
 	{
@@ -177,50 +228,8 @@ namespace Dnd5eJsonReader
 		if (Tag==TEXT("creature")&&Parts.Num()>3) { Reference.TargetFragment=Parts[3]; }
 		Reference.bHasTargetSelector = true; Reference.SourceFormat = TEXT("5etools"); Reference.SourceReference = Token;
 		if (!ReadInlines(Display, Pointer, Reference.Display, State, Depth + 1)) { return false; }
-		if (Reference.TargetSelector.Category == Dnd5e::Category::Spell && Reference.TargetSelector.bHasSource)
-		{
-			Reference.bHasTargetRecordId = true;
-			Reference.TargetRecordId = MakeSpellRecordId(Reference.TargetSelector.Name, Reference.TargetSelector.SourceId, State.Context.DatasetNamespace);
-		}
-		else if (Reference.TargetSelector.Category == Dnd5e::Category::ItemEntry && Reference.TargetSelector.bHasSource &&
-			Dnd5e::Items::TryMakeEntryTemplateId(State.Context.DatasetNamespace, Reference.TargetSelector.Name,
-			Reference.TargetSelector.SourceId, Reference.TargetRecordId))
-		{
-			Reference.bHasTargetRecordId = true;
-		}
-		else if (Dnd5e::Classes::IsCategory(Reference.TargetSelector.Category) && Dnd5e::Classes::TryMakeId(State.Context.DatasetNamespace, Reference.TargetSelector, Reference.TargetRecordId))
-		{
-			Reference.bHasTargetRecordId=true;
-		}
-		else if (Dnd5e::Tables::TryMakeId(State.Context.DatasetNamespace,Reference.TargetSelector,Reference.TargetRecordId) ||
-		 Dnd5e::Homecrafts::TryMakeId(State.Context.DatasetNamespace,Reference.TargetSelector,Reference.TargetRecordId) ||
-			Dnd5e::Recipes::TryMakeId(State.Context.DatasetNamespace,Reference.TargetSelector,Reference.TargetRecordId) ||
-			Dnd5e::CultsBoons::TryMakeId(State.Context.DatasetNamespace,Reference.TargetSelector,Reference.TargetRecordId) ||
-			Dnd5e::Deities::TryMakeId(State.Context.DatasetNamespace,Reference.TargetSelector,Reference.TargetRecordId) ||
-			Dnd5e::Decks::TryMakeId(State.Context.DatasetNamespace,Reference.TargetSelector,Reference.TargetRecordId) ||
-			Dnd5e::Vehicles::TryMakeId(State.Context.DatasetNamespace,Reference.TargetSelector,Reference.TargetRecordId) ||
-            Dnd5e::TrapsHazards::TryMakeId(State.Context.DatasetNamespace,Reference.TargetSelector,Reference.TargetRecordId) ||
-            Dnd5e::Objects::TryMakeId(State.Context.DatasetNamespace,Reference.TargetSelector,Reference.TargetRecordId) ||
-            Dnd5e::Bastions::TryMakeId(State.Context.DatasetNamespace,Reference.TargetSelector,Reference.TargetRecordId) ||
-			Dnd5e::Psionics::TryMakeId(State.Context.DatasetNamespace,Reference.TargetSelector,Reference.TargetRecordId) ||
-			Dnd5e::Rewards::TryMakeId(State.Context.DatasetNamespace,Reference.TargetSelector,Reference.TargetRecordId) ||
-			Dnd5e::Options::TryMakeId(State.Context.DatasetNamespace,Reference.TargetSelector,Reference.TargetRecordId) ||
-			Dnd5e::Origins::TryMakeId(State.Context.DatasetNamespace,Reference.TargetSelector,Reference.TargetRecordId))
-		{
-			Reference.bHasTargetRecordId=true;
-		}
-		else if (Reference.TargetSelector.bHasSource && (Reference.TargetSelector.Category==Dnd5e::Category::ItemMastery || Reference.TargetSelector.Category==Dnd5e::Category::ItemProperty) &&
-			Dnd5e::ItemDefinitions::TryMakeId(State.Context.DatasetNamespace, Reference.TargetSelector.Category, Reference.TargetSelector.Name, Reference.TargetSelector.SourceId, Reference.TargetRecordId))
-		{
-			Reference.bHasTargetRecordId=true;
-		}
-		else if (Reference.TargetSelector.bHasSource && Dnd5e::Rules::IsDefinitionCategory(Reference.TargetSelector.Category) &&
-			Dnd5e::Rules::TryMakeId(State.Context.DatasetNamespace, Reference.TargetSelector.Category, Reference.TargetSelector.Name,
-				Reference.TargetSelector.SourceId, Reference.TargetRecordId))
-		{
-			Reference.bHasTargetRecordId = true;
-		}
-		else
+		Reference.bHasTargetRecordId = TryMakeReferenceTargetId(State.Context.DatasetNamespace, Reference.TargetSelector, Reference.TargetRecordId);
+		if (!Reference.bHasTargetRecordId)
 		{
 			AddDiagnostic(State, EDnd5eDiagnosticSeverity::Warning, Codes::UnresolvedReference, Pointer, TEXT("Typed selector retained without an effective target ID; source/default or domain lookup remains unresolved."));
 		}
