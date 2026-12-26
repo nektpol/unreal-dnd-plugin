@@ -28,6 +28,9 @@ namespace Dnd5eJsonReader::Publications
   const TCHAR* Primary;
   const TCHAR* Supplement;
   FGameplayTag Category;
+  // Some datasets provide one anonymous array of results for the whole publication.
+  const TCHAR* CollectionName=nullptr;
+  const TCHAR* CollectionSource=nullptr;
  };
 
  template<typename RecordType>
@@ -68,13 +71,23 @@ namespace Dnd5eJsonReader::Publications
     const TArray<TSharedPtr<FJsonValue>>* Rows=nullptr;
     if (!RequireArray(V,Path,Rows,S)) { return false; }
     if (Rows->Num()>100000-Records.Num()-Supplements.Num()) { Fail(S,Codes::ResourceLimitExceeded,Path,TEXT("Publication row limit exceeded."));return false; }
-    for (int32 I=0;I<Rows->Num();++I)
+    const bool bCollection=Domain.CollectionName&&Field==Domain.Primary;
+    const int32 Count=bCollection?1:Rows->Num();
+    for (int32 I=0;I<Count;++I)
     {
-     const auto& Row=(*Rows)[I];TSharedPtr<FJsonObject> O;
-     const auto At=AppendPointer(Path,FString::FromInt(I));
+     const auto& Row=bCollection?V:(*Rows)[I];
+     TSharedPtr<FJsonObject> O;
+     const auto At=bCollection?Path:AppendPointer(Path,FString::FromInt(I));
      FDnd5eRecordSelector Identity;Identity.Category=Domain.Category;Identity.bHasSource=true;
      FDnd5eRecordId Id;S.SourceId.Reset();
-     if (!RequireObject(Row,At,O,S)||!ReadRequiredString(*O,TEXT("name"),At,Identity.Name,S)||!ReadRequiredString(*O,TEXT("source"),At,Identity.SourceId,S)) { return false; }
+     if (bCollection)
+     {
+      Identity.Name=Domain.CollectionName;
+      Identity.SourceId=Domain.CollectionSource?Domain.CollectionSource:TEXT("");
+      O=MakeShared<FJsonObject>();
+      O->SetField(TEXT("table"),Row);
+     }
+     else if (!RequireObject(Row,At,O,S)||!ReadRequiredString(*O,TEXT("name"),At,Identity.Name,S)||!ReadRequiredString(*O,TEXT("source"),At,Identity.SourceId,S)) { return false; }
      if (!MakeId(Document.Context.DatasetNamespace,Identity,Id))
      { Fail(S,Codes::InvalidFieldValue,At,TEXT("Invalid record identity."));return false; }
      S.SourceId=Identity.SourceId;

@@ -2,6 +2,8 @@
 #if WITH_DEV_AUTOMATION_TESTS
 
 #include "Dnd5eTestSupport.h"
+#include "Loot/Dnd5eLootRecord.h"
+#include "Readers/Loot/Dnd5eJsonLootReader.h"
 #include "Readers/Tables/Dnd5eJsonTableReader.h"
 #include "Readers/Homecrafts/Dnd5eJsonHomecraftReader.h"
 #include "Readers/Recipes/Dnd5eJsonRecipeReader.h"

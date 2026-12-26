@@ -2,6 +2,8 @@
 #if WITH_DEV_AUTOMATION_TESTS
 
 #include "Dnd5eTestSupport.h"
+#include "Loot/Dnd5eLootRecord.h"
+#include "Readers/Loot/Dnd5eJsonLootReader.h"
 #include "Readers/Tables/Dnd5eJsonTableReader.h"
 #include "Readers/Homecrafts/Dnd5eJsonHomecraftReader.h"
 #include "Readers/Recipes/Dnd5eJsonRecipeReader.h"
@@ -112,6 +114,9 @@ namespace
 			{ TEXT("EDnd5eVehicleKind"), &StaticEnum<EDnd5eVehicleKind>, { TEXT("Unspecified"), TEXT("Ship"), TEXT("Spelljammer"), TEXT("InfernalWarMachine"), TEXT("ElementalAirship"), TEXT("Creature"), TEXT("Object"), TEXT("Upgrade") } },
 			{ TEXT("EDnd5eVariantRuleType"), &StaticEnum<EDnd5eVariantRuleType>, { TEXT("Unspecified"), TEXT("Core"), TEXT("Optional"), TEXT("Prerelease"), TEXT("Variant"), TEXT("VariantOptional"), TEXT("VariantVariant"), TEXT("Unknown") } },
 			{ TEXT("EDnd5eVariantRuleLayout"), &StaticEnum<EDnd5eVariantRuleLayout>, { TEXT("Unspecified"), TEXT("Entries"), TEXT("Section") } },
+			{ TEXT("EDnd5eLootKind"), &StaticEnum<EDnd5eLootKind>, { TEXT("Unspecified"), TEXT("Individual"), TEXT("Hoard"), TEXT("Dragon"), TEXT("Gems"), TEXT("ArtObjects"), TEXT("MagicItems"), TEXT("DragonMundaneItems") } },
+			{ TEXT("EDnd5eLootCoin"), &StaticEnum<EDnd5eLootCoin>, { TEXT("Unspecified"), TEXT("Copper"), TEXT("Silver"), TEXT("Electrum"), TEXT("Gold"), TEXT("Platinum") } },
+			{ TEXT("EDnd5eLootChoiceKind"), &StaticEnum<EDnd5eLootChoiceKind>, { TEXT("None"), TEXT("Items"), TEXT("Generic"), TEXT("Group"), TEXT("Matching") } },
 			{ TEXT("EDnd5eTableKind"), &StaticEnum<EDnd5eTableKind>, { TEXT("Unspecified"), TEXT("Table"), TEXT("Group") } },
 			{ TEXT("EDnd5eHomecraftLevel"), &StaticEnum<EDnd5eHomecraftLevel>, { TEXT("Unspecified"), TEXT("Beginner"), TEXT("Intermediate"), TEXT("Advanced") } },
 			{ TEXT("EDnd5eRecipeDiet"), &StaticEnum<EDnd5eRecipeDiet>, { TEXT("Unspecified"), TEXT("Vegan"), TEXT("Vegetarian"), TEXT("Omnivore") } },

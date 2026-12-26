@@ -6,6 +6,8 @@ For [Traps and Hazards](traps-hazards.md#editor-browser), use **Tools → Dnd5e 
 
 For [Tables and Table Groups](tables.md#editor-browser), choose **Tools → Dnd5e Tables Browser → Dataset settings**. Select the directory containing `tables.json`. Enable **Include Generated** for `generated/gendata-tables.json` and set **Artwork Root** to the local `img` directory. Choose **Load tables**.
 
+For [Loot and Treasure](loot.md), open **Tools → Dnd5e Loot and Treasure Browser**. Choose **Dataset settings**, select the directory containing `loot.json`, set a namespace and click **Load loot**. A failed reload keeps the previous catalog.
+
 For [Homecrafts](homecrafts.md#editor-browser), choose **Tools → Dnd5e Homecrafts Browser → Dataset settings**. Set the directory containing `homecrafts.json`, enable **Include Supplementary** for `fluff-homecrafts.json` and choose the local `img` root. Click **Load homecrafts**.
 
 For [Recipes](recipes.md#editor-browser), use **Tools → Dnd5e Recipes Browser → Dataset settings**. Select the directory containing `recipes.json`. Enable **Include Supplementary** to load `fluff-recipes.json` alongside it. Select the local `img` directory as **Artwork Root**, then choose **Load recipes**.

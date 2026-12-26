@@ -214,3 +214,10 @@
 { &Dnd5e::Content::Inline::Tooltip, TEXT("Dnd5e.Content.Inline.Tooltip") },
 
 { &Dnd5e::Content::Inline::PageLink, TEXT("Dnd5e.Content.Inline.PageLink") },
+{ &Dnd5e::Loot::Individual, TEXT("Dnd5e.Category.Loot.Individual") },
+{ &Dnd5e::Loot::Hoard, TEXT("Dnd5e.Category.Loot.Hoard") },
+{ &Dnd5e::Loot::Dragon, TEXT("Dnd5e.Category.Loot.Dragon") },
+{ &Dnd5e::Loot::Gems, TEXT("Dnd5e.Category.Loot.Gems") },
+{ &Dnd5e::Loot::ArtObjects, TEXT("Dnd5e.Category.Loot.ArtObjects") },
+{ &Dnd5e::Loot::MagicItems, TEXT("Dnd5e.Category.Loot.MagicItems") },
+{ &Dnd5e::Loot::DragonMundaneItems, TEXT("Dnd5e.Category.Loot.DragonMundaneItems") },

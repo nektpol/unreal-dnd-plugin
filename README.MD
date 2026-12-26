@@ -16,6 +16,8 @@ The [item foundation](docs/item-model.md) now provides a Blueprint-visible item 
 
 Open **Tools → Dnd5e Tables Browser** to view [tables and table groups](docs/tables.md), follow qualified references, and inspect chapter and page locations.
 
+Open **Tools → Dnd5e Loot and Treasure Browser** to browse [treasure tables](docs/loot.md), inspect currency formulas, and follow nested rolls and item choices.
+
 Open **Tools → Dnd5e Homecrafts Browser** to inspect [crochet patterns](docs/homecrafts.md), measurements, materials, instructions and local artwork.
 
 Open **Tools → Dnd5e Recipes Browser** to read [recipes](docs/recipes.md) with measured ingredients, serving ranges, equipment, instructions, cook’s notes and local illustrations.
