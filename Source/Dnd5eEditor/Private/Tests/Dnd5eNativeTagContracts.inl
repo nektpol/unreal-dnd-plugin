@@ -214,6 +214,7 @@
 { &Dnd5e::Content::Inline::Tooltip, TEXT("Dnd5e.Content.Inline.Tooltip") },
 
 { &Dnd5e::Content::Inline::PageLink, TEXT("Dnd5e.Content.Inline.PageLink") },
+{ &Dnd5e::Encounter::Publication, TEXT("Dnd5e.Category.Encounter") },
 { &Dnd5e::Loot::Individual, TEXT("Dnd5e.Category.Loot.Individual") },
 { &Dnd5e::Loot::Hoard, TEXT("Dnd5e.Category.Loot.Hoard") },
 { &Dnd5e::Loot::Dragon, TEXT("Dnd5e.Category.Loot.Dragon") },

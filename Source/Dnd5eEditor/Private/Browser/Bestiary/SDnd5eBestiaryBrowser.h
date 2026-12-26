@@ -32,6 +32,7 @@ public:
 	void Construct(const FArguments& InArgs);
 	virtual ~SDnd5eBestiaryBrowser() override;
 
+ void OpenEncounterTarget(const FDnd5eRecordId& Target) { NavigateToCreature(Target);ShowDetailsPage(0); }
 private:
 #if WITH_DEV_AUTOMATION_TESTS
 	friend class FDnd5eBestiaryBrowserWidgetTest;

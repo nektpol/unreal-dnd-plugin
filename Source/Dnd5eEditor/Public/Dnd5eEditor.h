@@ -7,6 +7,7 @@
 class FSpawnTabArgs;
 class SDockTab;
 struct FDnd5eRecordId;
+class SDnd5eBestiaryBrowser;
 class SDnd5eSpellBrowser;
 
 class FDnd5eEditorModule : public IModuleInterface
@@ -14,6 +15,7 @@ class FDnd5eEditorModule : public IModuleInterface
 public:
 	virtual void StartupModule() override;
 	virtual void ShutdownModule() override;
+	void OpenEncounterCreature(const FDnd5eRecordId& Target);
 	bool OpenSpellById(const FDnd5eRecordId& Id);
  void LoadClassDataset();
  void OpenClassDatasetSettings();
@@ -27,6 +29,7 @@ public:
  void LoadVehicleDataset();
  void LoadDeityDataset();
  void LoadVariantRuleDataset();
+ void LoadEncounterDataset();
  void LoadLootDataset();
  void LoadTableDataset();
  void LoadHomecraftDataset();
@@ -41,6 +44,7 @@ public:
  void OpenVehicleDatasetSettings();
  void OpenDeityDatasetSettings();
  void OpenVariantRuleDatasetSettings();
+ void OpenEncounterDatasetSettings();
  void OpenLootDatasetSettings();
  void OpenTableDatasetSettings();
  void OpenHomecraftDatasetSettings();
@@ -77,6 +81,7 @@ void OpenTrapHazardBrowser();
 void OpenVehicleBrowser();
 void OpenDeityBrowser();
 void OpenVariantRuleBrowser();
+ void OpenEncounterBrowser();
  void OpenLootBrowser();
  void OpenTableBrowser();
  void OpenHomecraftBrowser();
@@ -91,6 +96,7 @@ void OpenPsionicBrowser();
  TSharedRef<SDockTab> SpawnVehicleBrowser(const FSpawnTabArgs& Args);
  TSharedRef<SDockTab> SpawnDeityBrowser(const FSpawnTabArgs& Args);
  TSharedRef<SDockTab> SpawnVariantRuleBrowser(const FSpawnTabArgs& Args);
+ TSharedRef<SDockTab> SpawnEncounterBrowser(const FSpawnTabArgs& Args);
  TSharedRef<SDockTab> SpawnLootBrowser(const FSpawnTabArgs& Args);
  TSharedRef<SDockTab> SpawnTableBrowser(const FSpawnTabArgs& Args);
  TSharedRef<SDockTab> SpawnHomecraftBrowser(const FSpawnTabArgs& Args);
@@ -105,6 +111,7 @@ void OpenPsionicBrowser();
  TWeakPtr<SDockTab> VehicleBrowserTab;
  TWeakPtr<SDockTab> DeityBrowserTab;
  TWeakPtr<SDockTab> VariantRuleBrowserTab;
+ TWeakPtr<SDockTab> EncounterBrowserTab;
  TWeakPtr<SDockTab> LootBrowserTab;
  TWeakPtr<SDockTab> TableBrowserTab;
  TWeakPtr<SDockTab> HomecraftBrowserTab;
@@ -116,4 +123,5 @@ void OpenPsionicBrowser();
 	void OpenBestiaryBrowser();
 	TSharedRef<SDockTab> SpawnBestiaryBrowser(const FSpawnTabArgs& Args);
 	TWeakPtr<SDockTab> BestiaryBrowserTab;
+	TWeakPtr<SDnd5eBestiaryBrowser> BestiaryWidget;
 };
