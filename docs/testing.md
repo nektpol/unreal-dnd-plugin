@@ -2,9 +2,9 @@
 
 Runtime APIs and editor integration are tested by Dnd5eEditor under the Dnd5e automation prefix. The suite uses Unreal's C++ automation framework, editor context, product filter, and WITH_DEV_AUTOMATION_TESTS guard. Tests are not part of the packaged runtime module. Runtime models/helpers are exercised across the module boundary; editor settings/session behavior has separate cases.
 
-On 26 December 2026 the Win64 Development Editor build succeeded with Unreal Engine 5.8. **All 1,375 selected tests passed**, including the Variant Rules, Cults and Boons, Deities, Decks and Cards, Vehicles, Traps and Hazards, Objects, Bastions, Psionics and Rewards groups. The run supplied roots for Variant Rules, Cults and Boons, Deities, Decks and Cards, Vehicles, Traps and Hazards, Objects, Bastions, Psionics, Rewards, Origins, options, classes, shared rules, Bestiary, SRD Bestiary and local artwork. The host log is `Saved/Logs/VariantRulesFinal.log`. Test selection depends on the dataset arguments.
+On 26 December 2026 the Win64 Development Editor build succeeded with Unreal Engine 5.8. **All 1,392 selected tests passed**, including the Recipes, Variant Rules, Cults and Boons, Deities, Decks and Cards, Vehicles, Traps and Hazards, Objects, Bastions, Psionics and Rewards groups. The run supplied roots for Recipes, Variant Rules, Cults and Boons, Deities, Decks and Cards, Vehicles, Traps and Hazards, Objects, Bastions, Psionics, Rewards, Origins, options, classes, shared rules, Bestiary, SRD Bestiary and local artwork. The host log is `Saved/Logs/RecipesFinal.log`. Test selection depends on the dataset arguments.
 
-The fixed model manifest covers 204 structs and 1,217 fields. The Objects tests also check the default values, copies and serialization of the shared Bestiary defense lists and entries. The native tag manifest contains 205 identities. Creature models and loader/browser behaviors also have dedicated Bestiary tests. Schema/default/copy/serialization, Blueprint access and reflected invocation, extraction reset/copy behavior, and domain behavior are checked separately. Do not interpret a storage contract as proof of full D&D rule semantics. Older batch counts later in this document describe historical verification runs.
+The fixed model manifest covers 209 structs and 1,254 fields. The Objects tests also check the default values, copies and serialization of the shared Bestiary defense lists and entries. The native tag manifest contains 205 identities. Creature models and loader/browser behaviors also have dedicated Bestiary tests. Schema/default/copy/serialization, Blueprint access and reflected invocation, extraction reset/copy behavior, and domain behavior are checked separately. Do not interpret a storage contract as proof of full D&D rule semantics. Older batch counts later in this document describe historical verification runs.
 
 ## Coverage
 
@@ -131,10 +131,10 @@ All test sources live under Source/Dnd5eEditor/Private/Tests and are guarded by 
 | File | Responsibility |
 | --- | --- |
 | Dnd5eTestSupport.h/.cpp | Shared in-memory fixtures, recursive default checks, storage probes, one-leaf mutation including enum-only models, and archive round-trip helpers |
-| Dnd5eModelContracts.inl | Reviewed expectations for 204 model schemas and 1,217 reflected fields across both runtime modules |
+| Dnd5eModelContracts.inl | Reviewed expectations for 209 model schemas and 1,254 reflected fields across both runtime modules |
 | Dnd5eAnnotationValueTests.cpp | Batch A reader matrix, inner-value extractor ownership/failure coverage, and nested chance-outcome traversal |
 | Dnd5eScaledRollTests.cpp | Scaling parser matrix, extractor/display/failure behavior, and opt-in raw-source versus typed-output audit |
-| Dnd5eModelTests.cpp | Parameterized model/default/Blueprint-reflection cases, copies/serialization, and 57 enum contracts |
+| Dnd5eModelTests.cpp | Parameterized model/default/Blueprint-reflection cases, copies/serialization, and 58 enum contracts |
 | Dnd5eExtractionTests.cpp | Parameterized extraction failure matrix, inner dice values, transient child-tag fixture loading, and reflected Blueprint function signatures |
 | Dnd5eNativeTagContracts.inl | Frozen expected symbol/string pairs for all 205 exported native identities |
 | Dnd5eTagTests.cpp | Native registration, uniqueness, hierarchy/role checks, and configured legacy text-import redirects |
@@ -564,6 +564,21 @@ Select `Dnd5e.Objects`. The first three cases use synthetic data. To exercise th
 The [Objects](objects.md) audit for 2.39.0 covers 37 objects across 12 publications. The records comprise 26 siege weapons, one generic object and ten other objects. There are 33 supplied ability scores, five movement entries, one special AC, five special HP values and 30 actions. Seven actions store separate attack and hit entries. The reference inventory comprises 47 inline record references, seven resolved reprints, four document links and two quick references. The reader preserved no unsupported primary fields or Content.
 
 Of 11 supplementary rows, ten have primary counterparts and one supplies shared artwork to three of those ten. The 37 primary token uses, six alternate tokens and 13 gallery image uses resolve to 50 distinct local files. All 50 decoded on Win64. The host writes the aggregate report to `Saved/Automation/ObjectAudit/coverage.tsv`. Slate tests inspect the widget tree under NullRHI, so layout and appearance still require visual inspection.
+
+## Recipes
+
+Run `Dnd5e.Recipes` for the [recipe reader and editor](recipes.md). The first three tests use synthetic documents and run without a local dataset.
+
+| Test under `Dnd5e.Recipes` | Coverage |
+| --- | --- |
+| `Reader.QuantitiesAndReferences` | Mixed sections, fraction and unit formatting, numeric yields, copied text, namespace and category isolation, qualified and unqualified links |
+| `Reader.FailuresAndRetention` | Invalid slots, quantities, units, serving combinations, duplicate identities, copy cycles, unknown fields and retention of the last valid catalog |
+| `Editor.SelectionAndReload` | Slate content, switching recipes, empty artwork state, references, inspector lifetime and refresh |
+| `LocalSnapshot` | Complete primary and supplementary import, diet counts, readable Content, link resolution, optional local artwork decoding and failed reload |
+
+Supply `-Dnd5eRecipesRoot="<data directory>"` containing `recipes.json` and `fluff-recipes.json`. Add `-Dnd5eRecipesArtworkRoot="<img directory>"` to decode each distinct image. The report goes to `Saved/Automation/RecipeAudit/coverage.tsv`. The shared model tests cover five structs and the diet enum. The inline coverage tests check both forms of `@recipe`.
+
+The 2.39.0 snapshot expects 316 recipes across five publications, 95 named groups, 3,405 ingredient lines, 80 equipment lines and 3,372 quantities. Three quantities are present but unused by their templates. The 316 supplements include one copy. There are 315 backgrounds, 230 illustrated recipes, 262 image uses and 252 distinct local files. The 28 authored recipe links yield 29 occurrences because the copied background repeats one qualified link. Of these, 27 have a publication and two omit it.
 
 ## Variant rules
 

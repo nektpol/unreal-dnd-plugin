@@ -243,6 +243,10 @@ namespace Dnd5eJsonReader
 		const bool DC = Tag.Equals(TEXT("dc"), ESearchCase::CaseSensitive);
 		const bool Hit = Tag.Equals(TEXT("hit"), ESearchCase::CaseSensitive);
 		const bool D20 = Tag.Equals(TEXT("d20"), ESearchCase::CaseSensitive);
+		if (Tag==TEXT("coinflip")&&Parts.Num()==1)
+		{
+			return ReadAdditionalAnnotation(TEXT("chance"),{TEXT("50"),Parts[0]},Token,Pointer,Inlines,State,Depth,bHandled);
+		}
 		const bool Chance = Tag.Equals(TEXT("chance"), ESearchCase::CaseSensitive);
 		bHandled = DC || Hit || D20 || Chance;
 		if (!bHandled) { return true; }

@@ -223,6 +223,19 @@ namespace Dnd5eJsonReader
 		return {};
 	}
 
+	static bool IsBareLinkHost(const FString& Host)
+	{
+		if (Host.Len() > 253 || !Host.Contains(TEXT("."))) { return false; }
+		TArray<FString> Labels;
+		Host.ParseIntoArray(Labels, TEXT("."), false);
+		for (const FString& Label : Labels)
+		{
+			if (Label.IsEmpty() || Label.Len() > 63 || Label.StartsWith(TEXT("-")) || Label.EndsWith(TEXT("-"))) { return false; }
+			for (TCHAR C : Label) { if (!FChar::IsAlnum(C) && C != TEXT('-')) { return false; } }
+		}
+		return Labels.Num() >= 2 && FChar::IsAlpha(Labels.Last()[0]);
+	}
+
 	bool ReadInlineToken(const FString& Token, const FString& Pointer, TArray<FDnd5eInlineContent>& Inlines, FReadState& State, int32 Depth)
 	{
 		int32 BodyStart = 2;
@@ -302,10 +315,20 @@ namespace Dnd5eJsonReader
 		{
 			if (!ReadRecordReference(Tag, Parts, Token, Pointer, Inlines, State, Depth)) { return false; }
 		}
-		else if (Tag.Equals(TEXT("link"), ESearchCase::CaseSensitive) && Parts.Num() == 2 && (Parts[1].StartsWith(TEXT("https://"), ESearchCase::IgnoreCase) || Parts[1].StartsWith(TEXT("http://"), ESearchCase::IgnoreCase)))
+		else if (Tag.Equals(TEXT("link"), ESearchCase::CaseSensitive) && (Parts.Num() == 1 || Parts.Num() == 2))
 		{
 			FDnd5eExternalLinkContent Link;
-			Link.Url = Parts[1];
+			Link.Url = Parts.Last();
+			if (!Link.Url.StartsWith(TEXT("https://"), ESearchCase::IgnoreCase) && !Link.Url.StartsWith(TEXT("http://"), ESearchCase::IgnoreCase))
+			{
+				// A single bare hostname doubles as the display label. Keep the source format's default scheme.
+				if (Parts.Num() != 1 || !IsBareLinkHost(Link.Url))
+				{
+					UnsupportedInline(Token, Pointer, Inlines, State);
+					return true;
+				}
+				Link.Url = TEXT("http://") + Link.Url;
+			}
 			Link.SourceFormat = TEXT("5etools");
 			Link.SourceReference = Token;
 			if (!ReadInlines(Parts[0], Pointer, Link.Display, State, Depth + 1)) { return false; }

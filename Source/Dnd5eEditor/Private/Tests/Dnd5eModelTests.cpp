@@ -2,6 +2,7 @@
 #if WITH_DEV_AUTOMATION_TESTS
 
 #include "Dnd5eTestSupport.h"
+#include "Readers/Recipes/Dnd5eJsonRecipeReader.h"
 #include "Rules/Dnd5eVariantRuleDetails.h"
 #include "Grants/Dnd5eGrantTypes.h"
 #include "Options/Dnd5eOptionLibrary.h"
@@ -109,6 +110,7 @@ namespace
 			{ TEXT("EDnd5eVehicleKind"), &StaticEnum<EDnd5eVehicleKind>, { TEXT("Unspecified"), TEXT("Ship"), TEXT("Spelljammer"), TEXT("InfernalWarMachine"), TEXT("ElementalAirship"), TEXT("Creature"), TEXT("Object"), TEXT("Upgrade") } },
 			{ TEXT("EDnd5eVariantRuleType"), &StaticEnum<EDnd5eVariantRuleType>, { TEXT("Unspecified"), TEXT("Core"), TEXT("Optional"), TEXT("Prerelease"), TEXT("Variant"), TEXT("VariantOptional"), TEXT("VariantVariant"), TEXT("Unknown") } },
 			{ TEXT("EDnd5eVariantRuleLayout"), &StaticEnum<EDnd5eVariantRuleLayout>, { TEXT("Unspecified"), TEXT("Entries"), TEXT("Section") } },
+			{ TEXT("EDnd5eRecipeDiet"), &StaticEnum<EDnd5eRecipeDiet>, { TEXT("Unspecified"), TEXT("Vegan"), TEXT("Vegetarian"), TEXT("Omnivore") } },
 			{ TEXT("EDnd5eCultBoonKind"), &StaticEnum<EDnd5eCultBoonKind>, { TEXT("Unspecified"), TEXT("Cult"), TEXT("Boon") } },
 			{ TEXT("EDnd5eDeckKind"), &StaticEnum<EDnd5eDeckKind>, { TEXT("Unspecified"), TEXT("Deck"), TEXT("Card") } },
 			{ TEXT("EDnd5eThreat"), &StaticEnum<EDnd5eThreat>, { TEXT("Unspecified"), TEXT("Setback"), TEXT("Nuisance"), TEXT("Moderate"), TEXT("Dangerous"), TEXT("Deadly") } },

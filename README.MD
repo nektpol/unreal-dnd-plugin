@@ -14,6 +14,8 @@ The [item foundation](docs/item-model.md) now provides a Blueprint-visible item 
 
 [Traps and Hazards](docs/traps-hazards.md) share a catalog and keep separate publication identities. Open **Tools → Dnd5e Traps and Hazards Browser** to inspect tier ratings, triggers, effects, initiative, countermeasures, diagrams and reprints.
 
+Open **Tools → Dnd5e Recipes Browser** to read [recipes](docs/recipes.md) with measured ingredients, serving ranges, equipment, instructions, cook’s notes and local illustrations.
+
 Open **Tools → Dnd5e Variant Rules Browser** to compare [rule publications](docs/variant-rules.md), read tables and follow links to other rules and hazards.
 
 Open **Tools → Dnd5e Cults and Boons Browser** to read [cults and boons](docs/cults-boons.md), inspect signature spells and compare earlier and later printings.

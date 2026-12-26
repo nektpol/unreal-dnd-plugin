@@ -39,6 +39,7 @@
 #include "Browser/Vehicles/SDnd5eVehicleBrowser.h"
 #include "Browser/Deities/SDnd5eDeityBrowser.h"
 #include "Browser/VariantRules/SDnd5eVariantRuleBrowser.h"
+#include "Browser/Recipes/SDnd5eRecipeBrowser.h"
 #include "Browser/CultsBoons/SDnd5eCultBoonBrowser.h"
 #include "Browser/Decks/SDnd5eDeckBrowser.h"
 #include "Settings/Bastions/Dnd5eEditorFacilityDatasetSettings.h"
@@ -47,6 +48,7 @@
 #include "Settings/Vehicles/Dnd5eEditorVehicleDatasetSettings.h"
 #include "Settings/Deities/Dnd5eEditorDeityDatasetSettings.h"
 #include "Settings/VariantRules/Dnd5eEditorVariantRuleDatasetSettings.h"
+#include "Settings/Recipes/Dnd5eEditorRecipeDatasetSettings.h"
 #include "Settings/CultsBoons/Dnd5eEditorCultBoonDatasetSettings.h"
 #include "Settings/Decks/Dnd5eEditorDeckDatasetSettings.h"
 #include "Subsystems/Bastions/Dnd5eEditorFacilityDatasetSubsystem.h"
@@ -55,6 +57,7 @@
 #include "Subsystems/Vehicles/Dnd5eEditorVehicleDatasetSubsystem.h"
 #include "Subsystems/Deities/Dnd5eEditorDeityDatasetSubsystem.h"
 #include "Subsystems/VariantRules/Dnd5eEditorVariantRuleDatasetSubsystem.h"
+#include "Subsystems/Recipes/Dnd5eEditorRecipeDatasetSubsystem.h"
 #include "Subsystems/CultsBoons/Dnd5eEditorCultBoonDatasetSubsystem.h"
 #include "Subsystems/Decks/Dnd5eEditorDeckDatasetSubsystem.h"
 #include "Browser/Psionics/SDnd5ePsionicBrowser.h"
@@ -78,6 +81,7 @@ namespace
     const FName VehicleBrowserTabName(TEXT("Dnd5eVehicleBrowser"));
     const FName DeityBrowserTabName(TEXT("Dnd5eDeityBrowser"));
     const FName VariantRuleBrowserTabName(TEXT("Dnd5eVariantRuleBrowser"));
+    const FName RecipeBrowserTabName(TEXT("Dnd5eRecipeBrowser"));
     const FName CultBoonBrowserTabName(TEXT("Dnd5eCultBoonBrowser"));
     const FName DeckBrowserTabName(TEXT("Dnd5eDeckBrowser"));
     const FName PsionicBrowserTabName(TEXT("Dnd5ePsionicBrowser"));
@@ -130,6 +134,8 @@ void FDnd5eEditorModule::StartupModule()
         .SetDisplayName(LOCTEXT("DeityBrowserTitle","Dnd5e Deities Browser")).SetMenuType(ETabSpawnerMenuType::Hidden);
     FGlobalTabmanager::Get()->RegisterNomadTabSpawner(VariantRuleBrowserTabName,FOnSpawnTab::CreateRaw(this,&FDnd5eEditorModule::SpawnVariantRuleBrowser))
         .SetDisplayName(LOCTEXT("VariantRuleBrowserTitle","Dnd5e Variant Rules Browser")).SetMenuType(ETabSpawnerMenuType::Hidden);
+    FGlobalTabmanager::Get()->RegisterNomadTabSpawner(RecipeBrowserTabName,FOnSpawnTab::CreateRaw(this,&FDnd5eEditorModule::SpawnRecipeBrowser))
+        .SetDisplayName(LOCTEXT("RecipeBrowserTitle","Dnd5e Recipes Browser")).SetMenuType(ETabSpawnerMenuType::Hidden);
     FGlobalTabmanager::Get()->RegisterNomadTabSpawner(CultBoonBrowserTabName,FOnSpawnTab::CreateRaw(this,&FDnd5eEditorModule::SpawnCultBoonBrowser))
         .SetDisplayName(LOCTEXT("CultBoonBrowserTitle","Dnd5e Cults and Boons Browser")).SetMenuType(ETabSpawnerMenuType::Hidden);
     FGlobalTabmanager::Get()->RegisterNomadTabSpawner(DeckBrowserTabName,FOnSpawnTab::CreateRaw(this,&FDnd5eEditorModule::SpawnDeckBrowser))
@@ -182,6 +188,7 @@ void FDnd5eEditorModule::ShutdownModule()
         if (TSharedPtr<SDockTab> Tab=VehicleBrowserTab.Pin()) { Tab->SetContent(SNullWidget::NullWidget);Tab->RequestCloseTab(); }
         if (TSharedPtr<SDockTab> Tab=DeityBrowserTab.Pin()) { Tab->SetContent(SNullWidget::NullWidget);Tab->RequestCloseTab(); }
         if (TSharedPtr<SDockTab> Tab=VariantRuleBrowserTab.Pin()) { Tab->SetContent(SNullWidget::NullWidget);Tab->RequestCloseTab(); }
+        if (TSharedPtr<SDockTab> Tab=RecipeBrowserTab.Pin()) { Tab->SetContent(SNullWidget::NullWidget);Tab->RequestCloseTab(); }
         if (TSharedPtr<SDockTab> Tab=CultBoonBrowserTab.Pin()) { Tab->SetContent(SNullWidget::NullWidget);Tab->RequestCloseTab(); }
         if (TSharedPtr<SDockTab> Tab=DeckBrowserTab.Pin()) { Tab->SetContent(SNullWidget::NullWidget);Tab->RequestCloseTab(); }
         FGlobalTabmanager::Get()->UnregisterNomadTabSpawner(ObjectBrowserTabName);
@@ -189,6 +196,7 @@ void FDnd5eEditorModule::ShutdownModule()
         FGlobalTabmanager::Get()->UnregisterNomadTabSpawner(VehicleBrowserTabName);
         FGlobalTabmanager::Get()->UnregisterNomadTabSpawner(DeityBrowserTabName);
         FGlobalTabmanager::Get()->UnregisterNomadTabSpawner(VariantRuleBrowserTabName);
+        FGlobalTabmanager::Get()->UnregisterNomadTabSpawner(RecipeBrowserTabName);
         FGlobalTabmanager::Get()->UnregisterNomadTabSpawner(CultBoonBrowserTabName);
         FGlobalTabmanager::Get()->UnregisterNomadTabSpawner(DeckBrowserTabName);
         if (TSharedPtr<SDockTab> Tab=PsionicBrowserTab.Pin()) { Tab->SetContent(SNullWidget::NullWidget);Tab->RequestCloseTab(); }
@@ -203,6 +211,7 @@ void FDnd5eEditorModule::ShutdownModule()
     VehicleBrowserTab.Reset();
     DeityBrowserTab.Reset();
     VariantRuleBrowserTab.Reset();
+    RecipeBrowserTab.Reset();
     CultBoonBrowserTab.Reset();
     DeckBrowserTab.Reset();
     PsionicBrowserTab.Reset();
@@ -252,10 +261,13 @@ void FDnd5eEditorModule::RegisterMenus()
     Section.AddMenuEntry("Dnd5eLoadDeityDataset",LOCTEXT("LoadDeities","Load Dnd5e Deities Dataset"),LOCTEXT("LoadDeitiesTip","Load deities and optional piety rewards."),FSlateIcon(),FUIAction(FExecuteAction::CreateRaw(this,&FDnd5eEditorModule::LoadDeityDataset)));
     Section.AddMenuEntry("Dnd5eDeityBrowser",LOCTEXT("DeityBrowser","Dnd5e Deities Browser"),LOCTEXT("DeityBrowserTip","Inspect pantheons, domains, holy symbols and piety rewards."),FSlateIcon(),FUIAction(FExecuteAction::CreateRaw(this,&FDnd5eEditorModule::OpenDeityBrowser)));
     Section.AddMenuEntry("Dnd5eVariantRuleDatasetSettings",LOCTEXT("VariantRuleSettings","Dnd5e Variant Rules Dataset Settings"),LOCTEXT("VariantRuleSettingsTip","Choose a local data directory and publication namespace."),FSlateIcon(),FUIAction(FExecuteAction::CreateRaw(this,&FDnd5eEditorModule::OpenVariantRuleDatasetSettings)));
+    Section.AddMenuEntry("Dnd5eRecipeDatasetSettings",LOCTEXT("RecipeSettings","Dnd5e Recipes Dataset Settings"),LOCTEXT("RecipeSettingsTip","Choose a local data directory and publication namespace."),FSlateIcon(),FUIAction(FExecuteAction::CreateRaw(this,&FDnd5eEditorModule::OpenRecipeDatasetSettings)));
     Section.AddMenuEntry("Dnd5eCultBoonDatasetSettings",LOCTEXT("CultBoonSettings","Dnd5e Cults and Boons Dataset Settings"),LOCTEXT("CultBoonSettingsTip","Choose a local data directory and publication namespace."),FSlateIcon(),FUIAction(FExecuteAction::CreateRaw(this,&FDnd5eEditorModule::OpenCultBoonDatasetSettings)));
     Section.AddMenuEntry("Dnd5eLoadVariantRuleDataset",LOCTEXT("LoadVariantRules","Load Dnd5e Variant Rules Dataset"),LOCTEXT("LoadVariantRulesTip","Load the local rule publications and reprints."),FSlateIcon(),FUIAction(FExecuteAction::CreateRaw(this,&FDnd5eEditorModule::LoadVariantRuleDataset)));
+    Section.AddMenuEntry("Dnd5eLoadRecipeDataset",LOCTEXT("LoadRecipes","Load Dnd5e Recipes Dataset"),LOCTEXT("LoadRecipesTip","Load recipes and optional text and artwork."),FSlateIcon(),FUIAction(FExecuteAction::CreateRaw(this,&FDnd5eEditorModule::LoadRecipeDataset)));
     Section.AddMenuEntry("Dnd5eLoadCultBoonDataset",LOCTEXT("LoadCultsBoons","Load Dnd5e Cults and Boons Dataset"),LOCTEXT("LoadCultsBoonsTip","Load cults, boons and their reprint links."),FSlateIcon(),FUIAction(FExecuteAction::CreateRaw(this,&FDnd5eEditorModule::LoadCultBoonDataset)));
     Section.AddMenuEntry("Dnd5eVariantRuleBrowser",LOCTEXT("VariantRuleBrowser","Dnd5e Variant Rules Browser"),LOCTEXT("VariantRuleBrowserTip","Browse rule descriptions, tables, illustrations and related publications."),FSlateIcon(),FUIAction(FExecuteAction::CreateRaw(this,&FDnd5eEditorModule::OpenVariantRuleBrowser)));
+    Section.AddMenuEntry("Dnd5eRecipeBrowser",LOCTEXT("RecipeBrowser","Dnd5e Recipes Browser"),LOCTEXT("RecipeBrowserTip","Inspect ingredients, yields, equipment and cooking instructions."),FSlateIcon(),FUIAction(FExecuteAction::CreateRaw(this,&FDnd5eEditorModule::OpenRecipeBrowser)));
     Section.AddMenuEntry("Dnd5eCultBoonBrowser",LOCTEXT("CultBoonBrowser","Dnd5e Cults and Boons Browser"),LOCTEXT("CultBoonBrowserTip","Inspect cult goals, typical cultists, ability adjustments and signature spells."),FSlateIcon(),FUIAction(FExecuteAction::CreateRaw(this,&FDnd5eEditorModule::OpenCultBoonBrowser)));
     Section.AddMenuEntry("Dnd5eDeckDatasetSettings",LOCTEXT("DeckSettings","Dnd5e Decks and Cards Dataset Settings"),LOCTEXT("DeckSettingsTip","Choose a local data directory and publication namespace."),FSlateIcon(),FUIAction(FExecuteAction::CreateRaw(this,&FDnd5eEditorModule::OpenDeckDatasetSettings)));
     Section.AddMenuEntry("Dnd5eLoadDeckDataset",LOCTEXT("LoadDecks","Load Dnd5e Decks and Cards Dataset"),LOCTEXT("LoadDecksTip","Load decks, ordered card lists and spreads."),FSlateIcon(),FUIAction(FExecuteAction::CreateRaw(this,&FDnd5eEditorModule::LoadDeckDataset)));
@@ -624,6 +636,28 @@ void FDnd5eEditorModule::OpenVariantRuleBrowser() { FGlobalTabmanager::Get()->Tr
 TSharedRef<SDockTab> FDnd5eEditorModule::SpawnVariantRuleBrowser(const FSpawnTabArgs& Args)
 {
  TSharedRef<SDockTab> Tab=SNew(SDockTab).TabRole(ETabRole::NomadTab)[SNew(SDnd5eVariantRuleBrowser)];VariantRuleBrowserTab=Tab;return Tab;
+}
+void FDnd5eEditorModule::OpenRecipeDatasetSettings()
+{
+ const auto* Settings=GetDefault<UDnd5eEditorRecipeDatasetSettings>();
+ FModuleManager::LoadModuleChecked<ISettingsModule>(TEXT("Settings")).ShowViewer(Settings->GetContainerName(),Settings->GetCategoryName(),Settings->GetSectionName());
+}
+void FDnd5eEditorModule::LoadRecipeDataset()
+{
+ FMessageLog Log(DatasetLogName);Log.SuppressLoggingToOutputLog();Log.NewPage(LOCTEXT("RecipeLoadPage","Recipes dataset load"));
+ auto* Session=GEditor?GEditor->GetEditorSubsystem<UDnd5eEditorRecipeDatasetSubsystem>():nullptr;
+ if (!Session) { Log.Error(LOCTEXT("RecipeSessionUnavailable","The editor recipes dataset service is unavailable."));Log.Open(EMessageSeverity::Info,true);return; }
+ auto* Settings=GetMutableDefault<UDnd5eEditorRecipeDatasetSettings>();Settings->SaveConfig();
+ const auto& Result=Session->LoadSelection(Settings->DatasetRoot.Path,Settings->DatasetNamespace,Settings->bIncludeSupplementary);
+ if (Result.Status==EDnd5eJsonReadStatus::Success)
+ { Log.Info(FText::Format(LOCTEXT("RecipesLoaded","Loaded {0} recipes with {1} diagnostics."),FText::AsNumber(Result.RecordCount),FText::AsNumber(Result.Diagnostics.Num()))); }
+ else { Log.Error(FText::Format(LOCTEXT("RecipeLoadFailure","Load failed. The active recipes catalog still contains {0} records."),FText::AsNumber(Session->GetRecordCount()))); }
+ WriteDatasetDiagnostics(Log,Result.Diagnostics);Log.Open(EMessageSeverity::Info,true);
+}
+void FDnd5eEditorModule::OpenRecipeBrowser() { FGlobalTabmanager::Get()->TryInvokeTab(RecipeBrowserTabName); }
+TSharedRef<SDockTab> FDnd5eEditorModule::SpawnRecipeBrowser(const FSpawnTabArgs& Args)
+{
+ TSharedRef<SDockTab> Tab=SNew(SDockTab).TabRole(ETabRole::NomadTab)[SNew(SDnd5eRecipeBrowser)];RecipeBrowserTab=Tab;return Tab;
 }
 void FDnd5eEditorModule::OpenCultBoonDatasetSettings()
 {
