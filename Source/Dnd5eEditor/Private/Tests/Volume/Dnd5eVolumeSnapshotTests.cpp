@@ -30,8 +30,10 @@ bool FDnd5eVolumeSnapshotTest::RunTest(const FString& Parameters)
  auto* Catalog=Session->GetCatalog();
  if (!TestTrue(TEXT("Published local catalog"),Load.Status==EDnd5eJsonReadStatus::Success&&Catalog&&Changes==1)) { return false; }
  const auto Ids=Catalog->QueryIds(NS);
- int32 Books=0,Adventures=0,ChapterCount=0,Headings=0,Located=0,Nodes=0,Images=0,Maps=0,Player=0,Regions=0,Hits=0;
+ int32 Books=0,Adventures=0,ChapterCount=0,Headings=0,Located=0,LocatedOutsideChapter=0,Nodes=0,Images=0,Maps=0,Player=0,Regions=0,Hits=0;
  int32 Anchors=0,Parents=0,FoundParents=0,Links=0,Resolved=0;
+ FString Missing=TEXT("body_file\tchapter_index\theading_index\n");
+ FString Destinations=TEXT("body_file\tchapter_index\theading_index\ttarget_body_file\ttarget_chapter_index\ttarget_pointer\n");
  FString ArtRoot;
  FParse::Value(FCommandLine::Get(),TEXT("Dnd5eVolumeArtRoot="),ArtRoot);
  int32 Local=0,Decoded=0;
@@ -63,7 +65,23 @@ bool FDnd5eVolumeSnapshotTest::RunTest(const FString& Parameters)
    Headings+=C.Headings.Num();
    Nodes+=C.Nodes.Num();
    Images+=C.Images.Num();
-   for (const auto& H:C.Headings) { Located+=C.Nodes.IsValidIndex(H.Node); }
+   for (int32 Heading=0;Heading<C.Headings.Num();++Heading)
+   {
+    FDnd5eVolumeLocation Target;
+    if (Catalog->FindIndexHeading(Id,I,Heading,Target))
+    {
+     ++Located;
+     LocatedOutsideChapter+=Target.RecordId!=Id||Target.ChapterIndex!=I;
+     const auto* TargetRecord=Catalog->FindRecord(Target.RecordId);
+     if (!TargetRecord||!TargetRecord->Chapters.IsValidIndex(Target.ChapterIndex)||
+         !TargetRecord->Chapters[Target.ChapterIndex].Nodes.IsValidIndex(Target.NodeIndex))
+     { AddError(TEXT("Index heading returned an invalid navigation target."));return false; }
+     const auto& Node=TargetRecord->Chapters[Target.ChapterIndex].Nodes[Target.NodeIndex];
+     Destinations+=FString::Printf(TEXT("%s\t%d\t%d\t%s\t%d\t%s\n"),
+      *R->BodyFile,I,Heading,*TargetRecord->BodyFile,Target.ChapterIndex,*Node.JsonPointer);
+    }
+    else { Missing+=FString::Printf(TEXT("%s\t%d\t%d\n"),*R->BodyFile,I,Heading); }
+   }
    for (int32 J=0;J<C.Nodes.Num();++J)
    {
     const auto& N=C.Nodes[J];
@@ -116,6 +134,9 @@ bool FDnd5eVolumeSnapshotTest::RunTest(const FString& Parameters)
  ReportValue(TEXT("Parents"),Parents); TestEqual(TEXT("Parents"),Parents,983);
  ReportValue(TEXT("Nodes"),Nodes);
  ReportValue(TEXT("Located"),Located);
+ ReportValue(TEXT("LocatedOutsideChapter"),LocatedOutsideChapter);
+ TestEqual(TEXT("Published headings with verified destinations"),Located,15106);
+ TestEqual(TEXT("Explicit redirect and matching chapter destinations"),LocatedOutsideChapter,32);
  ReportValue(TEXT("Hits"),Hits);
  ReportValue(TEXT("FoundParents"),FoundParents);
  ReportValue(TEXT("Links"),Links);
@@ -127,6 +148,8 @@ bool FDnd5eVolumeSnapshotTest::RunTest(const FString& Parameters)
  if (!ArtRoot.IsEmpty()) { TestEqual(TEXT("Decode cover, illustration, player and GM examples"),Decoded,4); }
  const auto Dir=FPaths::Combine(FPaths::ProjectSavedDir(),TEXT("Automation/VolumeAudit"));
  IFileManager::Get().MakeDirectory(*Dir,true);
+ TestTrue(TEXT("Write heading destination positions"),FFileHelper::SaveStringToFile(Destinations,*FPaths::Combine(Dir,TEXT("heading-destinations.tsv"))));
+ TestTrue(TEXT("Write unlocated heading positions"),FFileHelper::SaveStringToFile(Missing,*FPaths::Combine(Dir,TEXT("unlocated-headings.tsv"))));
  TestTrue(TEXT("Write aggregate evidence"),FFileHelper::SaveStringToFile(Report,*FPaths::Combine(Dir,TEXT("coverage.tsv"))));AddInfo(Report);
  CollectGarbage(RF_NoFlags);
  const auto Failed=Session->LoadSelection(FPaths::Combine(Root,TEXT("missing-directory")),NS).Status;

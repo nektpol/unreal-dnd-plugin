@@ -188,7 +188,11 @@ namespace Dnd5eJsonReader::Volume
    Link.Node=Node;
    Link.SourceReference=Ref;
    Link.Label=Parts[0];
-   if (Tag==TEXT("area")) { Link.Area=Parts[1];continue; }
+   if (Tag==TEXT("area"))
+   {
+    if (!TryReadAreaDestination(Parts,Link.Label,Link.Area)) { C.Links.Pop(); }
+    continue;
+   }
    Link.DocumentKind=Tag==TEXT("book")?Dnd5e::Document::Kind::Book:Dnd5e::Document::Kind::Adventure;
    Link.DocumentId=Parts[1].TrimStartAndEnd();
    if (Parts.Num()>2&&!Parts[2].IsEmpty()&&!TryParseBoundedIntegerToken(Parts[2],0,65535,Link.ChapterIndex)) { Link.ChapterIndex=-2; }
@@ -343,6 +347,7 @@ namespace Dnd5eJsonReader::Volume
     H.Node=Dnd5e::Volume::FindHeading(C,H.Text,H.Index>=0?H.Index:Next);
     ++Next;
     if (H.Node==INDEX_NONE) { H.Node=Dnd5e::Volume::FindHeading(C,H.Text); }
+    if (H.Node==INDEX_NONE) { H.Node=Dnd5e::Volume::FindHeadingFallback(C,H); }
    }
   }
   auto& Origin=R.Header.Provenance.AddDefaulted_GetRef();

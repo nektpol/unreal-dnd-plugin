@@ -131,6 +131,18 @@ struct DND5E_API FDnd5eUnsupportedContent
 };
 
 USTRUCT(BlueprintType)
+struct DND5E_API FDnd5eAbilityAnnotationValue
+{
+	GENERATED_BODY()
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Dnd5e|AnnotationContent")
+	FGameplayTag Ability;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Dnd5e|AnnotationContent")
+	int32 Amount = 0;
+};
+
+USTRUCT(BlueprintType)
 struct DND5E_API FDnd5eAnnotationContent
 {
 	GENERATED_BODY()

@@ -280,6 +280,18 @@ namespace
 			return V && ((V->Kind == EDnd5eNumberKind::Integer && V->Integer >= 0) ||
 				(V->Kind == EDnd5eNumberKind::Literal && Identity(V->SourceLiteral))) ? FDnd5eNumber::StaticStruct() : nullptr;
 		}
+		if (X.Kind == AbilityScore || X.Kind == SavingThrow)
+		{
+			using namespace Dnd5e::Ability;
+			const auto* Value = X.Value.GetPtr<FDnd5eAbilityAnnotationValue>();
+			if (!Value || (X.Kind == AbilityScore && (Value->Amount < 0 || Value->Amount > 30))) { return nullptr; }
+			for (const FGameplayTag Ability : {Strength.GetTag(), Dexterity.GetTag(), Constitution.GetTag(),
+				Intelligence.GetTag(), Wisdom.GetTag(), Charisma.GetTag()})
+			{
+				if (Value->Ability == Ability) { return FDnd5eAbilityAnnotationValue::StaticStruct(); }
+			}
+			return nullptr;
+		}
 		if (X.Kind == AttackRoll || X.Kind == D20Roll || X.Kind == SkillCheck)
 		{
 			const auto* V = X.Value.GetPtr<FDnd5eD20Roll>();

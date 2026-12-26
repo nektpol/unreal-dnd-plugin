@@ -199,6 +199,9 @@ namespace Dnd5eBrowserText
 				FDnd5eTextContent Text;
 				FDnd5eFormattedContent Formatted;
                 FDnd5eTooltipContent Tooltip; FDnd5ePageLinkContent PageLink;
+				FDnd5eDocumentLinkContent DocumentLink;
+				FDnd5eQuickReferenceContent QuickReference;
+				FDnd5eQueryLinkContent QueryLink;
 				FDnd5eReferenceContent Reference;
 				FDnd5eAnnotationContent Annotation;
 				FDnd5eNumberContent Number;
@@ -219,6 +222,18 @@ namespace Dnd5eBrowserText
 				else if (const auto* Anchor=Inline.Payload.GetPtr<FDnd5eAnchorLinkContent>(); Inline.Kind==Dnd5e::Content::Inline::AnchorLink&&Anchor)
 				{ AppendPreviewInlines(Anchor->Display,Writer,Depth+1,Emphasis); }
 				else if (UDnd5eContentLibrary::TryGetPageLink(Inline,PageLink)) { AppendPreviewInlines(PageLink.Display,Writer,Depth+1,Emphasis); }
+				else if (UDnd5eContentLibrary::TryGetDocumentLink(Inline, DocumentLink))
+				{
+					AppendPreviewInlines(DocumentLink.Display, Writer, Depth + 1, Emphasis);
+				}
+				else if (UDnd5eContentLibrary::TryGetQuickReference(Inline, QuickReference))
+				{
+					AppendPreviewInlines(QuickReference.Display, Writer, Depth + 1, Emphasis);
+				}
+				else if (UDnd5eContentLibrary::TryGetQueryLink(Inline, QueryLink))
+				{
+					AppendPreviewInlines(QueryLink.Display, Writer, Depth + 1, Emphasis);
+				}
 				else if (UDnd5eContentLibrary::TryGetReference(Inline, Reference))
 				{
 					if (!Reference.Display.IsEmpty()) { AppendPreviewInlines(Reference.Display, Writer, Depth + 1, Emphasis); }

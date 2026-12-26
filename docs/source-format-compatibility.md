@@ -280,6 +280,14 @@ The implemented storage contracts are [Media reference](shared-models.md#media-r
 
 Supplied width and height each occurred 17,048 times and were positive integers: widths 28–11,873 and heights 79–9,000. These fit int32. Layout maxima are different fields and must not replace intrinsic dimensions. The gallery renderer's temporary title/credit padding and removal of imageType are display behavior; normalized storage must retain original roles and metadata. The model does not depend on website base URLs, browser state, dynamic viewers, or automatic media downloads.
 
+### Additional inline and entry markup
+
+Area references preserve the local ID and render the source's `area`, `Area`, or complete-label form. The content reader recognizes comic headings and notes, underline and strike aliases, monospace and keyboard labels, subscript and superscript, highlights, size and capitalization styles, combined named styles, six-digit hex colors and named CSS color tokens. Formatting is represented by tags and original source markup. The volume browser renders readable plain text from those runs.
+
+Ability score and saving throw annotations retain an ability tag and the source score or signed modifier. Explicit dice and coin-flip markup remains data. Recipe unit labels preserve their source token and use the explicit plural label for numeric quantities above one. Template quantities keep the singular label until a value is supplied. Homebrew display markup preserves the replacement and original text as tooltip data. Companion-lore markup retains the target record selector and the authored lore tag. The filter reader retains the optional preserve flag as a source clause.
+
+Shared content galleries keep typed image children. Wrappers, inline blocks and flow charts preserve their ordered children as sections. Generic ability entries preserve their inline expression and retain the supplied attributes in source metadata. The volume reader retains the recursive chapter structure for layout hints it does not draw.
+
 ## Follow-up status and remaining gaps
 
 Long-term support requires [semantic coverage](shared-models.md#semantic-coverage) across all fifth-edition rules in scope, including semantics expressed in prose. The structural audit below covers source forms and storage mappings; it is not an exhaustive inventory or verification of D&D rules. Fallback preservation can support partial releases while semantic models are incomplete, but does not mark the corresponding rules supported. Difficulty-class forms such as `@dc` and `@dcYourSpellSave` are examples of unfinished typed work, with no special priority established by their use as examples.

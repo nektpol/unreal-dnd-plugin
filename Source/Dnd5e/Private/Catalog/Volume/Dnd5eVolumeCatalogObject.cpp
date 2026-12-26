@@ -26,6 +26,11 @@ bool UDnd5eVolumeCatalogObject::FollowLink(const FDnd5eRecordId& From,const FDnd
  return Catalog.FollowLink(From,Link,Out);
 }
 
+bool UDnd5eVolumeCatalogObject::FindIndexHeading(const FDnd5eRecordId& Id,int32 ChapterIndex,int32 HeadingIndex,FDnd5eVolumeLocation& Out) const
+{
+ return Catalog.FindIndexHeading(Id,ChapterIndex,HeadingIndex,Out);
+}
+
 bool UDnd5eVolumeCatalogObject::FindMapParent(const FDnd5eRecordId& Id,int32 ChapterIndex,int32 ImageIndex,FDnd5eVolumeLocation& Out) const
 {
  return Catalog.FindMapParent(Id,ChapterIndex,ImageIndex,Out);

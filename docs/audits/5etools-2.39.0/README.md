@@ -44,6 +44,8 @@ The external item audit loaded 2,861 primary records and 102 definitions before 
 
 The [cross-catalog reference audit](reference-audit.md) records the source-level outcomes and the subsequent resolver changes.
 
+The [volume heading and markup audit](volume-markup-audit.md) records the disposition of the 96 original unlocated headings and the before-and-after parser measurements.
+
 ## Follow-up order
 
 1. Review the high-frequency item metadata and Bestiary provenance fields. Classify gameplay-relevant fields for typed readers and identify upstream search or display hints that can stay raw.

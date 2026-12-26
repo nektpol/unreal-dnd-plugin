@@ -20,9 +20,40 @@ namespace Dnd5eJsonReader
 		}
 	}
 
+	bool TryReadAreaDestination(const TArray<FString>& Parts, FString& Label, FString& Anchor)
+	{
+		if (Parts.Num() < 2 || Parts.Num() > 3 || Parts[0].IsEmpty() || !IsValidIdentityText(Parts[1])) { return false; }
+		const FString Flags = Parts.Num() == 3 ? Parts[2] : FString{};
+		for (const TCHAR Flag : Flags)
+		{
+			if (Flag != TEXT('u') && Flag != TEXT('x')) { return false; }
+		}
+		Label = Flags.Contains(TEXT("x"), ESearchCase::CaseSensitive) ? Parts[0] :
+			(Flags.Contains(TEXT("u"), ESearchCase::CaseSensitive) ? TEXT("Area ") : TEXT("area ")) + Parts[0];
+		Anchor = Parts[1];
+		return true;
+	}
+
 	bool ReadDestination(const FString& Tag, const TArray<FString>& Parts, const FString& Token, const FString& Pointer,
 		TArray<FDnd5eInlineContent>& Inlines, FReadState& State, int32 Depth, bool& Handled)
 	{
+		if (Tag == TEXT("homebrew"))
+		{
+			Handled = true;
+			if (Parts.IsEmpty() || Parts.Num() > 2 || (Parts[0].IsEmpty() && (Parts.Num() == 1 || Parts[1].IsEmpty())))
+			{
+				UnsupportedInline(Token, Pointer, Inlines, State);
+				return true;
+			}
+			FDnd5eTooltipContent Value;
+			Value.SourceFormat = TEXT("5etools");
+			Value.SourceReference = Token;
+			Value.Tooltip = Parts.Num() == 2 && !Parts[1].IsEmpty() ? TEXT("Original: ") + Parts[1] : TEXT("Homebrew addition");
+			const FString Label = Parts[0].IsEmpty() ? TEXT("Removed text: ") + Parts[1] : Parts[0];
+			if (!ReadInlines(Label, Pointer, Value.Display, State, Depth + 1)) { return false; }
+			AppendDestination(Dnd5e::Content::Inline::Tooltip, MoveTemp(Value), Pointer, Inlines, State);
+			return true;
+		}
   if (Tag==TEXT("tip"))
   {
    Handled=true;if (Parts.Num()!=2||Parts[0].IsEmpty()||Parts[1].IsEmpty()) { UnsupportedInline(Token,Pointer,Inlines,State);return true; }
@@ -72,6 +103,13 @@ namespace Dnd5eJsonReader
 		FDnd5eQueryLinkContent Value; Value.TargetPage = Parts[1].TrimStartAndEnd();
 		for (int32 Index = 2; Index < Parts.Num(); ++Index)
 		{
+			if (Parts[Index].Equals(TEXT("preserve"), ESearchCase::CaseSensitive))
+			{
+				auto& Flag = Value.Clauses.AddDefaulted_GetRef();
+				Flag.Field = TEXT("preserve");
+				Flag.SourceClause = Parts[Index];
+				continue;
+			}
 			const int32 Equals = Parts[Index].Find(TEXT("="), ESearchCase::CaseSensitive);
 			if (Equals <= 0 || !IsValidIdentityText(Parts[Index].Left(Equals).TrimStartAndEnd())) { return Unsupported(); }
 			FDnd5eQueryClause Clause; Clause.Field = Parts[Index].Left(Equals).TrimStartAndEnd();

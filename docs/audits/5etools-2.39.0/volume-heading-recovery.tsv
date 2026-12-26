@@ -1,0 +1,97 @@
+body_file	chapter_index	heading_index	heading	outcome	evidence	target_body_file	target_chapter_index	target_pointer
+book/book-rmr.json	0	3	3. The DM narrates the results of the adventurers' actions.	located	heading punctuation or typography	book/book-rmr.json	0	/bookData/0/data/0/entries/18/entries/7/entries/5
+book/book-erlw.json	3	1	Class: Artificer	located	class statblock title	book/book-erlw.json	3	/bookData/0/data/3/entries/1
+book/book-erlw.json	3	2	Class Features	unlocated	details inside an external class statblock	-	-	-
+book/book-erlw.json	3	3	Artificer Specialists	unlocated	details inside an external class statblock	-	-	-
+book/book-erlw.json	3	4	Artificer Infusions	unlocated	details inside an external class statblock	-	-	-
+book/book-hf.json	1	14	Sembian Honey–Glazed Rothé Ribs	located	heading punctuation or typography	book/book-hf.json	1	/bookData/0/data/1/entries/18
+book/book-dod.json	1	3	Appearance	unlocated	no verified passage	-	-	-
+book/book-dod.json	2	4	Mapping a Domain of Delight	unlocated	no verified passage	-	-	-
+book/book-dod.json	3	0	Yarnspinner	located	authored lead reference	book/book-dod.json	3	/bookData/0/data/3/entries/0
+book/book-dod.json	3	1	Fablerise	unlocated	no verified passage	-	-	-
+book/book-mpmm.json	2	0	How to Use This Book	unlocated	no verified passage	-	-	-
+book/book-mpmm.json	2	1	What Is a Monster?	unlocated	no verified passage	-	-	-
+book/book-mpmm.json	2	2	Statistics	unlocated	no verified passage	-	-	-
+book/book-mpmm.json	2	3	Legendary Creatures	unlocated	no verified passage	-	-	-
+book/book-aag.json	1	4	Astral Elf	located	authored lead reference	book/book-aag.json	1	/bookData/0/data/1/entries/3/entries/1
+book/book-aag.json	1	5	Autognome	located	authored lead reference	book/book-aag.json	1	/bookData/0/data/1/entries/3/entries/2
+book/book-aag.json	1	6	Giff	located	authored lead reference	book/book-aag.json	1	/bookData/0/data/1/entries/3/entries/3
+book/book-aag.json	1	7	Hadozee	located	authored lead reference	book/book-aag.json	1	/bookData/0/data/1/entries/3/entries/4
+book/book-aag.json	1	8	Plasmoid	located	authored lead reference	book/book-aag.json	1	/bookData/0/data/1/entries/3/entries/5
+book/book-aag.json	1	9	Thri-kreen	located	authored lead reference	book/book-aag.json	1	/bookData/0/data/1/entries/3/entries/6
+book/book-xmm.json	1	271	Monsters (Z)	unlocated	alphabetic bucket absent	-	-	-
+book/book-fraif.json	7	0	The Lost Library of Lethchauntos	located	authored publication redirect	adventure/adventure-fraif-tllol.json	0	/adventureData/0/data/0
+book/book-fraif.json	7	1	Adventure Summary	located	authored publication redirect	adventure/adventure-fraif-tllol.json	0	/adventureData/0/data/0/entries/2
+book/book-fraif.json	7	2	Choosing a Setting	located	authored publication redirect	adventure/adventure-fraif-tllol.json	0	/adventureData/0/data/0/entries/3
+book/book-fraif.json	7	3	Running the Adventure	located	authored publication redirect	adventure/adventure-fraif-tllol.json	0	/adventureData/0/data/0/entries/4
+book/book-fraif.json	7	4	Adventure Background	located	authored publication redirect	adventure/adventure-fraif-tllol.json	0	/adventureData/0/data/0/entries/5
+book/book-fraif.json	7	5	Starting the Adventure	located	authored publication redirect	adventure/adventure-fraif-tllol.json	0	/adventureData/0/data/0/entries/6
+book/book-fraif.json	7	6	Traveling to the Library	located	authored publication redirect	adventure/adventure-fraif-tllol.json	0	/adventureData/0/data/0/entries/7
+book/book-fraif.json	7	7	Library Features	located	authored publication redirect	adventure/adventure-fraif-tllol.json	0	/adventureData/0/data/0/entries/8
+book/book-fraif.json	7	8	1: Guard Station	located	authored publication redirect	adventure/adventure-fraif-tllol.json	0	/adventureData/0/data/0/entries/8/entries/4/entries/1
+book/book-fraif.json	7	9	2: Barrack	located	authored publication redirect	adventure/adventure-fraif-tllol.json	0	/adventureData/0/data/0/entries/8/entries/4/entries/2
+book/book-fraif.json	7	10	3: Cavern	located	authored publication redirect	adventure/adventure-fraif-tllol.json	0	/adventureData/0/data/0/entries/8/entries/4/entries/3
+book/book-fraif.json	7	11	4: Den	located	authored publication redirect	adventure/adventure-fraif-tllol.json	0	/adventureData/0/data/0/entries/8/entries/4/entries/4
+book/book-fraif.json	7	12	5: Supply Room	located	authored publication redirect	adventure/adventure-fraif-tllol.json	0	/adventureData/0/data/0/entries/8/entries/4/entries/5
+book/book-fraif.json	7	13	6: Display Room	located	authored publication redirect	adventure/adventure-fraif-tllol.json	0	/adventureData/0/data/0/entries/8/entries/4/entries/6
+book/book-fraif.json	7	14	7: Guest Quarters	located	authored publication redirect	adventure/adventure-fraif-tllol.json	0	/adventureData/0/data/0/entries/8/entries/4/entries/7
+book/book-fraif.json	7	15	8: Rotunda	located	authored publication redirect	adventure/adventure-fraif-tllol.json	0	/adventureData/0/data/0/entries/8/entries/4/entries/8
+book/book-fraif.json	7	16	9: Summoning Chamber	located	authored publication redirect	adventure/adventure-fraif-tllol.json	0	/adventureData/0/data/0/entries/8/entries/5/entries/1
+book/book-fraif.json	7	17	10: Meditation Alcove	located	authored publication redirect	adventure/adventure-fraif-tllol.json	0	/adventureData/0/data/0/entries/8/entries/5/entries/2
+book/book-fraif.json	7	18	11: Vault	located	authored publication redirect	adventure/adventure-fraif-tllol.json	0	/adventureData/0/data/0/entries/8/entries/5/entries/3
+book/book-fraif.json	7	19	12: Sitting Room	located	authored publication redirect	adventure/adventure-fraif-tllol.json	0	/adventureData/0/data/0/entries/8/entries/5/entries/4
+book/book-fraif.json	7	20	13: Powell's Bedroom	located	authored publication redirect	adventure/adventure-fraif-tllol.json	0	/adventureData/0/data/0/entries/8/entries/5/entries/5
+book/book-fraif.json	7	21	14: Empty Bedroom	located	authored publication redirect	adventure/adventure-fraif-tllol.json	0	/adventureData/0/data/0/entries/8/entries/5/entries/6
+book/book-fraif.json	7	22	15: Privy	located	authored publication redirect	adventure/adventure-fraif-tllol.json	0	/adventureData/0/data/0/entries/8/entries/5/entries/7
+book/book-fraif.json	7	23	16: Gallery	located	authored publication redirect	adventure/adventure-fraif-tllol.json	0	/adventureData/0/data/0/entries/8/entries/5/entries/8
+book/book-fraif.json	7	24	17: Lethchauntos's Chamber	located	authored publication redirect	adventure/adventure-fraif-tllol.json	0	/adventureData/0/data/0/entries/8/entries/5/entries/9
+book/book-fraif.json	7	25	18: Forge	located	authored publication redirect	adventure/adventure-fraif-tllol.json	0	/adventureData/0/data/0/entries/8/entries/5/entries/10
+book/book-fraif.json	7	26	19: Chasm	located	authored publication redirect	adventure/adventure-fraif-tllol.json	0	/adventureData/0/data/0/entries/8/entries/5/entries/11
+book/book-fraif.json	7	27	Conclusion	located	authored publication redirect	adventure/adventure-fraif-tllol.json	0	/adventureData/0/data/0/entries/9
+book/book-fraif.json	7	28	The Nathlum	located	authored publication redirect	adventure/adventure-fraif-tllol.json	0	/adventureData/0/data/0/entries/10
+book/book-fraif.json	7	29	Customizing the Adventure	located	authored publication redirect	adventure/adventure-fraif-tllol.json	0	/adventureData/0/data/0/entries/11
+adventure/adventure-hotdq.json	11	0	Dragon Masks	unlocated	no verified passage	-	-	-
+adventure/adventure-hotdq.json	12	0	Monsters (A-G)	located	alphabetic monster range	adventure/adventure-hotdq.json	12	/adventureData/0/data/12/entries/1
+adventure/adventure-hotdq.json	12	1	Monsters (H-Z)	located	alphabetic monster range	adventure/adventure-hotdq.json	12	/adventureData/0/data/12/entries/13
+adventure/adventure-pota.json	8	0	Spell Lists	unlocated	no verified passage	-	-	-
+adventure/adventure-slw.json	11	13	Experts Beyond 11th Level	unlocated	indexed level differs from supplied heading	-	-	-
+adventure/adventure-slw.json	11	14	Spellcasters Beyond 11th Level	unlocated	indexed level differs from supplied heading	-	-	-
+adventure/adventure-slw.json	11	15	Warriors Beyond 11th Level	unlocated	indexed level differs from supplied heading	-	-	-
+adventure/adventure-dc.json	4	22	I5. Chart Room.	located	heading punctuation or typography	adventure/adventure-dc.json	4	/adventureData/0/data/4/entries/2/entries/5/entries/5
+adventure/adventure-dc.json	4	26	I8. Icingdeath Galley.	located	heading punctuation or typography	adventure/adventure-dc.json	4	/adventureData/0/data/4/entries/2/entries/5/entries/8
+adventure/adventure-dc.json	4	30	T2. Twinkle Forecastle.	located	heading punctuation or typography	adventure/adventure-dc.json	4	/adventureData/0/data/4/entries/2/entries/6/entries/2
+adventure/adventure-dc.json	5	32	Event 13. Ghost Tower.	located	heading punctuation or typography	adventure/adventure-dc.json	5	/adventureData/0/data/5/entries/5/entries/3/entries/13
+adventure/adventure-dc.json	7	5	Gallio's Hidden Agenda	located	heading punctuation or typography	adventure/adventure-dc.json	7	/adventureData/0/data/7/entries/3/entries/3/entries/4
+adventure/adventure-tor.json	0	9	P6. Cliffs.	located	heading punctuation or typography	adventure/adventure-tor.json	0	/adventureData/0/data/0/entries/5/entries/10/entries/2
+adventure/adventure-idrotf.json	12	130	S10. Communal Cave	located	heading punctuation or typography	adventure/adventure-idrotf.json	12	/adventureData/0/data/12/entries/7/entries/14/entries/4/entries/11
+adventure/adventure-cm.json	8	3	T1. Courtyard	located	heading punctuation or typography	adventure/adventure-cm.json	8	/adventureData/0/data/8/entries/5/entries/6/entries/6
+adventure/adventure-cm.json	11	13	U6. Workshop	located	heading punctuation or typography	adventure/adventure-cm.json	11	/adventureData/0/data/11/entries/7/entries/3/entries/7
+adventure/adventure-cm.json	18	10	L9. Cove of Experimentation	located	heading punctuation or typography	adventure/adventure-cm.json	18	/adventureData/0/data/18/entries/5/entries/2/entries/10
+adventure/adventure-cm.json	18	11	L10. Charnel Pit	located	heading punctuation or typography	adventure/adventure-cm.json	18	/adventureData/0/data/18/entries/5/entries/2/entries/11
+adventure/adventure-nrh-at.json	0	8	Completing the Mission	unlocated	no verified passage	-	-	-
+adventure/adventure-pabtso.json	9	1	Ashenwights	unlocated	group label without its own passage	-	-	-
+adventure/adventure-pabtso.json	9	2	Encephalons	unlocated	group label without its own passage	-	-	-
+adventure/adventure-pabtso.json	9	6	Mind Flayers	unlocated	group label without its own passage	-	-	-
+adventure/adventure-pabtso.json	9	7	Mutates	unlocated	group label without its own passage	-	-	-
+adventure/adventure-pabtso.json	9	9	Psionic Goblins	unlocated	group label without its own passage	-	-	-
+adventure/adventure-pabtso.json	10	0	Item Descriptions	unlocated	no verified passage	-	-	-
+adventure/adventure-coa.json	18	2	The War-Slough	located	qualified map caption	adventure/adventure-coa.json	18	/adventureData/0/data/18/entries/1/entries/1/images/0
+adventure/adventure-coa.json	18	3	The Ineffable Trove	located	qualified map caption	adventure/adventure-coa.json	18	/adventureData/0/data/18/entries/1/entries/1/images/1
+adventure/adventure-coa.json	18	4	The Elemental Preserve	located	qualified map caption	adventure/adventure-coa.json	18	/adventureData/0/data/18/entries/1/entries/1/images/2
+adventure/adventure-coa.json	18	5	The Oasis of the Lethe	located	qualified map caption	adventure/adventure-coa.json	18	/adventureData/0/data/18/entries/1/entries/1/images/3
+adventure/adventure-coa.json	18	6	The Agora of Floating Knives	located	qualified map caption	adventure/adventure-coa.json	18	/adventureData/0/data/18/entries/2/entries/1/images/0
+adventure/adventure-coa.json	18	7	The Eye Market	located	qualified map caption	adventure/adventure-coa.json	18	/adventureData/0/data/18/entries/2/entries/1/images/1
+adventure/adventure-veor.json	12	0	Abishais	unlocated	group label without its own passage	-	-	-
+adventure/adventure-veor.json	12	3	Blades of Eberron	unlocated	group label without its own passage	-	-	-
+adventure/adventure-veor.json	12	19	Lunar Dragon	unlocated	group label without its own passage	-	-	-
+adventure/adventure-veor.json	12	26	Sorrowsworn	unlocated	group label without its own passage	-	-	-
+adventure/adventure-veor.json	12	28	Spyder-Fiends	unlocated	group label without its own passage	-	-	-
+adventure/adventure-qftis.json	9	2	Derro	unlocated	group label without its own passage	-	-	-
+adventure/adventure-qftis.json	9	7	Guardians of Gorm	unlocated	group label without its own passage	-	-	-
+adventure/adventure-qftis.json	9	10	Mages of Usamigaras	unlocated	group label without its own passage	-	-	-
+adventure/adventure-qftis.json	9	16	Robots	unlocated	group label without its own passage	-	-	-
+adventure/adventure-qftis.json	9	18	Tower Stewards	unlocated	group label without its own passage	-	-	-
+adventure/adventure-qftis.json	9	19	Vegepygmies	unlocated	group label without its own passage	-	-	-
+adventure/adventure-qftis.json	9	20	Warriors of Madarua	unlocated	group label without its own passage	-	-	-
+adventure/adventure-hbtd.json	0	10	Premade Characters	located	unique chapter title	adventure/adventure-hbtd.json	3	/adventureData/0/data/3
+adventure/adventure-hbtd.json	0	11	Adventure Credits	located	unique chapter title	adventure/adventure-hbtd.json	4	/adventureData/0/data/4

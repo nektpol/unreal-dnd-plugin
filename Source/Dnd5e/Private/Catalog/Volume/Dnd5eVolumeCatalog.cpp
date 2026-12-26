@@ -211,6 +211,65 @@ bool FDnd5eVolumeCatalog::FollowLink(const FDnd5eRecordId& From,const FDnd5eVolu
  return true;
 }
 
+
+bool FDnd5eVolumeCatalog::FindIndexHeading(const FDnd5eRecordId& Id,int32 ChapterIndex,int32 HeadingIndex,FDnd5eVolumeLocation& Out) const
+{
+ Out={};
+ const auto* Record=FindRecord(Id);
+ if (!Record||!Record->Chapters.IsValidIndex(ChapterIndex)) { return false; }
+ const auto& Chapter=Record->Chapters[ChapterIndex];
+ if (!Chapter.Headings.IsValidIndex(HeadingIndex)) { return false; }
+ const auto& Heading=Chapter.Headings[HeadingIndex];
+ const auto SetLocation=[&Out](const FDnd5eRecordId& Target,int32 ChapterNumber,const FDnd5eVolumeChapter& Content,int32 Node)
+ {
+  Out.RecordId=Target;
+  Out.ChapterIndex=ChapterNumber;
+  Out.NodeIndex=Node;
+  Out.ImageIndex=Content.Nodes[Node].ImageIndex;
+ };
+ if (Chapter.Nodes.IsValidIndex(Heading.Node))
+ {
+  SetLocation(Id,ChapterIndex,Chapter,Heading.Node);
+  return true;
+ }
+
+ // A chapter containing only a publication note can delegate its headings to the linked chapter.
+ if (Chapter.Nodes.Num()==2&&Chapter.Nodes[1].Kind==TEXT("text")&&
+     Chapter.Nodes[1].Text.TrimStartAndEnd().StartsWith(TEXT("{@note "),ESearchCase::CaseSensitive)&&
+     Chapter.Links.Num()==1&&Chapter.Links[0].Node==1&&Chapter.Links[0].DocumentKind.IsValid())
+ {
+  FDnd5eVolumeLocation Redirect;
+  if (FollowLink(Id,Chapter.Links[0],Redirect)&&
+      (Redirect.RecordId!=Id||Redirect.ChapterIndex!=ChapterIndex))
+  {
+   const auto& Target=FindRecord(Redirect.RecordId)->Chapters[Redirect.ChapterIndex];
+   int32 Node=Dnd5e::Volume::FindHeading(Target,Heading.Text,Heading.Index);
+   if (Node==INDEX_NONE) { Node=Dnd5e::Volume::FindHeadingFallback(Target,Heading); }
+   if (Target.Nodes.IsValidIndex(Node))
+   {
+    SetLocation(Redirect.RecordId,Redirect.ChapterIndex,Target,Node);
+    return true;
+   }
+  }
+ }
+
+ // Some older indexes list separately supplied chapters as headings of the first chapter.
+ if (Heading.Index>0||Heading.Depth!=0||Heading.bStatblock) { return false; }
+ int32 Found=INDEX_NONE;
+ for (int32 I=0;I<Record->Chapters.Num();++I)
+ {
+  if (I==ChapterIndex) { continue; }
+  const auto& Candidate=Record->Chapters[I];
+  if (!Candidate.Title.Equals(Heading.Text.TrimStartAndEnd(),ESearchCase::IgnoreCase)&&
+      !Candidate.Nodes[0].Title.Equals(Heading.Text.TrimStartAndEnd(),ESearchCase::IgnoreCase)) { continue; }
+  if (Found!=INDEX_NONE) { return false; }
+  Found=I;
+ }
+ if (Found==INDEX_NONE) { return false; }
+ SetLocation(Id,Found,Record->Chapters[Found],0);
+ return true;
+}
+
 bool FDnd5eVolumeCatalog::FindMapParent(const FDnd5eRecordId& Id,int32 ChapterIndex,int32 ImageIndex,FDnd5eVolumeLocation& Out) const
 {
  Out={};

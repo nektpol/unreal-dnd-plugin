@@ -149,6 +149,8 @@ namespace Dnd5eJsonReader
 		static const TMap<FString, FString> Prefixes = {
 			{TEXT("m"), TEXT("Melee")},
 			{TEXT("g"), TEXT("Magical")},
+			{TEXT("a"), TEXT("Area")},
+			{TEXT("aw"), TEXT("Area Weapon")},
 			{TEXT("r"), TEXT("Ranged")},
 			{TEXT("m,r"), TEXT("Melee or Ranged")},
 			{TEXT("mw"), TEXT("Melee Weapon")},
@@ -237,6 +239,51 @@ namespace Dnd5eJsonReader
 		return Labels.Num() >= 2 && FChar::IsAlpha(Labels.Last()[0]);
 	}
 
+
+	static FGameplayTag SimpleStyle(const FString& Tag)
+	{
+		using namespace Dnd5e::Content::Formatting;
+		if (Tag == TEXT("u") || Tag == TEXT("underline") || Tag == TEXT("u2") || Tag == TEXT("underlineDouble")) { return Underline; }
+		if (Tag == TEXT("s") || Tag == TEXT("strike") || Tag == TEXT("s2") || Tag == TEXT("strikeDouble")) { return Strikethrough; }
+		if (Tag == TEXT("code") || Tag == TEXT("kbd")) { return Monospace; }
+		if (Tag == TEXT("sup")) { return Superscript; }
+		if (Tag == TEXT("sub")) { return Subscript; }
+		if (Tag == TEXT("highlight")) { return Highlight; }
+		if (Tag == TEXT("comicNote")) { return Note; }
+		if (Tag == TEXT("comic") || Tag == TEXT("comicH1") || Tag == TEXT("comicH2") ||
+			Tag == TEXT("comicH3") || Tag == TEXT("comicH4")) { return DisplayFont; }
+		return {};
+	}
+
+	static bool TryReadNamedStyles(const FString& Text, FGameplayTagContainer& Out)
+	{
+		using namespace Dnd5e::Content::Formatting;
+		TArray<FString> Names;
+		Text.ParseIntoArray(Names, TEXT(";"), false);
+		for (FString& Name : Names)
+		{
+			Name.TrimStartAndEndInline();
+			if (Name == TEXT("small-caps")) { Out.AddTag(SmallCaps); }
+			else if (Name == TEXT("dnd-font")) { Out.AddTag(DisplayFont); }
+			else if (Name == TEXT("large")) { Out.AddTag(Large); }
+			else if (Name == TEXT("small")) { Out.AddTag(Small); }
+			else if (Name == TEXT("capitalize")) { Out.AddTag(Capitalize); }
+			else { return false; }
+		}
+		return !Out.IsEmpty();
+	}
+
+	static bool IsInlineColor(const FString& Color)
+	{
+		if (Color.StartsWith(TEXT("--")))
+		{
+			return Color.Len() > 2 && Color.Len() <= 128 && Algo::AllOf(Color.Mid(2),
+				[](TCHAR Character) { return FChar::IsAlnum(Character) || Character == TEXT('-') || Character == TEXT('_'); });
+		}
+		const FString Hex = Color.StartsWith(TEXT("#")) ? Color.Mid(1) : Color;
+		return Hex.Len() == 6 && Algo::AllOf(Hex, [](TCHAR Character) { return FChar::IsHexDigit(Character); });
+	}
+
 	bool ReadInlineToken(const FString& Token, const FString& Pointer, TArray<FDnd5eInlineContent>& Inlines, FReadState& State, int32 Depth)
 	{
 		int32 BodyStart = 2;
@@ -273,19 +320,42 @@ namespace Dnd5eJsonReader
 			if (!ReadInlines(Body, Pointer, Formatted.Inlines, State, Depth + 1)) { return false; }
 			Inlines.Add(MakeInline(Dnd5e::Content::Inline::Formatted, Formatted, Metadata));
 		}
-		else if (Tag.Equals(TEXT("area"), ESearchCase::CaseSensitive) && Parts.Num() == 3 &&
-			Parts[2] == TEXT("x") && !Parts[0].IsEmpty() && IsValidIdentityText(Parts[1]))
+		else if (Tag == TEXT("area"))
 		{
-			// The x flag supplies the complete label. The anchor stays local to the originating document.
+			FString Label;
 			FDnd5eAnchorLinkContent Link;
-			Link.TargetAnchorId = Parts[1];
+			if (!TryReadAreaDestination(Parts, Label, Link.TargetAnchorId))
+			{
+				UnsupportedInline(Token, Pointer, Inlines, State);
+				return true;
+			}
 			Link.SourceFormat = TEXT("5etools");
 			Link.SourceReference = Token;
-			if (!ReadInlines(Parts[0], Pointer, Link.Display, State, Depth + 1)) { return false; }
+			if (!ReadInlines(Label, Pointer, Link.Display, State, Depth + 1)) { return false; }
 			Inlines.Add(MakeInline(Dnd5e::Content::Inline::AnchorLink, Link, Metadata));
 		}
-		else if ((Tag.Equals(TEXT("font"), ESearchCase::CaseSensitive) && Parts.Num() == 2 && IsValidIdentityText(Parts[1])) ||
-			(Tag.Equals(TEXT("comic"), ESearchCase::CaseSensitive) && Parts.Num() == 1))
+		else if (const FGameplayTag Style = SimpleStyle(Tag); Style.IsValid())
+		{
+			FDnd5eFormattedContent Run;
+			Run.SourceFormat = TEXT("5etools");
+			Run.SourceReference = Token;
+			Run.Formatting.AddTag(Style);
+			const FString& Text = Tag == TEXT("highlight") ? Parts[0] : Body;
+			if (Tag == TEXT("code"))
+			{
+				FDnd5eTextContent Literal;
+				Literal.Text = Text;
+				Literal.Text.ReplaceInline(TEXT("&quot;"), TEXT("\""), ESearchCase::CaseSensitive);
+				Literal.Text.ReplaceInline(TEXT("&#39;"), TEXT("'"), ESearchCase::CaseSensitive);
+				Literal.Text.ReplaceInline(TEXT("&lt;"), TEXT("<"), ESearchCase::CaseSensitive);
+				Literal.Text.ReplaceInline(TEXT("&gt;"), TEXT(">"), ESearchCase::CaseSensitive);
+				Literal.Text.ReplaceInline(TEXT("&amp;"), TEXT("&"), ESearchCase::CaseSensitive);
+				Run.Inlines.Add(MakeInline(Dnd5e::Content::Inline::Text, Literal, Metadata));
+			}
+			else if (!ReadInlines(Text, Pointer, Run.Inlines, State, Depth + 1)) { return false; }
+			Inlines.Add(MakeInline(Dnd5e::Content::Inline::Formatted, Run, Metadata));
+		}
+		else if (Tag == TEXT("font") && Parts.Num() == 2 && IsValidIdentityText(Parts[1]))
 		{
 			FDnd5eFormattedContent Run;
 			Run.SourceFormat = TEXT("5etools");
@@ -294,14 +364,21 @@ namespace Dnd5eJsonReader
 			if (!ReadInlines(Parts[0], Pointer, Run.Inlines, State, Depth + 1)) { return false; }
 			Inlines.Add(MakeInline(Dnd5e::Content::Inline::Formatted, Run, Metadata));
 		}
-		else if (Tag.Equals(TEXT("sup"), ESearchCase::CaseSensitive) && Parts.Num() == 1 && !Body.IsEmpty())
+		else if (Tag == TEXT("unit"))
 		{
-			// Keep the superscript boundary and parse nested links and footnotes for plain-text readers.
-			FDnd5eFormattedContent Superscript;
-			Superscript.SourceFormat = TEXT("5etools");
-			Superscript.SourceReference = Token;
-			if (!ReadInlines(Body, Pointer, Superscript.Inlines, State, Depth + 1)) { return false; }
-			Inlines.Add(MakeInline(Dnd5e::Content::Inline::Formatted, Superscript, Metadata));
+			double Amount = 0.0;
+			const bool bPlural = LexTryParseString(Amount, *Parts[0]) && Amount > 1.0;
+			if (Parts.Num() < 2 || Parts.Num() > 3 || Parts[1].IsEmpty() ||
+				(bPlural && (Parts.Num() != 3 || Parts[2].IsEmpty())))
+			{
+				UnsupportedInline(Token, Pointer, Inlines, State);
+				return true;
+			}
+			FDnd5eFormattedContent Unit;
+			Unit.SourceFormat = TEXT("5etools");
+			Unit.SourceReference = Token;
+			if (!ReadInlines(Parts[bPlural ? 2 : 1], Pointer, Unit.Inlines, State, Depth + 1)) { return false; }
+			Inlines.Add(MakeInline(Dnd5e::Content::Inline::Formatted, Unit, Metadata));
 		}
 		else if (Tag.Equals(TEXT("footnote"), ESearchCase::CaseSensitive) && Parts.Num() >= 2 && Parts.Num() <= 3 &&
 			!Parts[0].IsEmpty() && !Parts[1].IsEmpty())
@@ -315,24 +392,27 @@ namespace Dnd5eJsonReader
 				Pointer, Footnote.Inlines, State, Depth + 1)) { return false; }
 			Inlines.Add(MakeInline(Dnd5e::Content::Inline::Formatted, Footnote, Metadata));
 		}
-		else if (Parts.Num() == 2 && ((Tag.Equals(TEXT("style"), ESearchCase::CaseSensitive) &&
-			(Parts[1].Equals(TEXT("small-caps"), ESearchCase::CaseSensitive) || Parts[1].Equals(TEXT("dnd-font"), ESearchCase::CaseSensitive))) ||
-			(Tag.Equals(TEXT("color"), ESearchCase::CaseSensitive) && Parts[1].Len() == 7 && Parts[1][0] == TEXT('#') &&
-			 Algo::AllOf(Parts[1].Mid(1), [](TCHAR Ch){ return FChar::IsHexDigit(Ch); }))))
+		else if (Parts.Num() == 2 && (Tag == TEXT("style") || Tag == TEXT("color")))
 		{
 			FDnd5eFormattedContent Styled;
 			Styled.SourceFormat = TEXT("5etools");
 			Styled.SourceReference = Token;
-			if (Tag == TEXT("color")) { Styled.Formatting.AddTag(Dnd5e::Content::Formatting::Color); }
-			else if (Parts[1] == TEXT("dnd-font")) { Styled.Formatting.AddTag(Dnd5e::Content::Formatting::DisplayFont); }
-			else { Styled.Formatting.AddTag(Dnd5e::Content::Formatting::SmallCaps); }
+			if (Tag == TEXT("color") && IsInlineColor(Parts[1]))
+			{
+				Styled.Formatting.AddTag(Dnd5e::Content::Formatting::Color);
+			}
+			else if (Tag != TEXT("style") || !TryReadNamedStyles(Parts[1], Styled.Formatting))
+			{
+				UnsupportedInline(Token, Pointer, Inlines, State);
+				return true;
+			}
 			if (!ReadInlines(Parts[0], Pointer, Styled.Inlines, State, Depth + 1)) { return false; }
 			Inlines.Add(MakeInline(Dnd5e::Content::Inline::Formatted, Styled, Metadata));
 		}
-		else if ((Tag.Equals(TEXT("dice"), ESearchCase::CaseSensitive) || Tag.Equals(TEXT("damage"), ESearchCase::CaseSensitive)) && !Parts[0].IsEmpty())
+		else if ((Tag.Equals(TEXT("dice"), ESearchCase::CaseSensitive) || Tag.Equals(TEXT("autodice"), ESearchCase::CaseSensitive) || Tag.Equals(TEXT("damage"), ESearchCase::CaseSensitive)) && !Parts[0].IsEmpty())
 		{
 			FDnd5eAnnotationContent Annotation;
-			Annotation.Kind = Tag.Equals(TEXT("dice"), ESearchCase::CaseSensitive) ? Dnd5e::Content::Annotation::DiceRoll : Dnd5e::Content::Annotation::DamageRoll;
+			Annotation.Kind = Tag == TEXT("damage") ? Dnd5e::Content::Annotation::DamageRoll : Dnd5e::Content::Annotation::DiceRoll;
 			FDnd5eDiceExpression Dice;
 			Dice.Expression = Parts[0];
 			Dice.Syntax = TEXT("5etools");
@@ -432,8 +512,8 @@ namespace Dnd5eJsonReader
 		return true;
 	}
 
-	bool ReadSupplementaryImages(const TSharedPtr<FJsonValue>& Value, const FString& Pointer,
-		TArray<FDnd5eContentBlock>& OutImages, FReadState& State)
+	static bool ReadImageBlocks(const TSharedPtr<FJsonValue>& Value, const FString& Pointer,
+		TArray<FDnd5eContentBlock>& OutImages, FReadState& State, int32 ChildDepth)
 	{
 		const TArray<TSharedPtr<FJsonValue>>* Images = nullptr;
 		if (!RequireArray(Value, Pointer, Images, State)) { return false; }
@@ -443,7 +523,7 @@ namespace Dnd5eJsonReader
 		{
 			FDnd5eContentBlock Image;
 			const FString ImagePointer = AppendPointer(Pointer, FString::FromInt(Index));
-			if (!ReadContent((*Images)[Index], ImagePointer, Image, State)) { return false; }
+			if (!ReadContent((*Images)[Index], ImagePointer, Image, State, ChildDepth)) { return false; }
 			if (Image.Kind != Dnd5e::Content::Block::Image && Image.Kind != Dnd5e::Content::Block::Unsupported)
 			{
 				return Fail(State, Codes::InvalidFieldValue, ImagePointer, TEXT("Supplement images need image or preserved unsupported payloads."));
@@ -452,6 +532,12 @@ namespace Dnd5eJsonReader
 		}
 		OutImages = MoveTemp(Candidate);
 		return true;
+	}
+
+	bool ReadSupplementaryImages(const TSharedPtr<FJsonValue>& Value, const FString& Pointer,
+		TArray<FDnd5eContentBlock>& OutImages, FReadState& State)
+	{
+		return ReadImageBlocks(Value, Pointer, OutImages, State, 0);
 	}
 
 	bool ReadInlineField(const FJsonObject& Object, const TCHAR* Key, const FString& Pointer, TArray<FDnd5eInlineContent>& OutInlines, FReadState& State, int32 Depth)
@@ -1245,6 +1331,47 @@ namespace Dnd5eJsonReader
 		else if (Type.Equals(TEXT("spellcasting"), ESearchCase::CaseSensitive))
 		{
 			return ReadSpellcastingSection(Value, *Object, Pointer, OutBlock, Metadata, ChildState, Depth);
+		}
+		else if (Type == TEXT("gallery"))
+		{
+			if (!HasOnlyKeys(*Object, {TEXT("type"), TEXT("name"), TEXT("images"), TEXT("source"), TEXT("page"), TEXT("id")}))
+			{
+				return UnsupportedBlock(Value, Pointer, OutBlock, State);
+			}
+			FDnd5eGalleryContent Gallery;
+			if (!ReadInlineField(*Object, TEXT("name"), Pointer, Gallery.Heading, ChildState, Depth) ||
+				!ReadImageBlocks(FindExactField(*Object, TEXT("images")), AppendPointer(Pointer, TEXT("images")),
+					Gallery.Images, ChildState, Depth + 1)) { return false; }
+			OutBlock = MakeBlock(Dnd5e::Content::Block::Gallery, Gallery, Metadata);
+			return true;
+		}
+		else if (Type == TEXT("wrapper") || Type == TEXT("inlineBlock") || Type == TEXT("flowchart") || Type == TEXT("flowBlock") ||
+			Type == TEXT("abilityGeneric"))
+		{
+			if (!HasOnlyKeys(*Object, {TEXT("type"), TEXT("name"), TEXT("source"), TEXT("page"), TEXT("id"),
+				TEXT("wrappeds"), TEXT("entries"), TEXT("blocks"), TEXT("entry"), TEXT("attributes")}))
+			{
+				return UnsupportedBlock(Value, Pointer, OutBlock, State);
+			}
+			FDnd5eSectionContent Section;
+			if (!ReadInlineField(*Object, TEXT("name"), Pointer, Section.Heading, ChildState, Depth)) { return false; }
+			const TCHAR* Body = Type == TEXT("wrapper") ? TEXT("wrappeds") : Type == TEXT("flowchart") ? TEXT("blocks") : TEXT("entries");
+			if (Type == TEXT("abilityGeneric"))
+			{
+				const FString At = AppendPointer(Pointer, TEXT("entry"));
+				FDnd5eContentBlock Entry;
+				if (!ReadContent(FindExactField(*Object, TEXT("entry")), At, Entry, ChildState, Depth + 1)) { return false; }
+				Section.Blocks.Add(MoveTemp(Entry));
+				if (FindExactField(*Object, TEXT("attributes")) &&
+					!SerializeValue(Value, Metadata.AdditionalMetadataJson, Pointer, State)) { return false; }
+			}
+			else
+			{
+				const auto Entries = FindExactField(*Object, Body);
+				if (!ReadBlocks(Entries, AppendPointer(Pointer, Body), Section.Blocks, ChildState, Depth)) { return false; }
+			}
+			OutBlock = MakeBlock(Dnd5e::Content::Block::Section, Section, Metadata);
+			return true;
 		}
 		else if (Type.Equals(TEXT("image"), ESearchCase::CaseSensitive))
 		{

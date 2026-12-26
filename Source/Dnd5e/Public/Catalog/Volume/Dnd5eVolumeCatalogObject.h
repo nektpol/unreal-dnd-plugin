@@ -18,6 +18,7 @@ public:
  UFUNCTION(BlueprintCallable, Category="Dnd5e|Volume") bool FindDocument(const FString& Namespace,FGameplayTag Kind,const FString& DocumentId,FDnd5eRecordId& Out) const;
  UFUNCTION(BlueprintCallable, Category="Dnd5e|Volume") bool FindArea(const FDnd5eRecordId& Id,const FString& Anchor,FDnd5eVolumeLocation& Out) const;
  UFUNCTION(BlueprintCallable, Category="Dnd5e|Volume") bool FollowLink(const FDnd5eRecordId& From,const FDnd5eVolumeLink& Link,FDnd5eVolumeLocation& Out) const;
+ UFUNCTION(BlueprintCallable, Category="Dnd5e|Volume") bool FindIndexHeading(const FDnd5eRecordId& Id,int32 ChapterIndex,int32 HeadingIndex,FDnd5eVolumeLocation& Out) const;
  UFUNCTION(BlueprintCallable, Category="Dnd5e|Volume") bool FindMapParent(const FDnd5eRecordId& Id,int32 ChapterIndex,int32 ImageIndex,FDnd5eVolumeLocation& Out) const;
  UFUNCTION(BlueprintCallable, Category="Dnd5e|Volume") TArray<FDnd5eVolumeLocation> SearchChapters(const FDnd5eRecordId& Id,const FString& Text,int32 Limit) const;
  const FDnd5eVolumeRecord* FindRecord(const FDnd5eRecordId& Id) const { return Catalog.FindRecord(Id); }

@@ -1,0 +1,43 @@
+kind	baseline_fallback_occurrences	remaining_fallback_occurrences	current_outcome	example_source_file	example_pointer
+ability	11	0	typed	adventure/adventure-crcotn.json	/adventureData/0/data/1/entries/6/entries/3/entries/2/entries/4/items/0/entry
+actSave	1	1	literal fallback	changelog.json	/517/txt
+area	723	0	typed	adventure/adventure-dip.json	/adventureData/0/data/1/entries/3/entries/2
+atk	2	0	typed	renderdemo.json	/renderdemo/0/entry/entries/7/items/16/entries/3/items/0
+autodice	1	0	typed	renderdemo.json	/renderdemo/0/entry/entries/7/items/3
+backgroundFluff	1	0	typed	renderdemo.json	/renderdemo/0/entry/entries/7/items/12/items/4
+classFluff	1	0	typed	renderdemo.json	/renderdemo/0/entry/entries/7/items/12/items/7
+code	2	0	typed	renderdemo.json	/renderdemo/0/entry/entries/7/items/0
+coinflip	1	0	typed	renderdemo.json	/renderdemo/0/entry/entries/7/items/7
+color	4	0	typed	book/book-mgelft.json	/bookData/0/data/2/entries/6/entries/1/items/4
+comicH1	62	0	typed	book/book-rmr.json	/bookData/0/data/0/entries/3/entries/0
+comicH2	4	0	typed	book/book-rmr.json	/bookData/0/data/0/entries/18/entries/5/entries/0
+comicH3	70	0	typed	book/book-rmr.json	/bookData/0/data/0/entries/11/entries/1
+comicH4	31	0	typed	book/book-rmr.json	/bookData/0/data/0/entries/3/entries/3
+comicNote	59	0	typed	book/book-rmr.json	/bookData/0/data/3/entries/5/entries/0/entries/0/items/0
+creatureFluff	3	0	typed	book/book-fraif.json	/bookData/0/data/5/entries/6/entries/7/entries/3/entries/1
+crochetFluff	1	0	typed	renderdemo.json	/renderdemo/0/entry/entries/7/items/12/items/34
+filter	1	0	typed	renderdemo.json	/renderdemo/0/entry/entries/7/items/13/entries/17
+highlight	11	0	typed	book/book-rmr.json	/bookData/0/data/0/entries/18/entries/7/entries/0
+homebrew	6	0	typed	renderdemo.json	/renderdemo/0/entry/entries/7/items/10
+itemFluff	1	0	typed	renderdemo.json	/renderdemo/0/entry/entries/7/items/12/items/1
+kbd	6	0	typed	renderdemo.json	/renderdemo/0/entry/entries/7/items/0
+legroup	4	4	literal fallback	bestiary/template.json	/legendaryGroupTemplate/0/ref
+loader	2	2	literal fallback	renderdemo.json	/renderdemo/0/entry/entries/7/items/16/entries/4
+raceFluff	1	0	typed	renderdemo.json	/renderdemo/0/entry/entries/7/items/12/items/5
+recipeFluff	1	0	typed	renderdemo.json	/renderdemo/0/entry/entries/7/items/12/items/33
+s	31	0	typed	adventure/adventure-cm.json	/adventureData/0/data/11/entries/6/entries/4/entries/4/entries/3/entries/1
+s2	1	0	typed	renderdemo.json	/renderdemo/0/entry/entries/7/items/0
+savingThrow	2	0	typed	adventure/adventure-crcotn.json	/adventureData/0/data/1/entries/6/entries/3/entries/2/entries/4/items/2/entry
+spellFluff	1	0	typed	renderdemo.json	/renderdemo/0/entry/entries/7/items/12/items/0
+strike	1	0	typed	renderdemo.json	/renderdemo/0/entry/entries/7/items/0
+strikeDouble	1	0	typed	renderdemo.json	/renderdemo/0/entry/entries/7/items/0
+style	4	0	typed	book/book-dmtcrg.json	/bookData/0/data/0/entries/1
+sub	1	0	typed	renderdemo.json	/renderdemo/0/entry/entries/7/items/0
+subclass	2	0	typed	renderdemo.json	/renderdemo/0/entry/entries/7/items/12/items/8
+subclassFluff	1	0	typed	renderdemo.json	/renderdemo/0/entry/entries/7/items/12/items/8
+u	7	0	typed	adventure/adventure-kftgv.json	/adventureData/0/data/2/entries/7/entries/7/entries/14/entries/3/entries/0
+u2	1	0	typed	renderdemo.json	/renderdemo/0/entry/entries/7/items/0
+underline	1	0	typed	renderdemo.json	/renderdemo/0/entry/entries/7/items/0
+underlineDouble	1	0	typed	renderdemo.json	/renderdemo/0/entry/entries/7/items/0
+unit	96	0	typed	recipes.json	/recipe/0/ingredients/5/entry
+variantrule	10	0	typed	book/book-ai.json	/bookData/0/data/1/entries/5/entries/8/entries/3/items/0

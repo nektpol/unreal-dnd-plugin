@@ -45,6 +45,8 @@ namespace Dnd5e
 		UE_DEFINE_GAMEPLAY_TAG_COMMENT(AttackRoll, "Dnd5e.Content.Annotation.AttackRoll", "Annotation content containing an attack roll expression");
 		UE_DEFINE_GAMEPLAY_TAG_COMMENT(D20Roll, "Dnd5e.Content.Annotation.D20Roll", "Annotation content containing a d20 roll expression");
 		UE_DEFINE_GAMEPLAY_TAG(SkillCheck, "Dnd5e.Content.Annotation.SkillCheck");
+		UE_DEFINE_GAMEPLAY_TAG(AbilityScore, "Dnd5e.Content.Annotation.AbilityScore");
+		UE_DEFINE_GAMEPLAY_TAG(SavingThrow, "Dnd5e.Content.Annotation.SavingThrow");
 		UE_DEFINE_GAMEPLAY_TAG(RechargeRoll, "Dnd5e.Content.Annotation.RechargeRoll");
 		UE_DEFINE_GAMEPLAY_TAG_COMMENT(PercentChance, "Dnd5e.Content.Annotation.PercentChance", "Annotation content containing a percent chance roll expression");
 		UE_DEFINE_GAMEPLAY_TAG_COMMENT(ScaledDiceRoll, "Dnd5e.Content.Annotation.ScaledDiceRoll", "Annotation content containing a scaled dice roll expression");
@@ -60,6 +62,15 @@ namespace Dnd5e
 		UE_DEFINE_GAMEPLAY_TAG(SmallCaps, "Dnd5e.Content.Formatting.SmallCaps");
 		UE_DEFINE_GAMEPLAY_TAG(Color, "Dnd5e.Content.Formatting.Color");
 		UE_DEFINE_GAMEPLAY_TAG(DisplayFont, "Dnd5e.Content.Formatting.DisplayFont");
+		UE_DEFINE_GAMEPLAY_TAG(Underline, "Dnd5e.Content.Formatting.Underline");
+		UE_DEFINE_GAMEPLAY_TAG(Strikethrough, "Dnd5e.Content.Formatting.Strikethrough");
+		UE_DEFINE_GAMEPLAY_TAG(Monospace, "Dnd5e.Content.Formatting.Monospace");
+		UE_DEFINE_GAMEPLAY_TAG(Superscript, "Dnd5e.Content.Formatting.Superscript");
+		UE_DEFINE_GAMEPLAY_TAG(Subscript, "Dnd5e.Content.Formatting.Subscript");
+		UE_DEFINE_GAMEPLAY_TAG(Highlight, "Dnd5e.Content.Formatting.Highlight");
+		UE_DEFINE_GAMEPLAY_TAG(Large, "Dnd5e.Content.Formatting.Large");
+		UE_DEFINE_GAMEPLAY_TAG(Small, "Dnd5e.Content.Formatting.Small");
+		UE_DEFINE_GAMEPLAY_TAG(Capitalize, "Dnd5e.Content.Formatting.Capitalize");
 	}
 
 	namespace Content::Presentation

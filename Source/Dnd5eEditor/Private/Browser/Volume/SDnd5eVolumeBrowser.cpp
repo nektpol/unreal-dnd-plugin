@@ -263,12 +263,12 @@ void SDnd5eVolumeBrowser::UpdateSearch(const FText& Text)
    Row->Location.NodeIndex=0;
    Navigation.Add(Row);
    if (I!=Current.ChapterIndex) { continue; }
-   for (const auto& H:C.Headings)
+   for (int32 Heading=0;Heading<C.Headings.Num();++Heading)
    {
+    const auto& H=C.Headings[Heading];
     auto Section=MakeShared<FRow>();
     Section->Label=FString::ChrN(2+2*FMath::Clamp(H.Depth,0,6),TEXT(' '))+H.Text;
-    Section->Location=Row->Location;
-    Section->Location.NodeIndex=H.Node;
+    Catalog()->FindIndexHeading(R->Header.RecordId,I,Heading,Section->Location);
     Navigation.Add(Section);
    }
   }

@@ -445,6 +445,10 @@ const TArray<FModelContract>& ModelContracts()
 			{ TEXT("SourceFragment"), TEXT("FString"), TEXT(""), false },
 			{ TEXT("DisplayText"), TEXT("FString"), TEXT(""), false },
 		} },
+		{ TEXT("FDnd5eAbilityAnnotationValue"), &FDnd5eAbilityAnnotationValue::StaticStruct, {
+			{ TEXT("Ability"), TEXT("FGameplayTag"), TEXT("") },
+			{ TEXT("Amount"), TEXT("int32"), TEXT("0") },
+		} },
 		{ TEXT("FDnd5eAnnotationContent"), &FDnd5eAnnotationContent::StaticStruct, {
 			{ TEXT("Kind"), TEXT("FGameplayTag"), TEXT(""), false },
 			{ TEXT("Display"), TEXT("TArray<FDnd5eInlineContent>"), TEXT(""), false },

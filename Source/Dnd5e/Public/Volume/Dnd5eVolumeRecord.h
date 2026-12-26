@@ -144,5 +144,6 @@ namespace Dnd5e::Volume
  DND5E_API bool IsCategory(FGameplayTag Kind);
  DND5E_API bool TryMakeId(const FString& Namespace,const FDnd5eRecordSelector& Identity,FDnd5eRecordId& Out);
  DND5E_API int32 FindHeading(const FDnd5eVolumeChapter& Chapter,const FString& Title,int32 Occurrence=-1);
+ DND5E_API int32 FindHeadingFallback(const FDnd5eVolumeChapter& Chapter,const FDnd5eVolumeHeading& Heading);
  DND5E_API bool ContainsPoint(const FDnd5eVolumeRegion& Region,FVector2D Point);
 }

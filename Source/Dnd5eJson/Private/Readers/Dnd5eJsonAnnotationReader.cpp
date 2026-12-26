@@ -105,6 +105,42 @@ namespace Dnd5eJsonReader
 	bool ReadAdditionalAnnotation(const FString& Tag, const TArray<FString>& Parts, const FString& Token, const FString& Pointer,
 		TArray<FDnd5eInlineContent>& Inlines, FReadState& State, int32 Depth, bool& bHandled)
 	{
+		const bool bAbilityScore = Tag == TEXT("ability");
+		if (bAbilityScore || Tag == TEXT("savingThrow"))
+		{
+			bHandled = true;
+			TArray<FString> Terms;
+			if (!Parts.IsEmpty()) { Parts[0].ParseIntoArrayWS(Terms); }
+			using namespace Dnd5e::Ability;
+			static const TMap<FString, FGameplayTag> Abilities = {
+				{TEXT("str"), Strength}, {TEXT("dex"), Dexterity}, {TEXT("con"), Constitution},
+				{TEXT("int"), Intelligence}, {TEXT("wis"), Wisdom}, {TEXT("cha"), Charisma}
+			};
+			const FGameplayTag* Ability = Terms.IsEmpty() ? nullptr : Abilities.Find(Terms[0]);
+			FDnd5eAbilityAnnotationValue Value;
+			if (Parts.Num() > 3 || Terms.Num() != 2 || !Ability || !ParseSignedInt32(Terms[1], Value.Amount) ||
+				(bAbilityScore && (Value.Amount < 0 || Value.Amount > 30)))
+			{
+				UnsupportedInline(Token, Pointer, Inlines, State);
+				return true;
+			}
+			Value.Ability = *Ability;
+			FDnd5eAnnotationContent Annotation;
+			Annotation.Kind = bAbilityScore ? Dnd5e::Content::Annotation::AbilityScore : Dnd5e::Content::Annotation::SavingThrow;
+			Annotation.Value = FInstancedStruct::Make<FDnd5eAbilityAnnotationValue>(Value);
+			Annotation.SourceFormat = TEXT("5etools");
+			Annotation.SourceAnnotation = Token;
+			FString Display = Parts[0];
+			if (Parts.Num() > 1 && !Parts[1].IsEmpty()) { Display = Parts[1]; }
+			else if (bAbilityScore)
+			{
+				const int32 Modifier = FMath::FloorToInt((Value.Amount - 10) / 2.0);
+				Display = FString::Printf(TEXT("%d (%+d)"), Value.Amount, Modifier);
+			}
+			if (!ReadInlines(Display, Pointer, Annotation.Display, State, Depth + 1)) { return false; }
+			AppendAnnotation(MoveTemp(Annotation), Pointer, Inlines, State);
+			return true;
+		}
 		if (Tag.Equals(TEXT("recharge"), ESearchCase::CaseSensitive))
 		{
 			bHandled = true;
@@ -243,9 +279,22 @@ namespace Dnd5eJsonReader
 		const bool DC = Tag.Equals(TEXT("dc"), ESearchCase::CaseSensitive);
 		const bool Hit = Tag.Equals(TEXT("hit"), ESearchCase::CaseSensitive);
 		const bool D20 = Tag.Equals(TEXT("d20"), ESearchCase::CaseSensitive);
-		if (Tag==TEXT("coinflip")&&Parts.Num()==1)
+		if (Tag == TEXT("coinflip"))
 		{
-			return ReadAdditionalAnnotation(TEXT("chance"),{TEXT("50"),Parts[0]},Token,Pointer,Inlines,State,Depth,bHandled);
+			bHandled = true;
+			if (Parts.Num() > 4)
+			{
+				UnsupportedInline(Token, Pointer, Inlines, State);
+				return true;
+			}
+			TArray<FString> Flip = Parts;
+			if (Flip.IsEmpty() || Flip[0].IsEmpty())
+			{
+				if (Flip.IsEmpty()) { Flip.AddDefaulted(); }
+				Flip[0] = TEXT("flip a coin");
+			}
+			Flip.Insert(TEXT("50"), 0);
+			return ReadAdditionalAnnotation(TEXT("chance"), Flip, Token, Pointer, Inlines, State, Depth, bHandled);
 		}
 		const bool Chance = Tag.Equals(TEXT("chance"), ESearchCase::CaseSensitive);
 		bHandled = DC || Hit || D20 || Chance;

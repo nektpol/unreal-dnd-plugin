@@ -28,9 +28,9 @@ namespace Dnd5eJsonReader
 	{
 		FGameplayTag ReferenceCategory(const FString& Tag)
 		{
-			if (Tag.Equals(TEXT("spell"), ESearchCase::CaseSensitive)) { return Dnd5e::Category::Spell; }
-			if (Tag.Equals(TEXT("item"), ESearchCase::CaseSensitive)) { return Dnd5e::Category::Item; }
-			if (Tag.Equals(TEXT("creature"), ESearchCase::CaseSensitive)) { return Dnd5e::Category::Creature; }
+			if (Tag.Equals(TEXT("spell"), ESearchCase::CaseSensitive) || Tag.Equals(TEXT("spellFluff"), ESearchCase::CaseSensitive)) { return Dnd5e::Category::Spell; }
+			if (Tag.Equals(TEXT("item"), ESearchCase::CaseSensitive) || Tag.Equals(TEXT("itemFluff"), ESearchCase::CaseSensitive)) { return Dnd5e::Category::Item; }
+			if (Tag.Equals(TEXT("creature"), ESearchCase::CaseSensitive) || Tag.Equals(TEXT("creatureFluff"), ESearchCase::CaseSensitive)) { return Dnd5e::Category::Creature; }
 			if (Tag.Equals(TEXT("condition"), ESearchCase::CaseSensitive)) { return Dnd5e::Category::Condition; }
 			if (Tag.Equals(TEXT("status"), ESearchCase::CaseSensitive)) { return Dnd5e::Category::Status; }
 			if (Tag.Equals(TEXT("action"), ESearchCase::CaseSensitive)) { return Dnd5e::Category::Action; }
@@ -43,8 +43,8 @@ namespace Dnd5eJsonReader
 			if (Tag.Equals(TEXT("object"), ESearchCase::CaseSensitive)) { return Dnd5e::Category::Object; }
 			if (Tag.Equals(TEXT("deck"), ESearchCase::CaseSensitive)) { return Dnd5e::Category::Deck; }
 			if (Tag.Equals(TEXT("card"), ESearchCase::CaseSensitive)) { return Dnd5e::Category::Card; }
-			if (Tag.Equals(TEXT("crochet"), ESearchCase::CaseSensitive)) { return Dnd5e::Category::Homecraft; }
-			if (Tag.Equals(TEXT("recipe"), ESearchCase::CaseSensitive)) { return Dnd5e::Category::Recipe; }
+			if (Tag.Equals(TEXT("crochet"), ESearchCase::CaseSensitive) || Tag.Equals(TEXT("crochetFluff"), ESearchCase::CaseSensitive)) { return Dnd5e::Category::Homecraft; }
+			if (Tag.Equals(TEXT("recipe"), ESearchCase::CaseSensitive) || Tag.Equals(TEXT("recipeFluff"), ESearchCase::CaseSensitive)) { return Dnd5e::Category::Recipe; }
 			if (Tag.Equals(TEXT("reward"), ESearchCase::CaseSensitive)) { return Dnd5e::Category::Reward; }
 			if (Tag.Equals(TEXT("psionic"), ESearchCase::CaseSensitive)) { return Dnd5e::Category::Psionic; }
 			if (Tag.Equals(TEXT("facility"), ESearchCase::CaseSensitive)) { return Dnd5e::Category::Facility; }
@@ -55,15 +55,15 @@ namespace Dnd5eJsonReader
 			if (Tag.Equals(TEXT("disease"), ESearchCase::CaseSensitive)) { return Dnd5e::Category::Disease; }
 			if (Tag.Equals(TEXT("table"), ESearchCase::CaseSensitive)) { return Dnd5e::Category::Table; }
 			if (Tag.Equals(TEXT("variantrule"), ESearchCase::CaseSensitive)) { return Dnd5e::Category::Rule; }
-			if (Tag.Equals(TEXT("race"), ESearchCase::CaseSensitive)) { return Dnd5e::Category::Species; }
+			if (Tag.Equals(TEXT("race"), ESearchCase::CaseSensitive) || Tag.Equals(TEXT("raceFluff"), ESearchCase::CaseSensitive)) { return Dnd5e::Category::Species; }
 			if (Tag.Equals(TEXT("optfeature"), ESearchCase::CaseSensitive) || Tag.Equals(TEXT("optionalfeature"), ESearchCase::CaseSensitive)) { return Dnd5e::Category::OptionalFeature; }
 			if (Tag.Equals(TEXT("charoption"), ESearchCase::CaseSensitive)) { return Dnd5e::Category::CharacterOption; }
 			if (Tag.Equals(TEXT("feat"), ESearchCase::CaseSensitive)) { return Dnd5e::Category::Feat; }
-			if (Tag.Equals(TEXT("background"), ESearchCase::CaseSensitive)) { return Dnd5e::Category::Background; }
-			if (Tag.Equals(TEXT("class"), ESearchCase::CaseSensitive)) { return Dnd5e::Category::Class; }
+			if (Tag.Equals(TEXT("background"), ESearchCase::CaseSensitive) || Tag.Equals(TEXT("backgroundFluff"), ESearchCase::CaseSensitive)) { return Dnd5e::Category::Background; }
+			if (Tag.Equals(TEXT("class"), ESearchCase::CaseSensitive) || Tag.Equals(TEXT("classFluff"), ESearchCase::CaseSensitive)) { return Dnd5e::Category::Class; }
 			if (Tag.Equals(TEXT("subclassFeature"), ESearchCase::CaseSensitive)) { return Dnd5e::Category::SubclassFeature; }
 			if (Tag.Equals(TEXT("classFeature"), ESearchCase::CaseSensitive)) { return Dnd5e::Category::ClassFeature; }
-			if (Tag.Equals(TEXT("subclass"), ESearchCase::CaseSensitive)) { return Dnd5e::Category::Subclass; }
+			if (Tag.Equals(TEXT("subclass"), ESearchCase::CaseSensitive) || Tag.Equals(TEXT("subclassFluff"), ESearchCase::CaseSensitive)) { return Dnd5e::Category::Subclass; }
 			if (Tag.Equals(TEXT("itemMastery"), ESearchCase::CaseSensitive)) { return Dnd5e::Category::ItemMastery; }
 			if (Tag.Equals(TEXT("itemProperty"), ESearchCase::CaseSensitive)) { return Dnd5e::Category::ItemProperty; }
 			if (Tag.Equals(TEXT("itemEntry"), ESearchCase::CaseSensitive)) { return Dnd5e::Category::ItemEntry; }
@@ -87,17 +87,19 @@ namespace Dnd5eJsonReader
 		// Some item cells end their display override with an empty fourth field.
 		const bool EmptyItemSuffix = Tag.Equals(TEXT("item"), ESearchCase::CaseSensitive) &&
 			Parts.Num() == 4 && !Parts[2].IsEmpty() && Parts[3].IsEmpty();
-		if (!Candidate.Category.IsValid() || Parts.IsEmpty() || Parts.Num() > (SubclassFeature ? 8 : Feature ? 6 : Class ? 6 : Subclass ? 5 : (Card || Deity || Creature || EmptyItemSuffix) ? 4 : 3) || (Feature && Parts.Num() < 4) || (SubclassFeature && Parts.Num() < 6) || (Subclass && Parts.Num() < 4)) { return false; }
+		const bool SameSourceRuleSuffix = Tag == TEXT("variantrule") && Parts.Num() == 4 &&
+			!Parts[1].IsEmpty() && Parts[3].Equals(Parts[1], ESearchCase::IgnoreCase);
+		if (!Candidate.Category.IsValid() || Parts.IsEmpty() || Parts.Num() > (SubclassFeature ? 8 : Feature ? 6 : Class ? 6 : Subclass ? 5 : (Card || Deity || Creature || EmptyItemSuffix || SameSourceRuleSuffix) ? 4 : 3) || (Feature && Parts.Num() < 4) || (SubclassFeature && Parts.Num() < 6) || (Subclass && Parts.Num() < 2)) { return false; }
 		Candidate.Name = Parts[0].TrimStartAndEnd();
 		if (!IsValidIdentityText(Candidate.Name) || Candidate.Name.Contains(TEXT("{")) || Candidate.Name.Contains(TEXT("}"))) { return false; }
 		if (Subclass || (Class && Parts.Num()>3 && !Parts[3].IsEmpty()))
 		{
 			FDnd5eSubclassSelector Qualifier; Candidate.Category=Dnd5e::Category::Subclass;
 			Qualifier.ClassName=(Subclass?Parts[1]:Parts[0]).TrimStartAndEnd();
-			Qualifier.ClassSourceId=(Subclass?Parts[2]:Parts.Num()>1?Parts[1]:FString{}).TrimStartAndEnd();
+			Qualifier.ClassSourceId=(Subclass?(Parts.Num()>2?Parts[2]:FString{}):Parts.Num()>1?Parts[1]:FString{}).TrimStartAndEnd();
 			Qualifier.bHasClassSource=!Qualifier.ClassSourceId.IsEmpty();
 			if (Class) { Candidate.Name=Parts[3].TrimStartAndEnd(); }
-			Candidate.SourceId=(Subclass?Parts[3]:Parts.Num()>4?Parts[4]:FString{}).TrimStartAndEnd();
+			Candidate.SourceId=(Subclass?(Parts.Num()>3?Parts[3]:FString{}):Parts.Num()>4?Parts[4]:FString{}).TrimStartAndEnd();
 			if (!IsValidIdentityText(Candidate.Name) || !IsValidIdentityText(Qualifier.ClassName) || (Qualifier.bHasClassSource&&!IsValidIdentityText(Qualifier.ClassSourceId))) { return false; }
 			for (const FString* Text : {&Candidate.Name,&Qualifier.ClassName,&Qualifier.ClassSourceId}) { if (Text->Contains(TEXT("{")) || Text->Contains(TEXT("}"))) { return false; } }
 			Candidate.Qualifier=FInstancedStruct::Make<FDnd5eSubclassSelector>(Qualifier);
