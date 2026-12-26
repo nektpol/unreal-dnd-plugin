@@ -12,6 +12,8 @@ For [Random Encounter Tables](encounters.md), open **Tools → Dnd5e Random Enco
 
 For [Names and Life History](life.md), open **Tools → Dnd5e Names and Life History Browser**. Set **Dataset root** to the directory containing both `names.json` and `life.json`. Choose a stable namespace, then **Load names and life history**. Loading Classes, Origins or Bestiary refreshes matching links on **References**.
 
+For [Books and Adventures](volumes.md), set the dataset root to the directory containing both indexes and the artwork root to the local image directory. Open **Tools → Dnd5e Books and Adventures Browser** and choose **Load books and adventures**. The browser uses local image files and keeps the previous catalog when a reload fails.
+
 For [Homecrafts](homecrafts.md#editor-browser), choose **Tools → Dnd5e Homecrafts Browser → Dataset settings**. Set the directory containing `homecrafts.json`, enable **Include Supplementary** for `fluff-homecrafts.json` and choose the local `img` root. Click **Load homecrafts**.
 
 For [Recipes](recipes.md#editor-browser), use **Tools → Dnd5e Recipes Browser → Dataset settings**. Select the directory containing `recipes.json`. Enable **Include Supplementary** to load `fluff-recipes.json` alongside it. Select the local `img` directory as **Artwork Root**, then choose **Load recipes**.

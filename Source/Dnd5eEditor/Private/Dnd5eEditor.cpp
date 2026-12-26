@@ -2,9 +2,11 @@
 
 #include "Dnd5eEditor.h"
 #include "Browser/Loot/SDnd5eLootBrowser.h"
+#include "Settings/Volume/Dnd5eEditorVolumeDatasetSettings.h"
 #include "Settings/Life/Dnd5eEditorLifeDatasetSettings.h"
 #include "Settings/Encounter/Dnd5eEditorEncounterDatasetSettings.h"
 #include "Settings/Loot/Dnd5eEditorLootDatasetSettings.h"
+#include "Subsystems/Volume/Dnd5eEditorVolumeDatasetSubsystem.h"
 #include "Subsystems/Life/Dnd5eEditorLifeDatasetSubsystem.h"
 #include "Subsystems/Encounter/Dnd5eEditorEncounterDatasetSubsystem.h"
 #include "Subsystems/Loot/Dnd5eEditorLootDatasetSubsystem.h"
@@ -47,6 +49,7 @@
 #include "Browser/Deities/SDnd5eDeityBrowser.h"
 #include "Browser/VariantRules/SDnd5eVariantRuleBrowser.h"
 #include "Dnd5eTags.h"
+#include "Browser/Volume/SDnd5eVolumeBrowser.h"
 #include "Browser/Life/SDnd5eLifeBrowser.h"
 #include "Browser/Encounter/SDnd5eEncounterBrowser.h"
 #include "Browser/Loot/SDnd5eLootBrowser.h"
@@ -98,6 +101,7 @@ namespace
     const FName VehicleBrowserTabName(TEXT("Dnd5eVehicleBrowser"));
     const FName DeityBrowserTabName(TEXT("Dnd5eDeityBrowser"));
     const FName VariantRuleBrowserTabName(TEXT("Dnd5eVariantRuleBrowser"));
+    const FName VolumeBrowserTabName(TEXT("Dnd5eVolumeBrowser"));
     const FName LifeBrowserTabName(TEXT("Dnd5eLifeBrowser"));
     const FName EncounterBrowserTabName(TEXT("Dnd5eEncounterBrowser"));
     const FName LootBrowserTabName(TEXT("Dnd5eLootBrowser"));
@@ -156,6 +160,8 @@ void FDnd5eEditorModule::StartupModule()
         .SetDisplayName(LOCTEXT("DeityBrowserTitle","Dnd5e Deities Browser")).SetMenuType(ETabSpawnerMenuType::Hidden);
     FGlobalTabmanager::Get()->RegisterNomadTabSpawner(VariantRuleBrowserTabName,FOnSpawnTab::CreateRaw(this,&FDnd5eEditorModule::SpawnVariantRuleBrowser))
         .SetDisplayName(LOCTEXT("VariantRuleBrowserTitle","Dnd5e Variant Rules Browser")).SetMenuType(ETabSpawnerMenuType::Hidden);
+    FGlobalTabmanager::Get()->RegisterNomadTabSpawner(VolumeBrowserTabName,FOnSpawnTab::CreateRaw(this,&FDnd5eEditorModule::SpawnVolumeBrowser))
+        .SetDisplayName(LOCTEXT("VolumeBrowserTitle","Dnd5e Books and Adventures Browser")).SetMenuType(ETabSpawnerMenuType::Hidden);
     FGlobalTabmanager::Get()->RegisterNomadTabSpawner(LifeBrowserTabName,FOnSpawnTab::CreateRaw(this,&FDnd5eEditorModule::SpawnLifeBrowser))
         .SetDisplayName(LOCTEXT("LifeBrowserTitle","Dnd5e Names and Life History Browser")).SetMenuType(ETabSpawnerMenuType::Hidden);
     FGlobalTabmanager::Get()->RegisterNomadTabSpawner(EncounterBrowserTabName,FOnSpawnTab::CreateRaw(this,&FDnd5eEditorModule::SpawnEncounterBrowser))
@@ -220,6 +226,7 @@ void FDnd5eEditorModule::ShutdownModule()
         if (TSharedPtr<SDockTab> Tab=VehicleBrowserTab.Pin()) { Tab->SetContent(SNullWidget::NullWidget);Tab->RequestCloseTab(); }
         if (TSharedPtr<SDockTab> Tab=DeityBrowserTab.Pin()) { Tab->SetContent(SNullWidget::NullWidget);Tab->RequestCloseTab(); }
         if (TSharedPtr<SDockTab> Tab=VariantRuleBrowserTab.Pin()) { Tab->SetContent(SNullWidget::NullWidget);Tab->RequestCloseTab(); }
+        if (TSharedPtr<SDockTab> Tab=VolumeBrowserTab.Pin()) { Tab->SetContent(SNullWidget::NullWidget);Tab->RequestCloseTab(); }
         if (TSharedPtr<SDockTab> Tab=LifeBrowserTab.Pin()) { Tab->SetContent(SNullWidget::NullWidget);Tab->RequestCloseTab(); }
         if (TSharedPtr<SDockTab> Tab=EncounterBrowserTab.Pin()) { Tab->SetContent(SNullWidget::NullWidget);Tab->RequestCloseTab(); }
         if (TSharedPtr<SDockTab> Tab=LootBrowserTab.Pin()) { Tab->SetContent(SNullWidget::NullWidget);Tab->RequestCloseTab(); }
@@ -233,6 +240,7 @@ void FDnd5eEditorModule::ShutdownModule()
         FGlobalTabmanager::Get()->UnregisterNomadTabSpawner(VehicleBrowserTabName);
         FGlobalTabmanager::Get()->UnregisterNomadTabSpawner(DeityBrowserTabName);
         FGlobalTabmanager::Get()->UnregisterNomadTabSpawner(VariantRuleBrowserTabName);
+        FGlobalTabmanager::Get()->UnregisterNomadTabSpawner(VolumeBrowserTabName);
         FGlobalTabmanager::Get()->UnregisterNomadTabSpawner(LifeBrowserTabName);
         FGlobalTabmanager::Get()->UnregisterNomadTabSpawner(EncounterBrowserTabName);
         FGlobalTabmanager::Get()->UnregisterNomadTabSpawner(LootBrowserTabName);
@@ -255,6 +263,7 @@ void FDnd5eEditorModule::ShutdownModule()
     VehicleBrowserTab.Reset();
     DeityBrowserTab.Reset();
     VariantRuleBrowserTab.Reset();
+    VolumeBrowserTab.Reset();
     LifeBrowserTab.Reset();
     EncounterBrowserTab.Reset();
     LootBrowserTab.Reset();
@@ -311,6 +320,7 @@ void FDnd5eEditorModule::RegisterMenus()
     Section.AddMenuEntry("Dnd5eLoadDeityDataset",LOCTEXT("LoadDeities","Load Dnd5e Deities Dataset"),LOCTEXT("LoadDeitiesTip","Load deities and optional piety rewards."),FSlateIcon(),FUIAction(FExecuteAction::CreateRaw(this,&FDnd5eEditorModule::LoadDeityDataset)));
     Section.AddMenuEntry("Dnd5eDeityBrowser",LOCTEXT("DeityBrowser","Dnd5e Deities Browser"),LOCTEXT("DeityBrowserTip","Inspect pantheons, domains, holy symbols and piety rewards."),FSlateIcon(),FUIAction(FExecuteAction::CreateRaw(this,&FDnd5eEditorModule::OpenDeityBrowser)));
     Section.AddMenuEntry("Dnd5eVariantRuleDatasetSettings",LOCTEXT("VariantRuleSettings","Dnd5e Variant Rules Dataset Settings"),LOCTEXT("VariantRuleSettingsTip","Choose a local data directory and publication namespace."),FSlateIcon(),FUIAction(FExecuteAction::CreateRaw(this,&FDnd5eEditorModule::OpenVariantRuleDatasetSettings)));
+    Section.AddMenuEntry("Dnd5eVolumeDatasetSettings",LOCTEXT("VolumeSettings","Dnd5e Books and Adventures Dataset Settings"),LOCTEXT("VolumeSettingsTip","Choose a local data directory and publication namespace."),FSlateIcon(),FUIAction(FExecuteAction::CreateRaw(this,&FDnd5eEditorModule::OpenVolumeDatasetSettings)));
     Section.AddMenuEntry("Dnd5eLifeDatasetSettings",LOCTEXT("LifeSettings","Dnd5e Life Dataset Settings"),LOCTEXT("LifeSettingsTip","Choose a local data directory and publication namespace."),FSlateIcon(),FUIAction(FExecuteAction::CreateRaw(this,&FDnd5eEditorModule::OpenLifeDatasetSettings)));
     Section.AddMenuEntry("Dnd5eEncounterDatasetSettings",LOCTEXT("EncounterSettings","Dnd5e Encounter Dataset Settings"),LOCTEXT("EncounterSettingsTip","Choose a local data directory and publication namespace."),FSlateIcon(),FUIAction(FExecuteAction::CreateRaw(this,&FDnd5eEditorModule::OpenEncounterDatasetSettings)));
     Section.AddMenuEntry("Dnd5eLootDatasetSettings",LOCTEXT("LootSettings","Dnd5e Loot Dataset Settings"),LOCTEXT("LootSettingsTip","Choose a local data directory and publication namespace."),FSlateIcon(),FUIAction(FExecuteAction::CreateRaw(this,&FDnd5eEditorModule::OpenLootDatasetSettings)));
@@ -324,6 +334,7 @@ void FDnd5eEditorModule::RegisterMenus()
     Section.AddMenuEntry("Dnd5eLoadRecipeDataset",LOCTEXT("LoadRecipes","Load Dnd5e Recipes Dataset"),LOCTEXT("LoadRecipesTip","Load recipes and optional text and artwork."),FSlateIcon(),FUIAction(FExecuteAction::CreateRaw(this,&FDnd5eEditorModule::LoadRecipeDataset)));
     Section.AddMenuEntry("Dnd5eLoadCultBoonDataset",LOCTEXT("LoadCultsBoons","Load Dnd5e Cults and Boons Dataset"),LOCTEXT("LoadCultsBoonsTip","Load cults, boons and their reprint links."),FSlateIcon(),FUIAction(FExecuteAction::CreateRaw(this,&FDnd5eEditorModule::LoadCultBoonDataset)));
     Section.AddMenuEntry("Dnd5eVariantRuleBrowser",LOCTEXT("VariantRuleBrowser","Dnd5e Variant Rules Browser"),LOCTEXT("VariantRuleBrowserTip","Browse rule descriptions, tables, illustrations and related publications."),FSlateIcon(),FUIAction(FExecuteAction::CreateRaw(this,&FDnd5eEditorModule::OpenVariantRuleBrowser)));
+    Section.AddMenuEntry("Dnd5eVolumeBrowser",LOCTEXT("VolumeBrowser","Dnd5e Books and Adventures Browser"),LOCTEXT("VolumeBrowserTip","Read chapters, search sections and inspect maps."),FSlateIcon(),FUIAction(FExecuteAction::CreateRaw(this,&FDnd5eEditorModule::OpenVolumeBrowser)));
     Section.AddMenuEntry("Dnd5eLifeBrowser",LOCTEXT("LifeBrowser","Dnd5e Names and Life History Browser"),LOCTEXT("LifeBrowserTip","Inspect name ranges, character histories and trinkets."),FSlateIcon(),FUIAction(FExecuteAction::CreateRaw(this,&FDnd5eEditorModule::OpenLifeBrowser)));
     Section.AddMenuEntry("Dnd5eEncounterBrowser",LOCTEXT("EncounterBrowser","Dnd5e Random Encounter Browser"),LOCTEXT("EncounterBrowserTip","Inspect roll ranges, dispositions and Bestiary links."),FSlateIcon(),FUIAction(FExecuteAction::CreateRaw(this,&FDnd5eEditorModule::OpenEncounterBrowser)));
     Section.AddMenuEntry("Dnd5eLootBrowser",LOCTEXT("LootBrowser","Dnd5e Loot and Treasure Browser"),LOCTEXT("LootBrowserTip","Inspect treasure bands, coins, valuables and magic item choices."),FSlateIcon(),FUIAction(FExecuteAction::CreateRaw(this,&FDnd5eEditorModule::OpenLootBrowser)));
@@ -730,6 +741,28 @@ void FDnd5eEditorModule::OpenEncounterCreature(const FDnd5eRecordId& Target)
  if (const auto Browser=BestiaryWidget.Pin()) { Browser->OpenEncounterTarget(Target); }
 }
 
+void FDnd5eEditorModule::OpenVolumeDatasetSettings()
+{
+ const auto* Settings=GetDefault<UDnd5eEditorVolumeDatasetSettings>();
+ FModuleManager::LoadModuleChecked<ISettingsModule>(TEXT("Settings")).ShowViewer(Settings->GetContainerName(),Settings->GetCategoryName(),Settings->GetSectionName());
+}
+void FDnd5eEditorModule::LoadVolumeDataset()
+{
+ FMessageLog Log(DatasetLogName);Log.SuppressLoggingToOutputLog();Log.NewPage(LOCTEXT("VolumeLoadPage","Volume dataset load"));
+ auto* Session=GEditor?GEditor->GetEditorSubsystem<UDnd5eEditorVolumeDatasetSubsystem>():nullptr;
+ if (!Session) { Log.Error(LOCTEXT("VolumeSessionUnavailable","The editor volume dataset service is unavailable."));Log.Open(EMessageSeverity::Info,true);return; }
+ auto* Settings=GetMutableDefault<UDnd5eEditorVolumeDatasetSettings>();Settings->SaveConfig();
+ const auto& Result=Session->LoadSelection(Settings->DatasetRoot.Path,Settings->DatasetNamespace);
+ if (Result.Status==EDnd5eJsonReadStatus::Success)
+ { Log.Info(FText::Format(LOCTEXT("VolumeLoaded","Loaded {0} books and adventures with {1} diagnostics."),FText::AsNumber(Result.RecordCount),FText::AsNumber(Result.Diagnostics.Num()))); }
+ else { Log.Error(FText::Format(LOCTEXT("VolumeLoadFailure","Load failed. The active volume catalog still contains {0} records."),FText::AsNumber(Session->GetRecordCount()))); }
+ WriteDatasetDiagnostics(Log,Result.Diagnostics);Log.Open(EMessageSeverity::Info,true);
+}
+void FDnd5eEditorModule::OpenVolumeBrowser() { FGlobalTabmanager::Get()->TryInvokeTab(VolumeBrowserTabName); }
+TSharedRef<SDockTab> FDnd5eEditorModule::SpawnVolumeBrowser(const FSpawnTabArgs& Args)
+{
+ TSharedRef<SDockTab> Tab=SNew(SDockTab).TabRole(ETabRole::NomadTab)[SNew(SDnd5eVolumeBrowser)];VolumeBrowserTab=Tab;return Tab;
+}
 void FDnd5eEditorModule::OpenLifeDatasetSettings()
 {
  const auto* Settings=GetDefault<UDnd5eEditorLifeDatasetSettings>();

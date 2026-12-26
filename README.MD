@@ -22,6 +22,8 @@ Open **Tools → Dnd5e Random Encounter Browser** to inspect [random encounter t
 
 Open **Tools → Dnd5e Names and Life History Browser** to read [name tables, class and background histories, and trinkets](docs/life.md). The References page links histories to loaded character catalogs.
 
+Open **Tools → Dnd5e Books and Adventures Browser** to read [local publications](docs/volumes.md), search chapters and follow map locations.
+
 Open **Tools → Dnd5e Homecrafts Browser** to inspect [crochet patterns](docs/homecrafts.md), measurements, materials, instructions and local artwork.
 
 Open **Tools → Dnd5e Recipes Browser** to read [recipes](docs/recipes.md) with measured ingredients, serving ranges, equipment, instructions, cook’s notes and local illustrations.
