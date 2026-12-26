@@ -111,6 +111,7 @@ namespace Dnd5e
 		UE_DEFINE_GAMEPLAY_TAG(Object, "Dnd5e.Category.Object");
 		UE_DEFINE_GAMEPLAY_TAG(Deck, "Dnd5e.Category.Deck");
 		UE_DEFINE_GAMEPLAY_TAG(Card, "Dnd5e.Category.Card");
+		UE_DEFINE_GAMEPLAY_TAG(Homecraft, "Dnd5e.Category.Homecraft");
 		UE_DEFINE_GAMEPLAY_TAG(Recipe, "Dnd5e.Category.Recipe");
 		UE_DEFINE_GAMEPLAY_TAG(Disease, "Dnd5e.Category.Disease");
 		UE_DEFINE_GAMEPLAY_TAG(Table, "Dnd5e.Category.Table");

@@ -272,6 +272,15 @@ namespace Dnd5eJsonReader
 			if (!ReadInlines(Body, Pointer, Formatted.Inlines, State, Depth + 1)) { return false; }
 			Inlines.Add(MakeInline(Dnd5e::Content::Inline::Formatted, Formatted, Metadata));
 		}
+		else if (Tag.Equals(TEXT("sup"), ESearchCase::CaseSensitive) && Parts.Num() == 1 && !Body.IsEmpty())
+		{
+			// Keep the superscript boundary and parse nested links and footnotes for plain-text readers.
+			FDnd5eFormattedContent Superscript;
+			Superscript.SourceFormat = TEXT("5etools");
+			Superscript.SourceReference = Token;
+			if (!ReadInlines(Body, Pointer, Superscript.Inlines, State, Depth + 1)) { return false; }
+			Inlines.Add(MakeInline(Dnd5e::Content::Inline::Formatted, Superscript, Metadata));
+		}
 		else if (Tag.Equals(TEXT("footnote"), ESearchCase::CaseSensitive) && Parts.Num() >= 2 && Parts.Num() <= 3 &&
 			!Parts[0].IsEmpty() && !Parts[1].IsEmpty())
 		{
