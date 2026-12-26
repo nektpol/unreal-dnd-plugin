@@ -12,6 +12,16 @@ On 26 December 2026 the Win64 Development Editor build succeeded with Unreal Eng
 
 The fixed model manifest covers 256 structs and 1,591 fields. The Objects tests also check the default values, copies and serialization of the shared Bestiary defense lists and entries. The native tag manifest contains 231 identities. Creature models and loader/browser behaviors also have dedicated Bestiary tests. Schema/default/copy/serialization, Blueprint access and reflected invocation, extraction reset/copy behavior, and domain behavior are checked separately. Do not interpret a storage contract as proof of full D&D rule semantics. Older batch counts later in this document describe historical verification runs.
 
+## Distribution verification
+
+The Unreal Engine 5.8 Win64 package passed the Development Editor and Game Development and Shipping builds. All four runtime precompiled manifests resolve their build products inside the package. The package carries the plugin license, icon and public docs. Dataset files, artwork, host settings and internal audit material remain outside it.
+
+A fresh Blueprint-only project loaded all three packaged editor DLLs and passed **1,523 selected Dnd5e tests** without supplying dataset roots. The installed DLL hashes matched the package. The external-data checks above are separate dataset verification runs.
+
+A fresh C++ consumer exposed collisions between file-local helpers when Unreal combined source files in a unity build. The plugin modules compile their sources as separate translation units in downstream projects. [Installation and packaging](distribution.md)
+
+The C++ consumer built from the installed package and passed **1,524 selected tests**. The downstream smoke loaded one original synthetic spell through the public C++ JSON loader. Both the native catalog and a compiled Blueprint function returned the spell by exact ID, rejected a missing ID and cleared the failed lookup's result.
+
 ## Coverage
 
 The historical spell-coverage run includes all standard cases plus 25 opt-in spell cases: eighteen primary-file conversions (969 records), availability integration (969 lookup entries / 14,448 associations), explicit file loading, 389 reprint targets, reference collection/reporting, independent scaled-token counts, and the new primary-plus-supplement completion audit. That audit validates all **969 primary / 92 supplementary records and 91 images** and compares raw source openings to typed occurrences for all **27 source-token kinds**. No opaque payloads remain in this inspected primary/supplementary input. Mechanical-description reference collection finds **1,906 occurrences**, with **0 opaque-fallback owners**; 67 original targets resolve, 68 selectors normalize and their normalized targets resolve.

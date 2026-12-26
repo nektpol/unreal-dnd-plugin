@@ -5,6 +5,8 @@ public class Dnd5eEditor : ModuleRules
 	public Dnd5eEditor(ReadOnlyTargetRules Target) : base(Target)
 	{
 		PCHUsage = PCHUsageMode.UseExplicitOrSharedPCHs;
+		// File-local helpers have independent names in separate translation units.
+		bUseUnity = false;
 
 		PrivateDependencyModuleNames.AddRange(new string[]
 		{

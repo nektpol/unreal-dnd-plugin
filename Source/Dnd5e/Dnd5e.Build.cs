@@ -7,6 +7,8 @@ public class Dnd5e : ModuleRules
 	public Dnd5e(ReadOnlyTargetRules Target) : base(Target)
 	{
 		PCHUsage = ModuleRules.PCHUsageMode.UseExplicitOrSharedPCHs;
+		// File-local helpers have independent names in separate translation units.
+		bUseUnity = false;
 		
 		PublicIncludePaths.AddRange(
 			new string[] {

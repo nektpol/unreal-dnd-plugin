@@ -6,6 +6,8 @@ public class Dnd5eJson : ModuleRules
 	{
 
 		PCHUsage = PCHUsageMode.UseExplicitOrSharedPCHs;
+		// File-local helpers have independent names in separate translation units.
+		bUseUnity = false;
 
 		PublicDependencyModuleNames.AddRange(new string[]
 		{
