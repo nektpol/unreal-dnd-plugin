@@ -2,6 +2,7 @@
 #if WITH_DEV_AUTOMATION_TESTS
 
 #include "Dnd5eTestSupport.h"
+#include "Rules/Dnd5eVariantRuleDetails.h"
 #include "Readers/Classes/Dnd5eJsonClassReader.h"
 #include "Readers/Options/Dnd5eJsonOptionReader.h"
 #include "Readers/Origins/Dnd5eJsonOriginReader.h"
@@ -242,6 +243,21 @@ namespace Dnd5eTests
 		for (TFieldIterator<FProperty> It(Type); It; ++It)
 		{
 			if (MutateProperty(*It, It->ContainerPtrToValuePtr<void>(Memory))) { return true; }
+		}
+		// Prefer the existing deep-copy probes, then handle models containing only scoped enums.
+		for (TFieldIterator<FEnumProperty> It(Type); It; ++It)
+		{
+			void* Value = It->ContainerPtrToValuePtr<void>(Memory);
+			const UEnum* Enum = It->GetEnum();
+			const FNumericProperty* Storage = It->GetUnderlyingProperty();
+			const int64 Current = Storage->GetSignedIntPropertyValue(Value);
+			for (int32 Index = 0; Index < Enum->NumEnums() - 1; ++Index)
+			{
+				const int64 Next = Enum->GetValueByIndex(Index);
+				if (Next == Current || Enum->HasMetaData(TEXT("Hidden"), Index)) { continue; }
+				Storage->SetIntPropertyValue(Value, Next);
+				return true;
+			}
 		}
 		return false;
 	}

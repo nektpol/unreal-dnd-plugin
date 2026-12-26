@@ -2,9 +2,9 @@
 
 Runtime APIs and editor integration are tested by Dnd5eEditor under the Dnd5e automation prefix. The suite uses Unreal's C++ automation framework, editor context, product filter, and WITH_DEV_AUTOMATION_TESTS guard. Tests are not part of the packaged runtime module. Runtime models/helpers are exercised across the module boundary; editor settings/session behavior has separate cases.
 
-On 25 December 2026 the Win64 Development Editor build succeeded with Unreal Engine 5.8. **All 1,367 selected tests passed**, including the Cults and Boons, Deities, Decks and Cards, Vehicles, Traps and Hazards, Objects, Bastions, Psionics and Rewards groups. The run supplied roots for Cults and Boons, Deities, Decks and Cards, Vehicles, Traps and Hazards, Objects, Bastions, Psionics, Rewards, Origins, options, classes, shared rules, Bestiary, SRD Bestiary and local artwork. The host log is `Saved/Logs/CultsBoonsFinal.log`. Test selection depends on the dataset arguments.
+On 26 December 2026 the Win64 Development Editor build succeeded with Unreal Engine 5.8. **All 1,375 selected tests passed**, including the Variant Rules, Cults and Boons, Deities, Decks and Cards, Vehicles, Traps and Hazards, Objects, Bastions, Psionics and Rewards groups. The run supplied roots for Variant Rules, Cults and Boons, Deities, Decks and Cards, Vehicles, Traps and Hazards, Objects, Bastions, Psionics, Rewards, Origins, options, classes, shared rules, Bestiary, SRD Bestiary and local artwork. The host log is `Saved/Logs/VariantRulesFinal.log`. Test selection depends on the dataset arguments.
 
-The fixed model manifest covers 203 structs and 1,215 fields. The Objects tests also check the default values, copies and serialization of the shared Bestiary defense lists and entries. The native tag manifest contains 205 identities. Creature models and loader/browser behaviors also have dedicated Bestiary tests. Schema/default/copy/serialization, Blueprint access and reflected invocation, extraction reset/copy behavior, and domain behavior are checked separately. Do not interpret a storage contract as proof of full D&D rule semantics. Older batch counts later in this document describe historical verification runs.
+The fixed model manifest covers 204 structs and 1,217 fields. The Objects tests also check the default values, copies and serialization of the shared Bestiary defense lists and entries. The native tag manifest contains 205 identities. Creature models and loader/browser behaviors also have dedicated Bestiary tests. Schema/default/copy/serialization, Blueprint access and reflected invocation, extraction reset/copy behavior, and domain behavior are checked separately. Do not interpret a storage contract as proof of full D&D rule semantics. Older batch counts later in this document describe historical verification runs.
 
 ## Coverage
 
@@ -130,11 +130,11 @@ All test sources live under Source/Dnd5eEditor/Private/Tests and are guarded by 
 
 | File | Responsibility |
 | --- | --- |
-| Dnd5eTestSupport.h/.cpp | Shared in-memory fixtures, recursive default checks, storage probes, one-leaf mutation, and archive round-trip helpers |
-| Dnd5eModelContracts.inl | Frozen expectations for 67 reviewed model schemas and 298 properties across both runtime modules |
+| Dnd5eTestSupport.h/.cpp | Shared in-memory fixtures, recursive default checks, storage probes, one-leaf mutation including enum-only models, and archive round-trip helpers |
+| Dnd5eModelContracts.inl | Reviewed expectations for 204 model schemas and 1,217 reflected fields across both runtime modules |
 | Dnd5eAnnotationValueTests.cpp | Batch A reader matrix, inner-value extractor ownership/failure coverage, and nested chance-outcome traversal |
 | Dnd5eScaledRollTests.cpp | Scaling parser matrix, extractor/display/failure behavior, and opt-in raw-source versus typed-output audit |
-| Dnd5eModelTests.cpp | Parameterized model/default/Blueprint-reflection cases, copies/serialization, and 17 enum contracts |
+| Dnd5eModelTests.cpp | Parameterized model/default/Blueprint-reflection cases, copies/serialization, and 57 enum contracts |
 | Dnd5eExtractionTests.cpp | Parameterized extraction failure matrix, inner dice values, transient child-tag fixture loading, and reflected Blueprint function signatures |
 | Dnd5eNativeTagContracts.inl | Frozen expected symbol/string pairs for all 205 exported native identities |
 | Dnd5eTagTests.cpp | Native registration, uniqueness, hierarchy/role checks, and configured legacy text-import redirects |
@@ -440,7 +440,7 @@ The audit writes `Saved/Automation/BestiaryAudit/content-fallbacks.tsv` under th
 
 ## Shared rule definitions
 
-The shared rule batch covers primary conditions, diseases, statuses, actions, skills, senses, languages, and language scripts, plus exact supplementary joins. `Dnd5e.Rules` exercises category-specific details, membership presence, textual and numeric timings, source-qualified reprints, cross-category reprint objects, source omissions, copy isolation and reset, atomic replacement, malformed input, font path safety, duplicate selection, local loading, reflected Blueprint retrieval, and reference resolution from actual spell/item/creature reader output.
+The five default files cover primary conditions, diseases, statuses, actions, skills, senses, languages, and language scripts. Supplementary files attach by exact identity. [Variant rules](#variant-rules) use the same catalog and are selected separately. `Dnd5e.Rules` exercises category-specific details, membership presence, textual and numeric timings, source-qualified reprints, cross-category reprint objects, source omissions, copy isolation and reset, atomic replacement, malformed input, font path safety, duplicate selection, local loading, reflected Blueprint retrieval, and reference resolution from actual spell/item/creature reader output.
 
 The local compatibility check takes `-Dnd5eRulesRoot="<absolute-local-data-directory>"`. It explicitly selects the five primary files and two supplementary files and checks 363 imported records (30 conditions, 29 diseases, 5 statuses, 48 actions, 36 skills, 8 senses, 201 languages, 6 scripts), 39 attached supplements, no unmatched supplements, and absence of opaque Content/unmodeled primary fields in the inspected snapshot. References to unread categories or omitted publications remain unresolved data; this is independent of typed Content coverage.
 
@@ -564,6 +564,21 @@ Select `Dnd5e.Objects`. The first three cases use synthetic data. To exercise th
 The [Objects](objects.md) audit for 2.39.0 covers 37 objects across 12 publications. The records comprise 26 siege weapons, one generic object and ten other objects. There are 33 supplied ability scores, five movement entries, one special AC, five special HP values and 30 actions. Seven actions store separate attack and hit entries. The reference inventory comprises 47 inline record references, seven resolved reprints, four document links and two quick references. The reader preserved no unsupported primary fields or Content.
 
 Of 11 supplementary rows, ten have primary counterparts and one supplies shared artwork to three of those ten. The 37 primary token uses, six alternate tokens and 13 gallery image uses resolve to 50 distinct local files. All 50 decoded on Win64. The host writes the aggregate report to `Saved/Automation/ObjectAudit/coverage.tsv`. Slate tests inspect the widget tree under NullRHI, so layout and appearance still require visual inspection.
+
+## Variant rules
+
+Run `Dnd5e.VariantRules` for the [variant rule reader and editor](variant-rules.md). The group includes three synthetic tests and a local snapshot. Shared model tests cover the details struct, its serialization and both enums. `Dnd5e.Json.Coverage.InlineKinds.variantrule` checks explicit and omitted publications.
+
+| Test under `Dnd5e.VariantRules` | Coverage |
+| --- | --- |
+| Reader.PublicationsAndReferences | Shared action and rule definitions, type and layout, membership and citation retention, nested references, structured page links, hazard routing, missing publications, metadata and output reset |
+| Reader.ValidationAndReplacement | Invalid classifications and layouts, malformed links, reprints and inheritance, mismatched records, duplicate input and atomic index replacement |
+| Editor.SelectionAndReload | Slate headings, table footnotes, lazy gallery, source and hazard labels, inspector lifetime, selection changes and reload |
+| LocalSnapshot | File loading through the editor subsystem, all field counts, formatted previews, local artwork, action selectors, forward and reverse reprints and failed reload retention |
+
+Use `-Dnd5eVariantRulesRoot="<data directory>"` containing `variantrules.json`, `actions.json` and `trapshazards.json`. Set `-Dnd5eRulesRoot` to that same directory to check all 594 definitions in one catalog. With just the variant root, the combined load checks the 231 rules and 48 actions. Add `-Dnd5eVariantRulesArtworkRoot="<img directory>"` to decode local illustrations.
+
+The 2.39.0 audit writes `Saved/Automation/VariantRuleAudit/coverage.tsv`. The 231 rules span 15 publications. The reader converts 188 tables with 1,138 rows, 11 illustrations across seven rules and five additional citations. It collects 1,108 references including all 204 inline rule links and 13 reprints. All 200 source-qualified rule links resolve. Four omit a source. Two reprints resolve to rules and two to hazards. Nine XDMG targets are absent from this rule file. In the action data, one `fromVariant` selector resolves and seven lack publication context. Two action reprints link to a rule.
 
 ## Cults and boons
 

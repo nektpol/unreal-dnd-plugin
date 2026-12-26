@@ -1,6 +1,6 @@
 # Shared rule definitions
 
-Conditions, diseases, statuses, actions, skills, senses, languages, and language scripts share a record envelope, catalog, and JSON adapter. Source publications remain separate records: a 2014 definition does not overwrite its revised equivalent. These definitions expose reference data; they do not execute rules or infer complete mechanics from prose.
+Conditions, diseases, statuses, actions, skills, senses, languages, language scripts and [variant rules](variant-rules.md) share a record envelope, catalog and JSON adapter. Source publications remain separate records. The consuming project decides which rules apply and how to execute them.
 
 ## Contents
 
@@ -37,11 +37,12 @@ The primary origin stores the original source object in AdditionalMetadataJson. 
 
 ## Category details
 
-Header.RecordId.Category determines the Details type. `UDnd5eRuleDefinitionLibrary` exposes `TryGetActionDefinitionDetails`, `TryGetSkillDefinitionDetails`, `TryGetDiseaseDefinitionDetails`, `TryGetLanguageDefinitionDetails`, and `TryGetLanguageScriptDefinitionDetails`. Each requires the exact category and payload type, returns an independent copy, and resets output on failure.
+Header.RecordId.Category determines the Details type. `UDnd5eRuleDefinitionLibrary` exposes `TryGetVariantRuleDetails`, `TryGetActionDefinitionDetails`, `TryGetSkillDefinitionDetails`, `TryGetDiseaseDefinitionDetails`, `TryGetLanguageDefinitionDetails`, and `TryGetLanguageScriptDefinitionDetails`. Each requires the exact category and payload type, returns an independent copy, and resets output on failure.
 
 | Category | Exact Details payload |
 | --- | --- |
 | Condition / Status / Sense | Empty `FInstancedStruct` |
+| Rule | [`FDnd5eVariantRuleDetails`](variant-rules.md#model) |
 | Disease | `FDnd5eDiseaseDefinitionDetails` |
 | Action | `FDnd5eActionDefinitionDetails` |
 | Skill | `FDnd5eSkillDefinitionDetails` |
@@ -62,7 +63,7 @@ Header.RecordId.Category determines the Details type. `UDnd5eRuleDefinitionLibra
 | bHasVariantRule | `bool = false` |
 | VariantRule | `FDnd5eRecordSelector{}` |
 
-Each `FDnd5eActionTiming` contains `FDnd5eCastingTime Time{}` and `FString Special{}`. The existing timing value is reused because its unit tags belong to Activation.Time and apply beyond spells. A numeric alternative populates Time; a textual alternative such as Free or Varies populates Special. Their source order is preserved. An absent time field leaves bHasTiming false; an explicitly empty timing array is invalid. RelatedActions preserves seeAlsoAction selectors; VariantRule preserves fromVariant without claiming that the corresponding variant rule has been imported.
+Each `FDnd5eActionTiming` contains `FDnd5eCastingTime Time{}` and `FString Special{}`. The existing timing value is reused because its unit tags belong to Activation.Time and apply beyond spells. A numeric alternative populates Time; a textual alternative such as Free or Varies populates Special. Their source order is preserved. An absent time field leaves bHasTiming false; an explicitly empty timing array is invalid. `RelatedActions` preserves `seeAlsoAction` selectors. `VariantRule` preserves `fromVariant` and resolves through `MatchSelector` when the caller loads the corresponding rule and supplies the publication.
 
 ### Languages
 
@@ -82,7 +83,7 @@ Source type and script text remain available. A script other than the literal no
 
 `Dnd5e::Rules::TryMakeId` validates the supported category and identity parts. Names and publications are trimmed and folded to lowercase before percent escaping. Dataset namespaces preserve case. The opaque source key uses `dnd5e:rule:v1:<escaped-name>|<escaped-source>`; category remains a separate identity component. Use the helper rather than constructing keys manually.
 
-[FDnd5eRuleDefinitionCatalog](../Source/Dnd5e/Public/Catalog/Rules/Dnd5eRuleDefinitionCatalog.h) provides atomic ReplaceDefinitions, exact TryGetDefinition, QueryIds, MatchSelector and ResolveReference. The caller owns synchronization. Queries return IDs in installed order; empty filters select all installed records. A supplied name/source filter matches an exact trimmed value without case sensitivity. Namespace filters are exact and case-sensitive. Successful empty replacement clears the catalog; rejected replacement preserves it.
+[FDnd5eRuleDefinitionCatalog](../Source/Dnd5e/Public/Catalog/Rules/Dnd5eRuleDefinitionCatalog.h) provides atomic ReplaceDefinitions, exact TryGetDefinition, QueryIds, MatchSelector, ResolveReference and FindPriorPrintings. The last of these returns the installed definitions that explicitly name the selected publication as a reprint target. The caller owns synchronization. Queries return IDs in installed order; empty filters select all installed records. A supplied name/source filter matches an exact trimmed value without case sensitivity. Namespace filters are exact and case-sensitive. Successful empty replacement clears the catalog; rejected replacement preserves it.
 
 [UDnd5eRuleDefinitionCatalogObject](../Source/Dnd5e/Public/Catalog/Rules/Dnd5eRuleDefinitionCatalogObject.h) owns a catalog for Blueprint consumers. Construct an object with a suitable Outer, retain it in a reflected property in the host, and use its callable methods. Read operations return value copies.
 
@@ -92,11 +93,11 @@ The shared Content reader now constructs explicit-source target IDs for these ca
 
 `EDnd5eRuleDefinitionMatchStatus` distinguishes NotAttempted, Matched, MissingSource, Ambiguous, NoMatch, InvalidInput, and UnsupportedCategory. MatchSelector clears Candidates before matching. ResolveReference also resets the output record and fills it only on Matched. Conflicting explicit target IDs and selectors are invalid. The requested namespace must agree with the explicit target ID. Load owners and definitions under the same logical dataset namespace when resolving explicit IDs; cross-dataset namespaces are not implicitly remapped.
 
-An omitted publication always returns MissingSource, including when there is one candidate. Candidates help a caller request explicit source context; they do not authorize retrieval as an unambiguous resolved result. No publication is inferred from the owning spell, item, or creature. Class references and subclass-feature references found in these definitions also retain typed selectors, including class/subclass publications and feature level. Their catalogs are not imported by this batch. Unsupported target domains remain typed selectors. Cross-domain reprint objects retain their tag and UID in source evidence and ReprintSelectors. Variant-rule targets remain unresolved until that domain is imported.
+An omitted publication always returns MissingSource, including when there is one candidate. Candidates help a caller request explicit source context; they do not authorize retrieval as an unambiguous resolved result. No publication is inferred from the owning spell, item, or creature. Class references and subclass-feature references found in these definitions also retain typed selectors, including class/subclass publications and feature level. Their catalogs are not imported by this batch. Unsupported target domains remain typed selectors. Cross-domain reprint objects retain their tag and UID in source evidence and ReprintSelectors. Source-qualified variant rules receive normalized IDs. Include `variantrules.json` in the same catalog to resolve them. Hazard reprints use the [Traps and Hazards](traps-hazards.md) catalog.
 
 ## Readers and local loading
 
-[FDnd5eJsonRuleDefinitionReader](../Source/Dnd5eJson/Public/Readers/Rules/Dnd5eJsonRuleDefinitionReader.h) accepts supplied JSON text through Read or ReadDocuments. Recognized primary arrays are condition, disease, status, action, skill, sense, language, and languageScript. Recognized supplementary arrays use the corresponding Fluff suffix except languageScript. Primary/supplement order across documents does not matter. Exact namespace/category/name/publication identity controls attachment; duplicate primary IDs and duplicate supplement IDs fail. Unmatched supplements are counted and diagnosed.
+[FDnd5eJsonRuleDefinitionReader](../Source/Dnd5eJson/Public/Readers/Rules/Dnd5eJsonRuleDefinitionReader.h) accepts supplied JSON text through Read or ReadDocuments. Recognized primary arrays are condition, disease, status, action, skill, sense, language, languageScript and variantrule. Recognized supplementary arrays use the corresponding Fluff suffix except languageScript and variantrule. Primary/supplement order across documents does not matter. Exact namespace/category/name/publication identity controls attachment; duplicate primary IDs and duplicate supplement IDs fail. Unmatched supplements are counted and diagnosed.
 
 `FDnd5eJsonRuleDefinitionReadResult` exposes `EDnd5eJsonReadStatus Status = NotAttempted`, `TArray<FDnd5eRuleDefinition> Definitions{}`, `TArray<FDnd5eDiagnostic> Diagnostics{}`, `int32 AttachedSupplements = 0`, and `int32 UnmatchedSupplements = 0`. Failure returns no partial definitions or attachment counts.
 
@@ -108,6 +109,7 @@ An omitted publication always returns MissingSource, including when there is one
 FDnd5eJsonRuleDefinitionLoadRequest Request;
 Request.DatasetRoot = SelectedDataDirectory;
 Request.DatasetNamespace = TEXT("my-rules");
+Request.Files.Add(TEXT("variantrules.json"));
 Request.Files.Add(TEXT("fluff-conditionsdiseases.json"));
 Request.Files.Add(TEXT("fluff-languages.json"));
 const auto Result = UDnd5eJsonRuleDefinitionLibrary::LoadCatalog(CatalogObject, Request);
@@ -119,8 +121,8 @@ The shared `UDnd5eContentValidationLibrary::ValidateContent(Owner, Blocks)` vali
 
 The readers use the existing JSON syntax, duplicate-key, input-size, depth and Content budgets. ReadDocuments additionally limits selection to 1024 documents, 100000 total primary/supplement rows and 64 Mi characters. The loader reuses the bounded local-document service (16 MiB per file, 64 MiB total), preflights every selected path, rejects traversal/duplicate files, and preserves the active catalog on failure.
 
-Unknown definition fields remain in SourceRecordJson and produce metadata diagnostics. Unsupported Content remains explicit fallback data with diagnostics. Rule definition _copy assembly is rejected as unsupported rather than being presented as an applied inheritance operation. No new rule browser, automatic network loading, font rendering, or gameplay execution is introduced by this data batch.
+Unknown definition fields remain in SourceRecordJson and produce metadata diagnostics. Unsupported Content remains explicit fallback data with diagnostics. Rule definition _copy assembly is rejected as unsupported rather than being presented as an applied inheritance operation. The [Variant Rules browser](variant-rules.md#editor-browser) exposes the rule publications and their artwork. It reads local files only.
 
 ## Verified snapshot
 
-The supplied 5etools 2.39.0 snapshot converts all 363 primary rows: 30 conditions, 29 diseases, 5 statuses, 48 actions, 36 skills, 8 senses, 201 languages, and 6 language scripts. All 39 selected supplements attach. The inspected input produces no opaque Content fragments or unmodeled primary fields. Unresolved target domains and missing publications remain separate, explicit reference outcomes. The Development Editor build and all 1,008 selected automation cases pass; see [Automated tests](testing.md).
+The 2.39.0 snapshot supplies 363 definitions from the five default files and 231 additional rule publications from `variantrules.json`. All 39 selected supplements attach to the original definitions. See [automated tests](testing.md#shared-rule-definitions) for selection and verification.

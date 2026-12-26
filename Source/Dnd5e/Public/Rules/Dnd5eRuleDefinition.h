@@ -85,5 +85,6 @@ namespace Dnd5e::Rules
 {
  DND5E_API bool IsDefinitionCategory(FGameplayTag Category);
  DND5E_API bool TryMakeId(const FString& DatasetNamespace, FGameplayTag Category, const FString& Name, const FString& SourceId, FDnd5eRecordId& Out);
+ DND5E_API bool TryMakeReprintId(const FString& DatasetNamespace, const FDnd5eRecordSelector& Target, FDnd5eRecordId& Out);
  DND5E_API bool HasValidDetails(const FDnd5eRuleDefinition& Definition);
 }

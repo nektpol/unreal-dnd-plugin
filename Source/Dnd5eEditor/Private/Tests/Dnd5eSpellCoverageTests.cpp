@@ -68,7 +68,7 @@ bool FDnd5eCoverageTokensTest::RunTest(const FString& Parameters)
 			TestTrue(TEXT("Subclass qualifiers retain class, subclass, level and explicit source omissions"), Q && Q->ClassFeature.ClassName == TEXT("Invented Class") && Q->SubclassShortName == TEXT("Invented Subclass") &&
 				Q->ClassFeature.Level == (Explicit ? 20 : 3) && Q->ClassFeature.bHasClassSource == Explicit && Q->bHasSubclassSource == Explicit);
 		}
-		const bool RuleId = C->Name == TEXT("conditionExplicit") || C->Name == TEXT("statusExplicit") || C->Name == TEXT("actionExplicit") ||
+		const bool RuleId = C->Name == TEXT("variantruleExplicit") || C->Name == TEXT("conditionExplicit") || C->Name == TEXT("statusExplicit") || C->Name == TEXT("actionExplicit") ||
 			C->Name == TEXT("skillExplicit") || C->Name == TEXT("senseExplicit") || C->Name == TEXT("languageExplicit") || C->Name == TEXT("diseaseExplicit");
 		const bool ClassId=C->Name==TEXT("classExplicit") || C->Name==TEXT("FeatureFull") || C->Name==TEXT("SubclassFeatureFull");
 		const bool TrapId=C->Name==TEXT("trapExplicit"), HazardId=C->Name==TEXT("hazardExplicit");

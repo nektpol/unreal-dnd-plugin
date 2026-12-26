@@ -900,6 +900,49 @@ namespace Dnd5eJsonReader
 		return true;
 	}
 
+	// Structured inline runs can mix plain text with links to local tools.
+	static bool ReadInlineRun(const TSharedPtr<FJsonValue>& Value, const FString& Pointer, const FDnd5eContentMetadata& Metadata,
+		FDnd5eContentBlock& OutBlock, FReadState& State, int32 Depth)
+	{
+		const auto Object = Value->AsObject();
+		if (!HasOnlyKeys(*Object, {TEXT("type"), TEXT("entries")})) { return UnsupportedBlock(Value, Pointer, OutBlock, State); }
+		const FString Path = AppendPointer(Pointer, TEXT("entries"));
+		const TArray<TSharedPtr<FJsonValue>>* Items = nullptr;
+		if (!RequireArray(FindExactField(*Object, TEXT("entries")), Path, Items, State)) { return false; }
+		FDnd5eParagraphContent Paragraph;
+		for (int32 I = 0; I < Items->Num(); ++I)
+		{
+			const auto& Item = (*Items)[I];
+			const FString At = AppendPointer(Path, FString::FromInt(I));
+			if (Item->Type == EJson::String)
+			{
+				TArray<FDnd5eInlineContent> Run;
+				if (!ReadInlines(Item->AsString(), At, Run, State, Depth + 1)) { return false; }
+				Paragraph.Inlines.Append(MoveTemp(Run)); continue;
+			}
+			if (Item->Type != EJson::Object) { return UnsupportedBlock(Value, Pointer, OutBlock, State); }
+			const auto Link = Item->AsObject();
+			const auto Type = FindExactField(*Link, TEXT("type"));
+			if (!Type || Type->Type != EJson::String || Type->AsString() != TEXT("link") ||
+				!HasOnlyKeys(*Link, {TEXT("type"), TEXT("href"), TEXT("entry")})) { return UnsupportedBlock(Value, Pointer, OutBlock, State); }
+			TSharedPtr<FJsonObject> Href;
+			const FString HrefAt = AppendPointer(At, TEXT("href"));
+			FString Kind, Label, Page, Hash, Json;
+			if (!RequireObject(FindExactField(*Link, TEXT("href")), HrefAt, Href, State) ||
+				!ReadRequiredString(*Href, TEXT("type"), HrefAt, Kind, State)) { return false; }
+			if (Kind != TEXT("internal") || !HasOnlyKeys(*Href, {TEXT("type"), TEXT("path"), TEXT("hash")}))
+			{ return UnsupportedBlock(Value, Pointer, OutBlock, State); }
+			if (!ConsumeContentBudget(At, State) || !ReadRequiredString(*Link, TEXT("entry"), At, Label, State) ||
+				!ReadRequiredString(*Href, TEXT("path"), HrefAt, Page, State) ||
+				(FindExactField(*Href, TEXT("hash")) && !ReadRequiredString(*Href, TEXT("hash"), HrefAt, Hash, State)) ||
+				!SerializeValue(Item, Json, At, State)) { return false; }
+			bool Handled = false;
+			if (!ReadDestination(TEXT("5etools"), {Label, Page, Hash}, Json, At, Paragraph.Inlines, State, Depth + 1, Handled)) { return false; }
+		}
+		OutBlock = MakeBlock(Dnd5e::Content::Block::Paragraph, Paragraph, Metadata);
+		return true;
+	}
+
 	bool ReadContent(const TSharedPtr<FJsonValue>& Value, const FString& Pointer, FDnd5eContentBlock& OutBlock, FReadState& State, int32 Depth)
 	{
 		if (!CheckContentDepth(Depth, Pointer, State)) { return false; }
@@ -942,6 +985,7 @@ namespace Dnd5eJsonReader
 		else if (FindExactField(*Object, TEXT("entries")).IsValid()) { Type = TEXT("entries"); }
 		else { return UnsupportedBlock(Value, Pointer, OutBlock, State); }
 		Metadata.SourceType = FindExactField(*Object, TEXT("type")).IsValid() ? Type : FString{};
+		if (Type.Equals(TEXT("inline"), ESearchCase::CaseSensitive)) { return ReadInlineRun(Value, Pointer, Metadata, OutBlock, State, Depth); }
 		if (Type.Equals(TEXT("bonus"), ESearchCase::CaseSensitive) || Type.Equals(TEXT("bonusSpeed"), ESearchCase::CaseSensitive))
 		{
 			if (!HasOnlyKeys(*Object,{TEXT("type"),TEXT("value")})) { return UnsupportedBlock(Value,Pointer,OutBlock,State); }

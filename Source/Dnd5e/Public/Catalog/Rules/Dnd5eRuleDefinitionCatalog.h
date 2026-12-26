@@ -22,7 +22,9 @@ public:
   TArray<FDnd5eRecordId>& Candidates) const;
  EDnd5eRuleDefinitionMatchStatus ResolveReference(const FString& DatasetNamespace, const FDnd5eReferenceContent& Reference,
   FDnd5eRuleDefinition& Out, TArray<FDnd5eRecordId>& Candidates) const;
+ TArray<FDnd5eRecordId> FindPriorPrintings(const FDnd5eRecordId& Id) const;
 private:
  TArray<FDnd5eRuleDefinition> Records;
  TMap<FDnd5eRecordId, int32> Indices;
+ TMap<FDnd5eRecordId, TArray<FDnd5eRecordId>> PriorPrintings;
 };

@@ -14,6 +14,8 @@ The [item foundation](docs/item-model.md) now provides a Blueprint-visible item 
 
 [Traps and Hazards](docs/traps-hazards.md) share a catalog and keep separate publication identities. Open **Tools → Dnd5e Traps and Hazards Browser** to inspect tier ratings, triggers, effects, initiative, countermeasures, diagrams and reprints.
 
+Open **Tools → Dnd5e Variant Rules Browser** to compare [rule publications](docs/variant-rules.md), read tables and follow links to other rules and hazards.
+
 Open **Tools → Dnd5e Cults and Boons Browser** to read [cults and boons](docs/cults-boons.md), inspect signature spells and compare earlier and later printings.
 
 [Deities](docs/deities.md) are available under **Tools → Dnd5e Deities Browser**. Compare pantheons and publications, read lore, view holy symbols and illustrations, and inspect linked piety rewards.
@@ -30,7 +32,7 @@ Open **Tools → Dnd5e Cults and Boons Browser** to read [cults and boons](docs/
 
 [Species, subraces and backgrounds](docs/origins.md) share the Origins catalog. The editor browser shows inherited traits, versions, features, grants, equipment, local artwork, lore, references and typed records. Open **Tools → Dnd5e Species and Backgrounds** to select a local data directory and load origins.
 
-Implemented domains include spells, items, Bestiary, and [shared rule definitions](docs/rule-definitions.md): conditions/diseases/statuses, actions, skills, senses, languages and language scripts. Each domain exposes structured data and explicit local import; catalogs return independent read-only values. The Bestiary editor supports local artwork decoding and three detail pages. General cross-domain resolution and document navigation remain incomplete, and gameplay execution belongs to consuming projects. Complete prose-rule semantics remains a separate long-term workstream.
+Implemented domains include spells, items, Bestiary, and [shared rule definitions](docs/rule-definitions.md): conditions/diseases/statuses, actions, skills, senses, languages, language scripts and variant rules. Each domain exposes structured data and explicit local import; catalogs return independent read-only values. The Bestiary editor supports local artwork decoding and three detail pages. General cross-domain resolution and document navigation remain incomplete, and gameplay execution belongs to consuming projects. Complete prose-rule semantics remains a separate long-term workstream.
 
 The spell reader maps material requirements/copper costs/consumption, point and area ranges, all four duration kinds, combat classifications, typed character-level dice scaling, sections/lists/tables/quotes/insets, formatting, dice annotations, typed generic/class-feature selectors, document/query destinations, notes, image definitions, and HTTP(S) links. The catalog supports exact-ID lookup and filters for name/aliases, source, level, schools, traits, and availability providers. Unknown rule annotations, future Content forms, and unsupported presentation details remain explicit retained data.
 

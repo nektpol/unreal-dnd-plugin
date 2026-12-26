@@ -89,7 +89,8 @@ bool FDnd5eRuleDefinitionReadTest::RunTest(const FString& Parameters)
   Action.Times[0].Time.Unit == Dnd5e::Activation::Time::Action && Action.Times[0].Time.Quantity == 1 && Action.Times[1].Special == TEXT("Free") &&
   Action.RelatedActions.Num() == 1 && Action.VariantRule.Category == Dnd5e::Category::Rule);
  Catalog.TryGetDefinition(Id(Dnd5e::Category::Action, TEXT("Invented Observe")), Out);
- TestTrue(TEXT("Cross-domain reprint objects retain typed selectors"), Out.ReprintSelectors.Num() == 1 && Out.ReprintSelectors[0].Category == Dnd5e::Category::Rule && !Out.Relationships[0].bHasTargetRecord);
+ TestTrue(TEXT("Cross-domain reprint objects retain typed selectors"), Out.ReprintSelectors.Num() == 1 && Out.ReprintSelectors[0].Category == Dnd5e::Category::Rule && Out.Relationships[0].bHasTargetRecord &&
+  Out.Relationships[0].TargetRecordId == Id(Dnd5e::Category::Rule, TEXT("Invented Replacement"), TEXT("SYN2")));
  TestTrue(TEXT("Absent action timing stays unspecified"), UDnd5eRuleDefinitionLibrary::TryGetActionDefinitionDetails(Out, Action) && !Action.bHasTiming && Action.Times.IsEmpty());
  Catalog.TryGetDefinition(Id(Dnd5e::Category::Disease, TEXT("Invented Fever")), Out);
  FDnd5eDiseaseDefinitionDetails Disease;

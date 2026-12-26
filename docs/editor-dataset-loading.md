@@ -4,6 +4,8 @@ Dnd5eEditor provides local dataset settings, load actions, editor-session catalo
 
 For [Traps and Hazards](traps-hazards.md#editor-browser), use **Tools → Dnd5e Traps and Hazards Browser → Dataset settings**. Select the directory containing `trapshazards.json`. Enable supplementary loading for `fluff-trapshazards.json` and set the artwork root to the image directory containing both `traps/` and `hazards/`.
 
+For [Variant Rules](variant-rules.md#editor-browser), use **Tools → Dnd5e Variant Rules Browser → Dataset settings**. Select the directory containing `variantrules.json` and the local `img` directory. **Load Hazards** optionally reads `trapshazards.json` from the same data directory for reprint previews. Return to the browser and choose **Load variant rules**.
+
 For [Cults and Boons](cults-boons.md#editor-browser), open **Tools → Dnd5e Cults and Boons Browser → Dataset settings**. Select the directory containing `cultsboons.json`, set a dataset namespace and click **Load cults and boons**. The browser reads both arrays from one file. It requires no artwork directory.
 
 For [Deities](deities.md#editor-browser), use **Tools → Dnd5e Deities Browser → Dataset settings**. Select the directory containing `deities.json` and the local artwork root. **Load Rewards** also reads `rewards.json` from the same directory for piety previews. **Load deities** updates the selected catalogs together.

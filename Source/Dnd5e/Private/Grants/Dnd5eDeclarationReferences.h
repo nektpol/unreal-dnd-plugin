@@ -11,8 +11,9 @@ namespace Dnd5e::DeclarationReferences
  {
   auto& D=Issues.AddDefaulted_GetRef();
   D.Severity=EDnd5eDiagnosticSeverity::Error;
-  const auto Category=Owner.Identity.Category;
-  if (Dnd5e::Options::IsCategory(Category)) { D.Code=TEXT("Dnd5e.Options.ReferenceCollection"); }
+  const auto Category=Owner.Header.RecordId.Category;
+  if (Category==Dnd5e::Category::Rule) { D.Code=TEXT("Dnd5e.Rules.ReferenceCollection"); }
+  else if (Dnd5e::Options::IsCategory(Category)) { D.Code=TEXT("Dnd5e.Options.ReferenceCollection"); }
   else if (Category==Dnd5e::Category::Trap||Category==Dnd5e::Category::Hazard) { D.Code=TEXT("Dnd5e.TrapsHazards.ReferenceCollection"); }
   else if (Category==Dnd5e::Category::Vehicle||Category==Dnd5e::Category::VehicleUpgrade) { D.Code=TEXT("Dnd5e.Vehicles.ReferenceCollection"); }
   else if (Category==Dnd5e::Category::Deity) { D.Code=TEXT("Dnd5e.Deities.ReferenceCollection"); }

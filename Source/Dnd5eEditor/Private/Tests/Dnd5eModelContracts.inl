@@ -765,6 +765,10 @@ const TArray<FModelContract>& ModelContracts()
 		{ TEXT("FDnd5eLanguageScriptDefinitionDetails"), &FDnd5eLanguageScriptDefinitionDetails::StaticStruct, {
 			{ TEXT("Fonts"), TEXT("TArray<FDnd5eMediaReference>"), TEXT("") },
 		} },
+		{ TEXT("FDnd5eVariantRuleDetails"), &FDnd5eVariantRuleDetails::StaticStruct, {
+			{ TEXT("RuleType"), TEXT("EDnd5eVariantRuleType"), TEXT("EDnd5eVariantRuleType::Unspecified") },
+			{ TEXT("Layout"), TEXT("EDnd5eVariantRuleLayout"), TEXT("EDnd5eVariantRuleLayout::Unspecified") },
+		} },
 		{ TEXT("FDnd5eRuleDefinition"), &FDnd5eRuleDefinition::StaticStruct, {
 			{ TEXT("Header"), TEXT("FDnd5eRecordHeader"), TEXT("") },
 			{ TEXT("Description"), TEXT("TArray<FDnd5eContentBlock>"), TEXT("") },

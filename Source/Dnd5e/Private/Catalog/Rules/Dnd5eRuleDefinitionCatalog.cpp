@@ -1,6 +1,7 @@
 #include "Catalog/Rules/Dnd5eRuleDefinitionCatalog.h"
 #include "Content/Dnd5eContentValidationLibrary.h"
 #include "Records/Dnd5eIdentityInternal.h"
+#include "Rules/Dnd5eVariantRuleDetails.h"
 #include "Dnd5eTags.h"
 
 namespace
@@ -14,6 +15,20 @@ namespace
  bool ValidateDetails(const FDnd5eRuleDefinition& Record)
  {
   if (!Dnd5e::Rules::HasValidDetails(Record)) { return false; }
+  if (const auto* Rule = Record.Details.GetPtr<FDnd5eVariantRuleDetails>())
+  {
+   if (Rule->RuleType > EDnd5eVariantRuleType::Unknown || Rule->Layout > EDnd5eVariantRuleLayout::Section ||
+    Record.Description.IsEmpty() || Record.ReprintSelectors.Num() != Record.Relationships.Num() || Record.ReprintSelectors.Num() > 1024) { return false; }
+   for (int32 I = 0; I < Record.ReprintSelectors.Num(); ++I)
+   {
+    const auto& Target = Record.ReprintSelectors[I];
+    const auto& Link = Record.Relationships[I];
+    FDnd5eRecordId Expected;
+    if ((Target.Category != Dnd5e::Category::Rule && Target.Category != Dnd5e::Category::Hazard) ||
+     !Dnd5e::Rules::TryMakeReprintId(Record.Header.RecordId.DatasetNamespace, Target, Expected) || Expected == Record.Header.RecordId ||
+     Link.Kind != Dnd5e::Record::Relationship::ReprintedAs || !Link.bHasTargetRecord || Link.TargetRecordId != Expected) { return false; }
+   }
+  }
   if (const auto* Skill = Record.Details.GetPtr<FDnd5eSkillDefinitionDetails>())
   {
    const auto Ability = Skill->Ability;
@@ -94,7 +109,19 @@ bool FDnd5eRuleDefinitionCatalog::ReplaceDefinitions(const TArray<FDnd5eRuleDefi
   { return Fail(TEXT("Dnd5e.Rules.InvalidContent"), TEXT("Definition Content is invalid.")); }
   Candidate.Add(Expected, Index);
  }
- Records = Definitions; Indices = MoveTemp(Candidate); return true;
+ TMap<FDnd5eRecordId, TArray<FDnd5eRecordId>> Previous;
+ for (const auto& R : Definitions)
+ {
+  TSet<FDnd5eRecordId> Seen;
+  for (const auto& Link : R.Relationships)
+  {
+   if (Link.Kind != Dnd5e::Record::Relationship::ReprintedAs || !Link.bHasTargetRecord || !Candidate.Contains(Link.TargetRecordId) ||
+    R.Header.RecordId.DatasetNamespace != Link.TargetRecordId.DatasetNamespace || Seen.Contains(Link.TargetRecordId)) { continue; }
+   Seen.Add(Link.TargetRecordId);
+   Previous.FindOrAdd(Link.TargetRecordId).Add(R.Header.RecordId);
+  }
+ }
+ Records = Definitions; Indices = MoveTemp(Candidate); PriorPrintings = MoveTemp(Previous); return true;
 }
 
 bool FDnd5eRuleDefinitionCatalog::TryGetDefinition(const FDnd5eRecordId& Id, FDnd5eRuleDefinition& Out) const
@@ -153,3 +180,6 @@ EDnd5eRuleDefinitionMatchStatus FDnd5eRuleDefinitionCatalog::ResolveReference(co
  if (Status == EDnd5eRuleDefinitionMatchStatus::Matched) { TryGetDefinition(Candidates[0], Out); }
  return Status;
 }
+
+TArray<FDnd5eRecordId> FDnd5eRuleDefinitionCatalog::FindPriorPrintings(const FDnd5eRecordId& Id) const
+{ return PriorPrintings.FindRef(Id); }

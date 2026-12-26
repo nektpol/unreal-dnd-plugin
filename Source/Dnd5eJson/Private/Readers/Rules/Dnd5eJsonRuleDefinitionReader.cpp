@@ -1,6 +1,7 @@
 #include "Readers/Rules/Dnd5eJsonRuleDefinitionReader.h"
 #include "Readers/Dnd5eJsonReaderInternal.h"
 #include "Catalog/Rules/Dnd5eRuleDefinitionCatalog.h"
+#include "Rules/Dnd5eVariantRuleDetails.h"
 #include "Dnd5eTags.h"
 
 namespace
@@ -55,7 +56,34 @@ namespace
  bool ReadDetails(const FJsonObject& Object, const FString& Pointer, FDnd5eRuleDefinition& Record, FReadState& State)
  {
   const auto Category = Record.Header.RecordId.Category;
-  if (Category == Dnd5e::Category::Action)
+  if (Category == Dnd5e::Category::Rule)
+  {
+   FDnd5eVariantRuleDetails Details;
+   using Kind = EDnd5eVariantRuleType;
+   if (Record.Description.IsEmpty())
+   { return Fail(State, Codes::MissingRequiredField, AppendPointer(Pointer, TEXT("entries")), TEXT("A variant rule needs nonempty entries.")); }
+   if (FindExactField(Object, TEXT("ruleType")))
+   {
+    FString Code;
+    if (!ReadRequiredString(Object, TEXT("ruleType"), Pointer, Code, State)) { return false; }
+    static const TMap<FString, Kind> CodesByName = {
+     {TEXT("C"), Kind::Core}, {TEXT("O"), Kind::Optional}, {TEXT("P"), Kind::Prerelease}, {TEXT("V"), Kind::Variant},
+     {TEXT("VO"), Kind::VariantOptional}, {TEXT("VV"), Kind::VariantVariant}, {TEXT("U"), Kind::Unknown}};
+    const auto* Found = CodesByName.Find(Code);
+    if (!Found || !Code.Equals(Code.ToUpper(), ESearchCase::CaseSensitive)) { return Fail(State, Codes::UnsupportedRequiredValue, AppendPointer(Pointer, TEXT("ruleType")), TEXT("Unrecognized rule type.")); }
+    Details.RuleType = *Found;
+   }
+   if (FindExactField(Object, TEXT("type")))
+   {
+    FString Type;
+    if (!ReadRequiredString(Object, TEXT("type"), Pointer, Type, State)) { return false; }
+    if (Type.Equals(TEXT("entries"), ESearchCase::CaseSensitive)) { Details.Layout = EDnd5eVariantRuleLayout::Entries; }
+    else if (Type.Equals(TEXT("section"), ESearchCase::CaseSensitive)) { Details.Layout = EDnd5eVariantRuleLayout::Section; }
+    else { return Fail(State, Codes::UnsupportedRequiredValue, AppendPointer(Pointer, TEXT("type")), TEXT("Expected entries or section.")); }
+   }
+   Record.Details = FInstancedStruct::Make<FDnd5eVariantRuleDetails>(Details);
+  }
+  else if (Category == Dnd5e::Category::Action)
   {
    FDnd5eActionDefinitionDetails Details;
    if (const auto Time = FindExactField(Object, TEXT("time")))
@@ -145,6 +173,8 @@ namespace
  {
   TSharedPtr<FJsonObject> Object;
   if (!RequireObject(SourceValue, Pointer, Object, State)) { return false; }
+  if (Category == Dnd5e::Category::Rule && FindExactField(*Object, TEXT("_versions")))
+  { return Fail(State, Codes::UnsupportedRequiredValue, AppendPointer(Pointer, TEXT("_versions")), TEXT("Version expansion is unavailable for variant rules.")); }
   if (FindExactField(*Object, TEXT("_copy"))) { return Fail(State, Codes::UnsupportedRequiredValue, AppendPointer(Pointer, TEXT("_copy")), TEXT("Rule definition copy assembly is not implemented.")); }
   FDnd5eRecordProvenance Origin;
   if (!ReadRequiredString(*Object, TEXT("name"), Pointer, Record.Header.DisplayName, State) ||
@@ -177,6 +207,8 @@ namespace
   {
    const TArray<TSharedPtr<FJsonValue>>* Rows = nullptr;
    if (!RequireArray(Reprints, AppendPointer(Pointer, TEXT("reprintedAs")), Rows, State)) { return false; }
+   if (Category == Dnd5e::Category::Rule && (Rows->IsEmpty() || Rows->Num() > 1024))
+   { return Fail(State, Codes::InvalidFieldValue, AppendPointer(Pointer, TEXT("reprintedAs")), TEXT("Expected 1 to 1024 reprints.")); }
    for (int32 Index = 0; Index < Rows->Num(); ++Index)
    {
     const auto& Value = (*Rows)[Index]; FDnd5eRecordSelector Selector;
@@ -193,12 +225,15 @@ namespace
      if (!RequireObject(Value, At, Reprint, State) || !CheckAllowedKeys(*Reprint, {TEXT("uid"), TEXT("tag")}, At, State) ||
       !ReadRequiredString(*Reprint, TEXT("uid"), At, Uid, State) || !ReadRequiredString(*Reprint, TEXT("tag"), At, Tag, State)) { return false; }
      TArray<FString> Parts; Uid.ParseIntoArray(Parts, TEXT("|"), false);
-     if (!TryReadRecordSelector(Tag, Parts, Selector, Display)) { return Fail(State, Codes::UnsupportedRequiredValue, At, TEXT("Unsupported reprint selector grammar.")); }
+     if ((Category == Dnd5e::Category::Rule && Parts.Num() != 2) || !TryReadRecordSelector(Tag, Parts, Selector, Display)) { return Fail(State, Codes::UnsupportedRequiredValue, At, TEXT("Unsupported reprint selector grammar.")); }
      if (!SerializeValue(Value, SourceReference, At, State)) { return false; }
     }
     FDnd5eRecordRelationship Link; Link.Kind = Dnd5e::Record::Relationship::ReprintedAs;
     Link.SourceFormat = TEXT("5etools"); Link.SourceReference = SourceReference;
-    Link.bHasTargetRecord = Selector.bHasSource && Dnd5e::Rules::TryMakeId(State.Context.DatasetNamespace, Selector.Category, Selector.Name, Selector.SourceId, Link.TargetRecordId);
+    Link.bHasTargetRecord = Dnd5e::Rules::TryMakeReprintId(State.Context.DatasetNamespace, Selector, Link.TargetRecordId);
+    if (Category == Dnd5e::Category::Rule && (!Link.bHasTargetRecord || Link.TargetRecordId == Record.Header.RecordId ||
+     (Selector.Category != Dnd5e::Category::Rule && Selector.Category != Dnd5e::Category::Hazard)))
+    { return Fail(State, Codes::InvalidFieldValue, At, TEXT("Expected another source-qualified variant rule or hazard.")); }
     if (!Link.bHasTargetRecord) { AddDiagnostic(State, EDnd5eDiagnosticSeverity::Warning, Codes::UnresolvedReference, At, TEXT("Reprint selector retained; source or target domain remains unresolved.")); }
     Record.Relationships.Add(MoveTemp(Link)); Record.ReprintSelectors.Add(MoveTemp(Selector));
    }
@@ -212,7 +247,8 @@ namespace
   }
   TSet<FString> Known = {TEXT("name"), TEXT("source"), TEXT("page"), TEXT("entries"), TEXT("srd"), TEXT("srd52"),
    TEXT("basicRules"), TEXT("basicRules2024"), TEXT("reprintedAs"), TEXT("otherSources"), TEXT("additionalSources"), TEXT("hasFluff"), TEXT("hasFluffImages")};
-  if (Category == Dnd5e::Category::Action) { Known.Append({TEXT("time"), TEXT("seeAlsoAction"), TEXT("fromVariant")}); }
+  if (Category == Dnd5e::Category::Rule) { Known.Append({TEXT("type"), TEXT("ruleType")}); }
+  else if (Category == Dnd5e::Category::Action) { Known.Append({TEXT("time"), TEXT("seeAlsoAction"), TEXT("fromVariant")}); }
   else if (Category == Dnd5e::Category::Skill) { Known.Add(TEXT("ability")); }
   else if (Category == Dnd5e::Category::Disease) { Known.Add(TEXT("type")); }
   else if (Category == Dnd5e::Category::Language) { Known.Append({TEXT("type"), TEXT("script"), TEXT("origin"), TEXT("typicalSpeakers"), TEXT("dialects"), TEXT("fonts")}); }
@@ -240,6 +276,7 @@ FDnd5eJsonRuleDefinitionReadResult FDnd5eJsonRuleDefinitionReader::ReadDocuments
   auto& D = Result.Diagnostics.AddDefaulted_GetRef(); D.Severity = EDnd5eDiagnosticSeverity::Error; D.Code = TEXT("Dnd5e.Rules.InvalidDocuments"); D.Message = TEXT("Supply 1 to 1024 definition documents."); return Result;
  }
  const FArrayKind Arrays[] = {
+  {TEXT("variantrule"), Dnd5e::Category::Rule},
   {TEXT("condition"), Dnd5e::Category::Condition}, {TEXT("disease"), Dnd5e::Category::Disease}, {TEXT("status"), Dnd5e::Category::Status},
   {TEXT("action"), Dnd5e::Category::Action}, {TEXT("skill"), Dnd5e::Category::Skill}, {TEXT("sense"), Dnd5e::Category::Sense},
   {TEXT("language"), Dnd5e::Category::Language}, {TEXT("languageScript"), Dnd5e::Category::LanguageScript},

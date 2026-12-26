@@ -12,7 +12,7 @@ The record-header contract below defines the identity, classification, and prove
 
 The implemented Content and supporting value types are a normalized model, not the source JSON schema. [Source-format compatibility](source-format-compatibility.md) records verified mappings and known gaps from 5etools 2.39.0. Structure and field-type compatibility do not establish an implemented importer or full dataset coverage.
 
-Related shared [rule definitions](rule-definitions.md) reuse these identities, provenance, source memberships, timing values, media references and Content. `ValidateContent(Owner, Blocks)` now exposes bounded Content validation independently of spells.
+Shared [rule definitions](rule-definitions.md), including [variant rules](variant-rules.md), reuse these identities, provenance, source memberships, timing values, media references and Content. `ValidateContent(Owner, Blocks)` now exposes bounded Content validation independently of spells.
 
 Related [character creation options, optional features and feats](character-options.md) reuse spell grants, proficiency choices, ability minimums, distances and progressions. Casting-ability choices/inheritance, unions of training pools and wildcard progression counts remain unevaluated declarations.
 
