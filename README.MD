@@ -20,6 +20,8 @@ Open **Tools → Dnd5e Loot and Treasure Browser** to browse [treasure tables](d
 
 Open **Tools → Dnd5e Random Encounter Browser** to inspect [random encounter tables](docs/encounters.md), compare level bands and follow creature references into the loaded Bestiary.
 
+Open **Tools → Dnd5e Names and Life History Browser** to read [name tables, class and background histories, and trinkets](docs/life.md). The References page links histories to loaded character catalogs.
+
 Open **Tools → Dnd5e Homecrafts Browser** to inspect [crochet patterns](docs/homecrafts.md), measurements, materials, instructions and local artwork.
 
 Open **Tools → Dnd5e Recipes Browser** to read [recipes](docs/recipes.md) with measured ingredients, serving ranges, equipment, instructions, cook’s notes and local illustrations.

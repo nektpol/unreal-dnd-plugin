@@ -3,6 +3,7 @@
 
 #include "Content/Dnd5eTablePresentation.h"
 #include "Dnd5eTestSupport.h"
+#include "Life/Dnd5eLifeRecord.h"
 #include "Encounter/Dnd5eEncounterRecord.h"
 #include "Loot/Dnd5eLootRecord.h"
 #include "GameplayTagsManager.h"
@@ -31,7 +32,7 @@ bool FDnd5eNativeTagsTest::RunTest(const FString& Parameters)
 			Manager.RequestGameplayTag(FName(Case.Name), false) == Tag);
 		TestTrue(TEXT("The tag uses the correct root prefix"), Tag.GetTagName().ToString().StartsWith(TEXT("Dnd5e.")));
 	}
-	TestEqual(TEXT("Every documented exported native identity was checked"), Seen.Num(), 216);
+	TestEqual(TEXT("Every documented exported native identity was checked"), Seen.Num(), 220);
 	for (const TCHAR* Legacy : { TEXT("Dnd5.e.Damage.Type.Fire"), TEXT("Dnd5.e.Damage.Type.Necrotic"),
 		TEXT("Dnd5e.Condition.Type.Restraint"), TEXT("Dnd5e.Spell.Duration.Requirement.Concentration"),
 		TEXT("Dnd5e.Spell.CastingTime.Unit.Action"), TEXT("Dnd5e.Spell.Attack.Type.Melee") })

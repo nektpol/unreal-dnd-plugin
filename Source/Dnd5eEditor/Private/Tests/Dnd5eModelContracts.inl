@@ -1390,6 +1390,29 @@ const TArray<FModelContract>& ModelContracts()
 			{ TEXT("PreservedFields"), TEXT("TArray<FDnd5eOptionExtension>"), TEXT("") },
 			{ TEXT("SourceRecordJson"), TEXT("FString"), TEXT("") },
 		} },
+		{ TEXT("FDnd5eLifeEntry"), &FDnd5eLifeEntry::StaticStruct, {
+			{ TEXT("Minimum"), TEXT("int32"), TEXT("0"), false },
+			{ TEXT("Maximum"), TEXT("int32"), TEXT("0"), false },
+			{ TEXT("bPercentileZero"), TEXT("bool"), TEXT("false"), false },
+			{ TEXT("Result"), TEXT("TArray<FDnd5eInlineContent>"), TEXT(""), false },
+			{ TEXT("Metadata"), TEXT("FDnd5eContentMetadata"), TEXT(""), false },
+		}, TEXT("/Script/Dnd5e") },
+		{ TEXT("FDnd5eLifeSection"), &FDnd5eLifeSection::StaticStruct, {
+			{ TEXT("Label"), TEXT("FString"), TEXT(""), false },
+			{ TEXT("DiceExpression"), TEXT("FString"), TEXT(""), false },
+			{ TEXT("Maximum"), TEXT("int32"), TEXT("0"), false },
+			{ TEXT("bReasons"), TEXT("bool"), TEXT("false"), false },
+			{ TEXT("Entries"), TEXT("TArray<FDnd5eLifeEntry>"), TEXT(""), false },
+			{ TEXT("Metadata"), TEXT("FDnd5eContentMetadata"), TEXT(""), false },
+		}, TEXT("/Script/Dnd5e") },
+		{ TEXT("FDnd5eLifeRecord"), &FDnd5eLifeRecord::StaticStruct, {
+			{ TEXT("Header"), TEXT("FDnd5eRecordHeader"), TEXT(""), false },
+			{ TEXT("Identity"), TEXT("FDnd5eRecordSelector"), TEXT(""), false },
+			{ TEXT("bHasSubject"), TEXT("bool"), TEXT("false"), false },
+			{ TEXT("Subject"), TEXT("FDnd5eRecordSelector"), TEXT(""), false },
+			{ TEXT("Sections"), TEXT("TArray<FDnd5eLifeSection>"), TEXT(""), false },
+			{ TEXT("SourceRecordJson"), TEXT("FString"), TEXT(""), false },
+		}, TEXT("/Script/Dnd5e") },
 		{ TEXT("FDnd5eEncounterNote"), &FDnd5eEncounterNote::StaticStruct, {
 			{ TEXT("Text"), TEXT("TArray<FDnd5eInlineContent>"), TEXT(""), false },
 			{ TEXT("Metadata"), TEXT("FDnd5eContentMetadata"), TEXT(""), false },
@@ -1480,6 +1503,11 @@ const TArray<FModelContract>& ModelContracts()
 			{ TEXT("Reprints"), TEXT("TArray<FDnd5eRecordSelector>"), TEXT(""), false },
 			{ TEXT("SourceRecordJson"), TEXT("FString"), TEXT(""), false },
 		} },
+		{ TEXT("FDnd5eJsonLifeReadResult"), &FDnd5eJsonLifeReadResult::StaticStruct, {
+			{ TEXT("Status"), TEXT("EDnd5eJsonReadStatus"), TEXT("EDnd5eJsonReadStatus::NotAttempted"), true },
+			{ TEXT("Records"), TEXT("TArray<FDnd5eLifeRecord>"), TEXT(""), true },
+			{ TEXT("Diagnostics"), TEXT("TArray<FDnd5eDiagnostic>"), TEXT(""), true },
+		}, TEXT("/Script/Dnd5eJson") },
 		{ TEXT("FDnd5eJsonEncounterReadResult"), &FDnd5eJsonEncounterReadResult::StaticStruct, {
 			{ TEXT("Status"), TEXT("EDnd5eJsonReadStatus"), TEXT("EDnd5eJsonReadStatus::NotAttempted"), true },
 			{ TEXT("Records"), TEXT("TArray<FDnd5eEncounterRecord>"), TEXT(""), true },

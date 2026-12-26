@@ -2,6 +2,7 @@
 #include "Spells/Dnd5eSpellContentLibrary.h"
 #include "Grants/Dnd5eEquipmentGrant.h"
 #include "Dnd5eTags.h"
+#include "Life/Dnd5eLifeRecord.h"
 #include "Encounter/Dnd5eEncounterRecord.h"
 #include "Loot/Dnd5eLootRecord.h"
 #include "Options/Dnd5eCharacterOption.h"
@@ -21,6 +22,7 @@ namespace Dnd5e::DeclarationReferences
   else if (Category==Dnd5e::Category::Deity) { D.Code=TEXT("Dnd5e.Deities.ReferenceCollection"); }
   else if (Category==Dnd5e::Category::Cult||Category==Dnd5e::Category::Boon) { D.Code=TEXT("Dnd5e.CultsBoons.ReferenceCollection"); }
   else if (Category==Dnd5e::Category::Deck||Category==Dnd5e::Category::Card) { D.Code=TEXT("Dnd5e.Decks.ReferenceCollection"); }
+  else if (Dnd5e::Life::IsCategory(Category)) { D.Code=TEXT("Dnd5e.Life.ReferenceCollection"); }
   else if (Category==Dnd5e::Encounter::Publication) { D.Code=TEXT("Dnd5e.Encounter.ReferenceCollection"); }
   else if (Dnd5e::Loot::KindOf(Category)!=EDnd5eLootKind::Unspecified) { D.Code=TEXT("Dnd5e.Loot.ReferenceCollection"); }
   else if (Category==Dnd5e::Category::Table) { D.Code=TEXT("Dnd5e.Tables.ReferenceCollection"); }
