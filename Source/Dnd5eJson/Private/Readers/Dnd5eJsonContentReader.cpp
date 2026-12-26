@@ -3,6 +3,7 @@
 #include "Readers/Dnd5eJsonReaderInternal.h"
 
 #include "Dnd5eTags.h"
+#include "Content/Dnd5eTablePresentation.h"
 #include "Algo/AllOf.h"
 #include "Classes/Dnd5eClassTypes.h"
 #include "String/LexFromString.h"
@@ -271,6 +272,27 @@ namespace Dnd5eJsonReader
 			else { Formatted.Formatting.AddTag(Tag.Equals(TEXT("b"), ESearchCase::CaseSensitive) || Tag.Equals(TEXT("bold"), ESearchCase::CaseSensitive) ? Dnd5e::Content::Formatting::Bold : Dnd5e::Content::Formatting::Italic); }
 			if (!ReadInlines(Body, Pointer, Formatted.Inlines, State, Depth + 1)) { return false; }
 			Inlines.Add(MakeInline(Dnd5e::Content::Inline::Formatted, Formatted, Metadata));
+		}
+		else if (Tag.Equals(TEXT("area"), ESearchCase::CaseSensitive) && Parts.Num() == 3 &&
+			Parts[2] == TEXT("x") && !Parts[0].IsEmpty() && IsValidIdentityText(Parts[1]))
+		{
+			// The x flag supplies the complete label. The anchor stays local to the originating document.
+			FDnd5eAnchorLinkContent Link;
+			Link.TargetAnchorId = Parts[1];
+			Link.SourceFormat = TEXT("5etools");
+			Link.SourceReference = Token;
+			if (!ReadInlines(Parts[0], Pointer, Link.Display, State, Depth + 1)) { return false; }
+			Inlines.Add(MakeInline(Dnd5e::Content::Inline::AnchorLink, Link, Metadata));
+		}
+		else if ((Tag.Equals(TEXT("font"), ESearchCase::CaseSensitive) && Parts.Num() == 2 && IsValidIdentityText(Parts[1])) ||
+			(Tag.Equals(TEXT("comic"), ESearchCase::CaseSensitive) && Parts.Num() == 1))
+		{
+			FDnd5eFormattedContent Run;
+			Run.SourceFormat = TEXT("5etools");
+			Run.SourceReference = Token;
+			Run.Formatting.AddTag(Dnd5e::Content::Formatting::DisplayFont);
+			if (!ReadInlines(Parts[0], Pointer, Run.Inlines, State, Depth + 1)) { return false; }
+			Inlines.Add(MakeInline(Dnd5e::Content::Inline::Formatted, Run, Metadata));
 		}
 		else if (Tag.Equals(TEXT("sup"), ESearchCase::CaseSensitive) && Parts.Num() == 1 && !Body.IsEmpty())
 		{
@@ -573,7 +595,7 @@ namespace Dnd5eJsonReader
 		const bool bSection = TypeValue && TypeValue->TryGetString(ContentType) &&
 			(ContentType.Equals(TEXT("entries"), ESearchCase::CaseSensitive) ||
 			 ContentType.Equals(TEXT("section"), ESearchCase::CaseSensitive));
-		if (!Object || bSection || ContentType.Equals(TEXT("bonus"), ESearchCase::CaseSensitive) || ContentType.Equals(TEXT("bonusSpeed"), ESearchCase::CaseSensitive) || ContentType.Equals(TEXT("dice"), ESearchCase::CaseSensitive))
+		if (!Object || bSection || ContentType.Equals(TEXT("image"), ESearchCase::CaseSensitive) || ContentType.Equals(TEXT("table"), ESearchCase::CaseSensitive) || ContentType.Equals(TEXT("bonus"), ESearchCase::CaseSensitive) || ContentType.Equals(TEXT("bonusSpeed"), ESearchCase::CaseSensitive) || ContentType.Equals(TEXT("dice"), ESearchCase::CaseSensitive))
 		{
 			FDnd5eContentBlock Block;
 			if (!ReadContent(Value, Pointer, Block, State, Depth + 1)) { return false; }
@@ -581,10 +603,17 @@ namespace Dnd5eJsonReader
 		}
 		else
 		{
-			if (!CheckAllowedKeys(*Object, {TEXT("type"), TEXT("roll"), TEXT("entry"), TEXT("width")}, Pointer, State)) { return false; }
+			if (!CheckAllowedKeys(*Object, {TEXT("type"), TEXT("roll"), TEXT("entry"), TEXT("width"), TEXT("style")}, Pointer, State)) { return false; }
 			FString Type;
 			if (!ReadRequiredString(*Object, TEXT("type"), Pointer, Type, State)) { return false; }
 			if (!Type.Equals(TEXT("cell"), ESearchCase::CaseSensitive) && !Type.Equals(TEXT("cellHeader"), ESearchCase::CaseSensitive)) { return Fail(State, Codes::UnsupportedRequiredValue, Pointer, TEXT("Unknown table-cell form.")); }
+			if (const auto Style = FindExactField(*Object, TEXT("style")))
+			{
+				FString Class;
+				if (Type != TEXT("cellHeader") || !Style->TryGetString(Class) || Class != TEXT("th-skewer"))
+				{ return Fail(State, Codes::UnsupportedRequiredValue, AppendPointer(Pointer, TEXT("style")), TEXT("Unknown table header style.")); }
+				Cell.Presentation.AddTag(Dnd5e::Content::Presentation::SkewHeader);
+			}
 			if (FindExactField(*Object, TEXT("width")).IsValid())
 			{
 				FString Literal;
@@ -656,12 +685,26 @@ namespace Dnd5eJsonReader
 	bool ReadTableRow(const TSharedPtr<FJsonValue>& Value, const FString& Pointer, FDnd5eTableRowContent& OutRow, FReadState& State, int32 Depth)
 	{
 		const TArray<TSharedPtr<FJsonValue>>* Cells = nullptr;
-		if (!RequireArray(Value, Pointer, Cells, State)) { return false; }
 		FDnd5eTableRowContent Row;
+		if (Value && Value->Type == EJson::Object)
+		{
+			const auto Wrapper = Value->AsObject();
+			FString Type, Style;
+			if (!CheckAllowedKeys(*Wrapper, {TEXT("type"), TEXT("style"), TEXT("row")}, Pointer, State) ||
+				!ReadRequiredString(*Wrapper, TEXT("type"), Pointer, Type, State)) { return false; }
+			if (Type != TEXT("row")) { return Fail(State, Codes::InvalidFieldValue, Pointer, TEXT("Expected a row wrapper.")); }
+			const auto Hint = FindExactField(*Wrapper, TEXT("style"));
+			if (Hint && (!Hint->TryGetString(Style) || Style != TEXT("row-indent-first")))
+			{ return Fail(State, Codes::UnsupportedRequiredValue, AppendPointer(Pointer, TEXT("style")), TEXT("Unknown table row style.")); }
+			if (Hint) { Row.Presentation.AddTag(Dnd5e::Content::Presentation::IndentFirstCell); }
+			if (!ReadRequiredArray(*Wrapper, TEXT("row"), Pointer, Cells, State)) { return false; }
+		}
+		else if (!RequireArray(Value, Pointer, Cells, State)) { return false; }
+		const FString CellsAt = Value->Type == EJson::Object ? AppendPointer(Pointer, TEXT("row")) : Pointer;
 		for (int32 Index = 0; Index < Cells->Num(); ++Index)
 		{
 			FDnd5eTableCellContent Cell;
-			if (!ReadTableCell((*Cells)[Index], AppendPointer(Pointer, FString::FromInt(Index)), Cell, State, Depth + 1)) { return false; }
+			if (!ReadTableCell((*Cells)[Index], AppendPointer(CellsAt, FString::FromInt(Index)), Cell, State, Depth + 1)) { return false; }
 			Row.Cells.Add(MoveTemp(Cell));
 		}
 		OutRow = MoveTemp(Row);
@@ -728,6 +771,7 @@ namespace Dnd5eJsonReader
 					else if (Class.Equals(TEXT("text-right"), ESearchCase::CaseSensitive)) { Table.Columns[Index].Alignment = EDnd5eContentAlignment::Right; }
 					else if (Class.Equals(TEXT("text-left"), ESearchCase::CaseSensitive)) { Table.Columns[Index].Alignment = EDnd5eContentAlignment::Left; }
 					else if (Class.Equals(TEXT("no-wrap"), ESearchCase::CaseSensitive)) { Table.Columns[Index].Presentation.AddTag(Dnd5e::Content::Presentation::NoWrap); }
+					else if (Class.Equals(TEXT("bold"), ESearchCase::CaseSensitive)) { Table.Columns[Index].Presentation.AddTag(Dnd5e::Content::Formatting::Bold); }
 					else if (Class.StartsWith(TEXT("col-"), ESearchCase::CaseSensitive))
 					{
 						FString Digits = Class.Mid(4);
@@ -747,6 +791,12 @@ namespace Dnd5eJsonReader
 		}
 		OutBlock = MakeBlock(Dnd5e::Content::Block::Table, Table, Metadata);
 		return true;
+	}
+
+	bool ReadPublishedTable(const FJsonObject& Object, const FString& Pointer, FDnd5eContentBlock& OutBlock, FReadState& State)
+	{
+		if (!ConsumeContentBudget(Pointer, State)) { return false; }
+		return ReadTable(Object, Pointer, OutBlock, MakeContentMetadata(Pointer, State), State, 0);
 	}
 
 	static bool ReadItemEntryReferenceBlock(const FString& Uid, const FString& SourceReference, const FString& Pointer,

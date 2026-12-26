@@ -1,4 +1,6 @@
 #include "Browser/Dnd5eBrowserTable.h"
+#include "Dnd5eTags.h"
+#include "Content/Dnd5eTablePresentation.h"
 #include "Browser/Dnd5eBrowserText.h"
 #include "Styling/CoreStyle.h"
 #include "Widgets/Layout/SBorder.h"
@@ -41,9 +43,14 @@ namespace Dnd5eBrowserTable
     for (const auto& B:Cell.Blocks) { if (const auto* P=B.Payload.GetPtr<FDnd5eParagraphContent>()) { Tip+=Tooltip(P->Inlines); } }
     if (Full.Len()>512) { Tip+=TEXT("\n")+Full; }
     const auto Align=Cell.Alignment!=EDnd5eContentAlignment::Unspecified?Cell.Alignment:Table.Columns.IsValidIndex(Column)?Table.Columns[Column].Alignment:EDnd5eContentAlignment::Left;
+    const auto* Style=Table.Columns.IsValidIndex(Column)?&Table.Columns[Column]:nullptr;
+    const bool bBold=bHeader||(Style&&Style->Presentation.HasTagExact(Dnd5e::Content::Formatting::Bold));
+    const bool bWrap=!Style||!Style->Presentation.HasTagExact(Dnd5e::Content::Presentation::NoWrap);
+    const bool bInset=Column==0&&Row.Presentation.HasTagExact(Dnd5e::Content::Presentation::IndentFirstCell);
+    const FMargin Inset(bInset?22.f:8.f,5.f,8.f,5.f);
     Grid->AddSlot(Column,RowIndex).ColumnSpan(Span).Padding(1)
-    [SNew(SBox).MinDesiredWidth(72.f*Span)[SNew(SBorder).BorderImage(FCoreStyle::Get().GetBrush(TEXT("WhiteBrush"))).BorderBackgroundColor(bHeader?FLinearColor(0.12f,0.10f,0.06f):RowIndex%2?FLinearColor(0.045f,0.045f,0.045f):FLinearColor(0.075f,0.075f,0.075f)).Padding(FMargin(8,5))
-     [SNew(STextBlock).Text(FText::FromString(Full.Len()>512?Full.Left(509)+TEXT("..."):Full)).ToolTipText(FText::FromString(Tip)).Font(FCoreStyle::GetDefaultFontStyle(bHeader?TEXT("Bold"):TEXT("Regular"),10)).ColorAndOpacity(bHeader?FSlateColor(Gold):FSlateColor::UseForeground()).Justification(Align==EDnd5eContentAlignment::Center?ETextJustify::Center:Align==EDnd5eContentAlignment::Right?ETextJustify::Right:ETextJustify::Left).AutoWrapText(true)]]];
+    [SNew(SBox).MinDesiredWidth(72.f*Span)[SNew(SBorder).BorderImage(FCoreStyle::Get().GetBrush(TEXT("WhiteBrush"))).BorderBackgroundColor(bHeader?FLinearColor(0.12f,0.10f,0.06f):RowIndex%2?FLinearColor(0.045f,0.045f,0.045f):FLinearColor(0.075f,0.075f,0.075f)).Padding(Inset)
+     [SNew(STextBlock).Text(FText::FromString(Full.Len()>512?Full.Left(509)+TEXT("..."):Full)).ToolTipText(FText::FromString(Tip)).Font(FCoreStyle::GetDefaultFontStyle(bBold?TEXT("Bold"):TEXT("Regular"),10)).ColorAndOpacity(bHeader?FSlateColor(Gold):FSlateColor::UseForeground()).Justification(Align==EDnd5eContentAlignment::Center?ETextJustify::Center:Align==EDnd5eContentAlignment::Right?ETextJustify::Right:ETextJustify::Left).AutoWrapText(bWrap)]]];
     Column+=Span;
     }
     while (Column<ColumnCount&&Remaining-->0)

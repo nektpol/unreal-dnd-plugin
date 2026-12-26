@@ -13,6 +13,7 @@
 #include "TrapsHazards/Dnd5eTrapHazardRecord.h"
 #include "Vehicles/Dnd5eVehicleRecord.h"
 #include "Deities/Dnd5eDeityRecord.h"
+#include "Tables/Dnd5eTableRecord.h"
 #include "Homecrafts/Dnd5eHomecraftRecord.h"
 #include "Recipes/Dnd5eRecipeRecord.h"
 #include "CultsBoons/Dnd5eCultBoonRecord.h"
@@ -83,7 +84,10 @@ namespace Dnd5eJsonReader
 		const bool Card = Candidate.Category == Dnd5e::Category::Card;
 		const bool Deity = Candidate.Category == Dnd5e::Category::Deity;
 		const bool Creature = Candidate.Category == Dnd5e::Category::Creature;
-		if (!Candidate.Category.IsValid() || Parts.IsEmpty() || Parts.Num() > (SubclassFeature ? 8 : Feature ? 6 : Class ? 6 : Subclass ? 5 : (Card || Deity || Creature) ? 4 : 3) || (Feature && Parts.Num() < 4) || (SubclassFeature && Parts.Num() < 6) || (Subclass && Parts.Num() < 4)) { return false; }
+		// Some item cells end their display override with an empty fourth field.
+		const bool EmptyItemSuffix = Tag.Equals(TEXT("item"), ESearchCase::CaseSensitive) &&
+			Parts.Num() == 4 && !Parts[2].IsEmpty() && Parts[3].IsEmpty();
+		if (!Candidate.Category.IsValid() || Parts.IsEmpty() || Parts.Num() > (SubclassFeature ? 8 : Feature ? 6 : Class ? 6 : Subclass ? 5 : (Card || Deity || Creature || EmptyItemSuffix) ? 4 : 3) || (Feature && Parts.Num() < 4) || (SubclassFeature && Parts.Num() < 6) || (Subclass && Parts.Num() < 4)) { return false; }
 		Candidate.Name = Parts[0].TrimStartAndEnd();
 		if (!IsValidIdentityText(Candidate.Name) || Candidate.Name.Contains(TEXT("{")) || Candidate.Name.Contains(TEXT("}"))) { return false; }
 		if (Subclass || (Class && Parts.Num()>3 && !Parts[3].IsEmpty()))
@@ -188,7 +192,8 @@ namespace Dnd5eJsonReader
 		{
 			Reference.bHasTargetRecordId=true;
 		}
-		else if (Dnd5e::Homecrafts::TryMakeId(State.Context.DatasetNamespace,Reference.TargetSelector,Reference.TargetRecordId) ||
+		else if (Dnd5e::Tables::TryMakeId(State.Context.DatasetNamespace,Reference.TargetSelector,Reference.TargetRecordId) ||
+		 Dnd5e::Homecrafts::TryMakeId(State.Context.DatasetNamespace,Reference.TargetSelector,Reference.TargetRecordId) ||
 			Dnd5e::Recipes::TryMakeId(State.Context.DatasetNamespace,Reference.TargetSelector,Reference.TargetRecordId) ||
 			Dnd5e::CultsBoons::TryMakeId(State.Context.DatasetNamespace,Reference.TargetSelector,Reference.TargetRecordId) ||
 			Dnd5e::Deities::TryMakeId(State.Context.DatasetNamespace,Reference.TargetSelector,Reference.TargetRecordId) ||

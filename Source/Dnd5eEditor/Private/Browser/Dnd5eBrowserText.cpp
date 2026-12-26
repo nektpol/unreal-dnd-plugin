@@ -216,6 +216,8 @@ namespace Dnd5eBrowserText
 					AppendPreviewInlines(Formatted.Inlines, Writer, Depth + 1, Nested);
 				}
 				else if (UDnd5eContentLibrary::TryGetTooltip(Inline,Tooltip)) { AppendPreviewInlines(Tooltip.Display,Writer,Depth+1,Emphasis); }
+				else if (const auto* Anchor=Inline.Payload.GetPtr<FDnd5eAnchorLinkContent>(); Inline.Kind==Dnd5e::Content::Inline::AnchorLink&&Anchor)
+				{ AppendPreviewInlines(Anchor->Display,Writer,Depth+1,Emphasis); }
 				else if (UDnd5eContentLibrary::TryGetPageLink(Inline,PageLink)) { AppendPreviewInlines(PageLink.Display,Writer,Depth+1,Emphasis); }
 				else if (UDnd5eContentLibrary::TryGetReference(Inline, Reference))
 				{

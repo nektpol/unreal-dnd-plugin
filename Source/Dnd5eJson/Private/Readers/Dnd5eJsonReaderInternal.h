@@ -89,6 +89,7 @@ namespace Dnd5eJsonReader
 	bool ReadLevelScaling(const FJsonObject& Object, const FString& RecordPointer, FDnd5eSpell& Candidate, FReadState& State);
 	bool ReadInlines(const FString& Text, const FString& Pointer, TArray<FDnd5eInlineContent>& OutInlines, FReadState& State, int32 Depth = 0);
 	bool ReadContent(const TSharedPtr<FJsonValue>& Value, const FString& Pointer, FDnd5eContentBlock& OutBlock, FReadState& State, int32 Depth = 0);
+	bool ReadPublishedTable(const FJsonObject& Object, const FString& Pointer, FDnd5eContentBlock& OutBlock, FReadState& State);
 	bool ReadBlocks(const TSharedPtr<FJsonValue>& Value, const FString& Pointer, TArray<FDnd5eContentBlock>& OutBlocks, FReadState& State, int32 Depth = 0);
 	bool ValidateReadContext(FReadState& State);
 	bool ValidateDocumentText(FReadState& State);

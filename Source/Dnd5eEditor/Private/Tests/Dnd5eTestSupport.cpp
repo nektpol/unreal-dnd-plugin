@@ -2,6 +2,7 @@
 #if WITH_DEV_AUTOMATION_TESTS
 
 #include "Dnd5eTestSupport.h"
+#include "Readers/Tables/Dnd5eJsonTableReader.h"
 #include "Readers/Homecrafts/Dnd5eJsonHomecraftReader.h"
 #include "Readers/Recipes/Dnd5eJsonRecipeReader.h"
 #include "Rules/Dnd5eVariantRuleDetails.h"

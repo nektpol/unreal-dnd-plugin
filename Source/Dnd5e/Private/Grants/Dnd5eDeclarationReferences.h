@@ -19,6 +19,7 @@ namespace Dnd5e::DeclarationReferences
   else if (Category==Dnd5e::Category::Deity) { D.Code=TEXT("Dnd5e.Deities.ReferenceCollection"); }
   else if (Category==Dnd5e::Category::Cult||Category==Dnd5e::Category::Boon) { D.Code=TEXT("Dnd5e.CultsBoons.ReferenceCollection"); }
   else if (Category==Dnd5e::Category::Deck||Category==Dnd5e::Category::Card) { D.Code=TEXT("Dnd5e.Decks.ReferenceCollection"); }
+  else if (Category==Dnd5e::Category::Table) { D.Code=TEXT("Dnd5e.Tables.ReferenceCollection"); }
   else if (Category==Dnd5e::Category::Homecraft) { D.Code=TEXT("Dnd5e.Homecrafts.ReferenceCollection"); }
   else if (Category==Dnd5e::Category::Recipe) { D.Code=TEXT("Dnd5e.Recipes.ReferenceCollection"); }
   else if (Category==Dnd5e::Category::Object) { D.Code=TEXT("Dnd5e.Objects.ReferenceCollection"); }

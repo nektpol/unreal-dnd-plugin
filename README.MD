@@ -14,6 +14,8 @@ The [item foundation](docs/item-model.md) now provides a Blueprint-visible item 
 
 [Traps and Hazards](docs/traps-hazards.md) share a catalog and keep separate publication identities. Open **Tools → Dnd5e Traps and Hazards Browser** to inspect tier ratings, triggers, effects, initiative, countermeasures, diagrams and reprints.
 
+Open **Tools → Dnd5e Tables Browser** to view [tables and table groups](docs/tables.md), follow qualified references, and inspect chapter and page locations.
+
 Open **Tools → Dnd5e Homecrafts Browser** to inspect [crochet patterns](docs/homecrafts.md), measurements, materials, instructions and local artwork.
 
 Open **Tools → Dnd5e Recipes Browser** to read [recipes](docs/recipes.md) with measured ingredients, serving ranges, equipment, instructions, cook’s notes and local illustrations.

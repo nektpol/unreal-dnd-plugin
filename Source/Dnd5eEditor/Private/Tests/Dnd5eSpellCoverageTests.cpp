@@ -10,7 +10,7 @@ namespace
 	TArray<FTokenCase> Tokens()
 	{
 		TArray<FTokenCase> Cases;
-		for (const TCHAR* Tag : {TEXT("spell"), TEXT("item"), TEXT("creature"), TEXT("condition"), TEXT("status"), TEXT("action"), TEXT("skill"), TEXT("sense"), TEXT("language"), TEXT("disease"), TEXT("class"), TEXT("trap"), TEXT("hazard"), TEXT("deck"), TEXT("crochet"), TEXT("recipe"), TEXT("cult"), TEXT("boon"), TEXT("vehicle"), TEXT("vehupgrade"), TEXT("variantrule"), TEXT("race"), TEXT("feat"), TEXT("optfeature"), TEXT("background")})
+		for (const TCHAR* Tag : {TEXT("spell"), TEXT("item"), TEXT("creature"), TEXT("condition"), TEXT("status"), TEXT("action"), TEXT("skill"), TEXT("sense"), TEXT("language"), TEXT("disease"), TEXT("class"), TEXT("trap"), TEXT("hazard"), TEXT("deck"), TEXT("table"), TEXT("crochet"), TEXT("recipe"), TEXT("cult"), TEXT("boon"), TEXT("vehicle"), TEXT("vehupgrade"), TEXT("variantrule"), TEXT("race"), TEXT("feat"), TEXT("optfeature"), TEXT("background")})
 		{
 			Cases.Add({FString(Tag) + TEXT("Explicit"), FString(TEXT("{@")) + Tag + TEXT(" Invented|SYN|label}"), TEXT("Reference")});
 			Cases.Add({FString(Tag) + TEXT("Omitted"), FString(TEXT("{@")) + Tag + TEXT(" Invented}"), TEXT("Reference")});
@@ -73,7 +73,7 @@ bool FDnd5eCoverageTokensTest::RunTest(const FString& Parameters)
 		const bool ClassId=C->Name==TEXT("classExplicit") || C->Name==TEXT("FeatureFull") || C->Name==TEXT("SubclassFeatureFull");
 		const bool TrapId=C->Name==TEXT("trapExplicit"), HazardId=C->Name==TEXT("hazardExplicit");
 		TestEqual(TEXT("Complete references in supported domains receive normalized IDs"), Ref.bHasTargetRecordId,
-			C->Name==TEXT("spellExplicit") || RuleId || ClassId || TrapId || HazardId || C->Name==TEXT("DeityExplicit") || C->Name==TEXT("crochetExplicit") || C->Name==TEXT("recipeExplicit") || C->Name==TEXT("cultExplicit") || C->Name==TEXT("boonExplicit") || C->Name==TEXT("deckExplicit") || C->Name==TEXT("vehicleExplicit") || C->Name==TEXT("vehupgradeExplicit") || C->Name==TEXT("featExplicit") ||
+			C->Name==TEXT("spellExplicit") || RuleId || ClassId || TrapId || HazardId || C->Name==TEXT("DeityExplicit") || C->Name==TEXT("tableExplicit") || C->Name==TEXT("crochetExplicit") || C->Name==TEXT("recipeExplicit") || C->Name==TEXT("cultExplicit") || C->Name==TEXT("boonExplicit") || C->Name==TEXT("deckExplicit") || C->Name==TEXT("vehicleExplicit") || C->Name==TEXT("vehupgradeExplicit") || C->Name==TEXT("featExplicit") ||
 			C->Name==TEXT("optfeatureExplicit") || C->Name==TEXT("raceExplicit") || C->Name==TEXT("backgroundExplicit"));
 		if (C->Name.StartsWith(TEXT("Deity")))
 		{
