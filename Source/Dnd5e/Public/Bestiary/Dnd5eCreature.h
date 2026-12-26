@@ -12,6 +12,7 @@
 #include "Values/Dnd5eMediaReference.h"
 #include "Records/Dnd5eRecordRelationship.h"
 #include "Bestiary/Dnd5eCreatureLegendaryGroup.h"
+#include "Bestiary/Dnd5eCreatureSourceIndex.h"
 #include "Dnd5eCreature.generated.h"
 
 
@@ -232,4 +233,7 @@ struct DND5E_API FDnd5eCreature
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Dnd5e|Creature")
 	TArray<FDnd5eMediaReference> AlternateTokens;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Dnd5e|Creature")
+	FDnd5eCreatureSourceIndex SourceIndex;
 };

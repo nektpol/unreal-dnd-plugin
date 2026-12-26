@@ -732,12 +732,13 @@ bool FDnd5eItemDefinitionPreviewTest::RunTest(const FString& Parameters)
 	Document.Context.RelativeFilePath = TEXT("preview.json");
 	Document.JsonText = TEXT(R"({
 		"itemType":[{"name":"Tools","abbreviation":"AT","source":"PHB","entries":["Type rules."]}],
+		"itemTypeAdditionalEntries":[{"name":"Tool options","source":"PHB","appliesTo":"AT|PHB","entries":["Type options."]}],
 		"itemProperty":[
 			{"name":"Versatile","abbreviation":"V","source":"PHB","entries":["Classic property rules."]},
 			{"name":"Versatile","abbreviation":"V","source":"XPHB","entries":["Modern property rules."]},
 			{"name":"Other","abbreviation":"F","source":"PHB","entries":["Unqualified property rules."]}],
 		"item":[{"name":"Fixture","source":"PHB","rarity":"none","type":"AT","property":["V","V|PHB","F"],
-			"entries":["Direct rules."],"additionalEntries":["Retained source metadata."]},
+			"entries":["Direct rules."],"additionalEntries":["Extra item rules."]},
 			{"name":"Supplement","source":"PHB","rarity":"none","entries":["Supplement rules."]}]
 	})");
 	TStrongObjectPtr<UDnd5eItemDefinitionCatalogObject> Definitions(NewObject<UDnd5eItemDefinitionCatalogObject>());
@@ -754,7 +755,7 @@ bool FDnd5eItemDefinitionPreviewTest::RunTest(const FString& Parameters)
 	Item.SupplementaryContent.Entries = MoveTemp(Supplement.Item.Description);
 	const FString Composed = Dnd5eItemBrowserDetails::Build(Item, Definitions.Get()).Description.ToString();
 	TestEqual(TEXT("Composition preserves order and includes each exact property once"), Composed,
-		FString(TEXT("Direct rules.\n\nType rules.\n\nClassic property rules.\n\nSupplement rules.")));
+		FString(TEXT("Direct rules.\n\nExtra item rules.\n\nType rules.\n\nType options.\n\nClassic property rules.\n\nSupplement rules.")));
 	TestTrue(TEXT("Default presentation does not rewrite the authored selectors"), !Item.Type.bHasSource && !Item.Properties[0].bHasSource);
 
 	Item.Properties[0].bHasSource = true;
@@ -766,7 +767,7 @@ bool FDnd5eItemDefinitionPreviewTest::RunTest(const FString& Parameters)
 	Item.Header.RecordId.DatasetNamespace = TEXT("other");
 	const FString Isolated = Dnd5eItemBrowserDetails::Build(Item, Definitions.Get()).Description.ToString();
 	TestEqual(TEXT("An unrelated namespace cannot contribute definition text"), Isolated,
-		FString(TEXT("Direct rules.\n\nSupplement rules.")));
+		FString(TEXT("Direct rules.\n\nExtra item rules.\n\nSupplement rules.")));
 	return !HasAnyErrors();
 }
 

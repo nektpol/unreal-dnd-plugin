@@ -204,7 +204,11 @@ namespace
 		if (Item.bHasType && TryGetPreviewDefinitionId(Item, Item.Type, Id))
 		{
 			FDnd5eItemTypeDefinition Type;
-			if (Definitions.TryGetType(Id, Type)) { AppendDescriptionSection(Type.Description, Out); }
+			if (Definitions.TryGetType(Id, Type))
+			{
+				AppendDescriptionSection(Type.Description, Out);
+				for (const auto& Supplement : Type.Supplements) { AppendDescriptionSection(Supplement.Description, Out); }
+			}
 		}
 
 		TSet<FDnd5eRecordId> SeenProperties;
@@ -262,6 +266,7 @@ FDnd5eItemBrowserDetails Dnd5eItemBrowserDetails::Build(const FDnd5eItem& Item, 
 
 	FString Description;
 	Dnd5eBrowserText::AppendBlocks(Item.Description, Description, 0);
+	AppendDescriptionSection(Item.SourceDetails.AdditionalEntries, Description);
 	if (IsValid(Definitions)) { AppendDefinitionDescriptions(Item, *Definitions, Description); }
 	if (Item.bHasSupplementaryContent)
 	{

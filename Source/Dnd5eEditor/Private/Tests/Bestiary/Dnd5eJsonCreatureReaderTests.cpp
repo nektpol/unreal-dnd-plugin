@@ -1291,4 +1291,57 @@ bool FDnd5eCreatureReprintTest::RunTest(const FString& Parameters)
 	return !HasAnyErrors();
 }
 
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDnd5eCreatureSourceIndexTest, "Dnd5e.Bestiary.Reader.SourceIndex",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+bool FDnd5eCreatureSourceIndexTest::RunTest(const FString& Parameters)
+{
+	FString Json = StatBlock;
+	const FString Old = TEXT("\"passive\":9,\"languages\"");
+	const FString New = TEXT("\"passive\":9,\"shortName\":true,\"dragonAge\":\"young\",\"isNamedCreature\":true,\"isReprinted\":true,"
+		"\"conditionInflict\":[\"prone\"],\"conditionInflictSpell\":[\"restrained\"],\"damageTags\":[\"S\"],"
+		"\"damageTagsLegendary\":[\"F\"],\"savingThrowForcedSpell\":[\"wis\"],\"actionTags\":[\"Multiattack\"],\"languages\"");
+	Json.ReplaceInline(*Old, *New, ESearchCase::CaseSensitive);
+	const auto Result = FDnd5eJsonCreatureReader::ReadCreature(MakeDocument(Json), TEXT("Lantern Scout"), TEXT("SYN-B"));
+	if (!TestTrue(TEXT("Valid stat block reads with source classifications"), Result.Status == EDnd5eJsonReadStatus::Success)) { return false; }
+	const auto& Index = Result.Creature.SourceIndex;
+	TestTrue(TEXT("Names and printing flags survive"), Index.bUseNameAsShortName && Index.bNamedCreature && Index.bReprinted &&
+		Index.DragonAge == TEXT("young"));
+	TestTrue(TEXT("Classifications preserve the context of each observation"), Index.ConditionsInflicted.Contains(TEXT("prone")) &&
+		Index.ConditionsInflictedBySpells.Contains(TEXT("restrained")) && Index.DamageTags.Contains(TEXT("S")) &&
+		Index.LegendaryDamageTags.Contains(TEXT("F")) && Index.SpellForcedSavingThrows.Contains(TEXT("wis")) &&
+		Index.ActionTags.Contains(TEXT("Multiattack")));
+	Json.ReplaceInline(TEXT("\"shortName\":true"), TEXT("\"shortName\":\"Scout\""), ESearchCase::CaseSensitive);
+	const auto Named = FDnd5eJsonCreatureReader::ReadCreature(MakeDocument(Json), TEXT("Lantern Scout"), TEXT("SYN-B"));
+	TestTrue(TEXT("Literal short name is separate from the boolean convention"), Named.Status == EDnd5eJsonReadStatus::Success &&
+		Named.Creature.SourceIndex.ShortName == TEXT("Scout") && !Named.Creature.SourceIndex.bUseNameAsShortName);
+	return !HasAnyErrors();
+}
+
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDnd5eCreatureTemplateMetadataTest, "Dnd5e.Bestiary.Reader.TemplateMetadata",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+bool FDnd5eCreatureTemplateMetadataTest::RunTest(const FString& Parameters)
+{
+	const TArray<FDnd5eJsonDocument> Documents{MakeDocument(StatBlock)};
+	auto Template = MakeDocument(TEXT(R"json({"monsterTemplate":[
+		{"name":"Invented Template","source":"SYN-B","ref":"{@spell Invented Spell|SYN-B}","crMin":"1/2",
+		 "prerequisite":{"int":{"max":3}},"apply":{"_root":{}}}
+	],"legendaryGroupTemplate":[
+		{"name":"Invented Lair","source":"SYN-C","ref":"{@legroup Invented Lair|SYN-C}","apply":{"_mod":{}}}
+	]})json"));
+	Template.Context.RelativeFilePath = TEXT("fixtures/templates.json");
+	const auto Result = FDnd5eJsonCreatureReader::ReadDocuments(Documents, &Template);
+	if (!TestEqual(TEXT("Both template kinds are exposed"), Result.Templates.Num(), 2)) { return false; }
+	const auto& Creature = Result.Templates[0];
+	const auto& Legendary = Result.Templates[1];
+	TestTrue(TEXT("Authoring hints retain source and exact CR notation"), !Creature.bLegendaryGroup &&
+		Creature.MinimumChallengeRating == TEXT("1/2") && Creature.SourceReference.Contains(TEXT("|SYN-B")) &&
+		Creature.PrerequisiteJson.Contains(TEXT("max")) && Creature.Provenance.RelativeFilePath == Template.Context.RelativeFilePath);
+	TestTrue(TEXT("Legendary template retains its source reference"), Legendary.bLegendaryGroup &&
+		Legendary.SourceReference.Contains(TEXT("|SYN-C")) &&
+		Legendary.Provenance.JsonPointer == TEXT("/legendaryGroupTemplate/0"));
+	return !HasAnyErrors();
+}
+
 #endif

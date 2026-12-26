@@ -143,6 +143,37 @@ bool Dnd5eJsonCreatureMetadataReader::Read(const FJsonObject& Object, const FStr
 		bPresent = true;
 		return ReadRequiredInteger(Object, Key, Pointer, 0, MAX_int32, Out, Literal, State);
 	};
+	auto& Index = Creature.SourceIndex;
+	const struct { const TCHAR* Key; TArray<FString>& Target; } SourceLists[] =
+	{
+		{TEXT("actionTags"), Index.ActionTags},
+		{TEXT("conditionInflict"), Index.ConditionsInflicted},
+		{TEXT("conditionInflictLegendary"), Index.ConditionsInflictedByLegendaryActions},
+		{TEXT("conditionInflictSpell"), Index.ConditionsInflictedBySpells},
+		{TEXT("damageTags"), Index.DamageTags},
+		{TEXT("damageTagsLegendary"), Index.LegendaryDamageTags},
+		{TEXT("damageTagsSpell"), Index.SpellDamageTags},
+		{TEXT("languageTags"), Index.LanguageTags},
+		{TEXT("savingThrowForced"), Index.ForcedSavingThrows},
+		{TEXT("savingThrowForcedLegendary"), Index.LegendaryForcedSavingThrows},
+		{TEXT("savingThrowForcedSpell"), Index.SpellForcedSavingThrows},
+		{TEXT("senseTags"), Index.SenseTags},
+		{TEXT("spellcastingTags"), Index.SpellcastingTags},
+		{TEXT("traitTags"), Index.TraitTags},
+	};
+	for (const auto& Entry : SourceLists)
+	{
+		if (!ReadTexts(Entry.Key, Entry.Target)) { return false; }
+	}
+	if (!ReadText(TEXT("dragonAge"), Index.DragonAge) ||
+		!ReadOptionalBool(Object, TEXT("isNamedCreature"), Pointer, Index.bNamedCreature, State) ||
+		!ReadOptionalBool(Object, TEXT("isReprinted"), Pointer, Index.bReprinted, State)) { return false; }
+	if (const auto ShortName = FindExactField(Object, TEXT("shortName")))
+	{
+		if (ShortName->Type == EJson::Boolean) { Index.bUseNameAsShortName = ShortName->AsBool(); }
+		else if (!ReadText(TEXT("shortName"), Index.ShortName)) { return false; }
+	}
+
 	if (!ReadText(TEXT("sizeNote"), Creature.SizeNote) ||
 		!ReadText(TEXT("alignmentPrefix"), Creature.AlignmentPrefix) ||
 		!ReadText(TEXT("actionNote"), Creature.ActionNote) ||

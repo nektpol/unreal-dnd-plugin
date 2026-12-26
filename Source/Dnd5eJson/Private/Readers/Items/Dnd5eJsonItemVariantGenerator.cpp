@@ -232,6 +232,13 @@ namespace
 		if (!ApplyVariantPropertyOperations(Base, Inherits, BasePointer, InheritsPointer, Row, BaseState, VariantState) ||
 			!ApplyItemVariantTransforms(Base, Inherits, BasePointer, InheritsPointer, Row, BaseState, VariantState)) { return false; }
 
+		if (FindExactField(Variant, TEXT("ammo")))
+		{
+			bool bAmmo = false;
+			if (!ReadOptionalBool(Variant, TEXT("ammo"), VariantPointer, bAmmo, VariantState)) { return false; }
+			Row.SetBoolField(TEXT("ammo"), bAmmo);
+		}
+
 		for (const TCHAR* Key : {TEXT("hasFluff"), TEXT("hasFluffImages")})
 		{
 			const auto Value = FindExactField(Variant, Key);

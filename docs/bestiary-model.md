@@ -61,7 +61,14 @@ The metadata reader handles classification qualifiers, action and reaction notes
 
 Additional and other publication citations retain their own source and page. Numeric zero means an unspecified page. The shared source membership representation retains `srd`, `srd52`, `basicRules`, and `basicRules2024`, including explicit exclusion and alternate names. The footer displays included memberships and publication citations before the final reference list.
 
-The reader saves the complete assembled input in `SourceRecordJson`. This includes nested fields and source extensions. The header's primary provenance also stores fields awaiting typed interpretation in `AdditionalMetadataJson`, including index tags, naming hints, credits, and integration metadata. The browser exposes the complete JSON in an expandable **Source record** area before Environment and References.
+The reader saves the complete assembled input in `SourceRecordJson`. This includes nested fields and source extensions. The header's primary provenance also stores fields awaiting typed interpretation in `AdditionalMetadataJson`, including upstream index tags and naming hints retained as source evidence, credits, and integration metadata. The browser exposes the complete JSON in an expandable **Source record** area before Environment and References.
+
+
+#### Source classifications and template metadata
+
+`FDnd5eCreature::SourceIndex` exposes the authored name convention, reprint flag, dragon age and source classifications as `FDnd5eCreatureSourceIndex`. Its `TArray<FString>` properties keep condition, damage and forced-save classifications separate for general, legendary and spell contexts. Action, trait, language, sense and spellcasting classifications also retain the authored strings. The full source snapshot remains available for provenance.
+
+The native Bestiary batch reader exposes creature and legendary group template metadata when a template document is supplied. Entries include `ref`, the source spelling of `crMin` and the serialized prerequisite object. These are authoring data for template inspection. Explicit copy and template application use the existing resolver.
 
 ### Creature versions
 

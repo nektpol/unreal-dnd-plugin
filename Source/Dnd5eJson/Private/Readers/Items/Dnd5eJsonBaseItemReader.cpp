@@ -1,6 +1,7 @@
-﻿// Developed by Neko Creative Technologies
+// Developed by Neko Creative Technologies
 
 #include "Readers/Items/Dnd5eJsonBaseItemReader.h"
+#include "Readers/Items/Dnd5eJsonItemSourceDetails.h"
 #include "Readers/Dnd5eJsonReaderInternal.h"
 #include "Items/Dnd5eItemIdentity.h"
 #include "Readers/Items/Dnd5eJsonItemChargeReader.h"
@@ -815,6 +816,7 @@ namespace
         bool bRetainRawRarity = false;
         bool bRetainRawPrice = false;
 		TSet<FString> ConsumedFields;
+		if (!ReadItemSourceDetails(Object, Pointer, Item, ConsumedFields, State)) { return false; }
 		ReadItemChargeFields(Object, Item.ChargeData, ConsumedFields);
 		ReadItemMagicFields(Object, State.Context.DatasetNamespace, Item, ConsumedFields);
 		return (bBaseItem || ReadBaseItemLink(Object, Pointer, Item, ConsumedFields, State)) &&

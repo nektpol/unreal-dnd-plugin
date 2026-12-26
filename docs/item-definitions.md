@@ -24,6 +24,7 @@ FDnd5eItemTypeDefinition describes an item family separately from an item record
 | Header | `FDnd5eRecordHeader`, default | Shared display/identity/provenance/membership data |
 | Abbreviation | `FString`, empty | Supplied type abbreviation |
 | Description | `TArray<FDnd5eContentBlock>`, empty | Definition Content |
+| Supplements | `TArray<FDnd5eItemTypeSupplement>`, empty | Additional entries attached by explicit type selector |
 | Relationships | `TArray<FDnd5eRecordRelationship>`, empty | Directed links and retained source targets |
 
 It contains no item-instance price, weight or equipment state. Default construction assigns no category or canonical key.
@@ -65,7 +66,7 @@ FDnd5eItemMasteryReference is composed by [FDnd5eItem.Masteries](item-model.md#d
 | Selector | `FDnd5eRecordSelector`, default | Named mastery request, using Category.ItemMastery when authored |
 | Note | `TArray<FDnd5eInlineContent>`, empty | Independent readable note attached to this reference |
 
-A source UID string can later map to a selector without a note; an object containing uid/note can retain both. These mappings are not implemented yet. Notes remain on the item reference rather than mutating or duplicating the target definition. An omitted publication stays omitted; no target ID or availability rule is inferred.
+The item reader maps a source UID string to a selector. A mastery object with a note retains the note as inline content. Notes remain on the item reference rather than mutating or duplicating the target definition. An omitted publication stays omitted; no target ID or availability rule is inferred.
 
 ## Identity and source boundaries
 
@@ -100,8 +101,13 @@ Type copies accept abbreviation and source pointing to a direct type in the same
 
 Read Item Definitions returns read-only arrays, status and diagnostics. A failed read returns empty arrays. Build Item Definition Catalog calls replacement after a successful read and retains reader diagnostics alongside catalog diagnostics. A failed build preserves the active catalog. [Blueprint library](../Source/Dnd5eJson/Public/Readers/Items/Dnd5eJsonItemDefinitionCatalogLibrary.h)
 
+
+### Additional type entries
+
+The reader exposes `itemTypeAdditionalEntries` as `TArray<FDnd5eItemTypeSupplement> TypeSupplements`, including for documents that contain only supplements. Each entry has its display name, authoring provenance, type selector from `appliesTo`, and typed content. The definition catalog attaches entries to the explicit type identity in the same dataset namespace across its loaded documents. A missing target produces a warning at the selector. The item browser displays attached entries with the type description.
+
 ## Templates and remaining work
 
 Definition Content is not automatically appended to an item's Description. Property templates and placeholders inside definition Content need explicit application rules, supported substitutions and provenance. Missing item fields cannot be silently replaced with empty text to claim successful expansion. Structured itemEntry.entriesTemplate input is a separate later concern, not automatically represented by a string template field.
 
-The values preserve nested Content, notes, selectors, template storage and relationships through copying/reflected serialization. The catalog validates identity and owns copies. The reader converts entries with the shared Content parser. Template evaluation and wider item assembly are separate stages. Additional type-entry records and broader copy operations remain future assembly inputs. The definition reader covers the three definition arrays and direct type entry inheritance.
+The values preserve nested Content, notes, selectors, template storage and relationships through copying/reflected serialization. The catalog validates identity and owns copies. The reader converts entries with the shared Content parser. Template evaluation and wider item assembly are separate stages. The definition reader covers item types, properties, masteries, additional type entries and direct type entry inheritance. Broader definition copy operations remain future work.

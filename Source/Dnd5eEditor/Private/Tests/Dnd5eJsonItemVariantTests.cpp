@@ -117,7 +117,7 @@ IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDnd5eItemVariantGenerationTest, "Dnd5e.Items.V
 bool FDnd5eItemVariantGenerationTest::RunTest(const FString& Parameters)
 {
 	const auto Variants = VariantMatchDocument(TEXT(R"json({"magicvariant":[
-		{"name":"Invented Pattern","requires":[{"sword":true}],"hasFluffImages":true,"inherits":{
+		{"name":"Invented Pattern","ammo":true,"requires":[{"sword":true}],"hasFluffImages":true,"inherits":{
 		 "source":"VAR","rarity":"rare","page":23,"srd":false,"nameRemove":" Training","namePrefix":"Glowing ",
 		 "nameSuffix":" of Dawn","entries":["Variant text"],"propertyAdd":["P|SYN","Q|SYN"],"lootTables":["VAR-A"]}}
 	],"linkedLootTables":{"VAR":{"Glowing Invented Blade of Dawn":["VAR-B"]}}})json"), TEXT("fixtures/variants.json"));
@@ -175,7 +175,8 @@ bool FDnd5eItemVariantGenerationTest::RunTest(const FString& Parameters)
 	const auto Typed = FDnd5eJsonItemReader::ReadAtIndex(VariantMatchDocument(Result.GeneratedJson, TEXT("fixtures/preview.json")), 0);
 	TestTrue(TEXT("The ordinary reader can inspect the generated preview"),
 		Typed.Status == EDnd5eJsonReadStatus::Success && Typed.Item.bHasBaseItemId && Typed.Item.bHasWeight &&
-		Typed.Item.Weight.Amount.SourceLiteral == TEXT("3.00") && Typed.Item.Description.Num() == 2);
+		Typed.Item.Weight.Amount.SourceLiteral == TEXT("3.00") && Typed.Item.Description.Num() == 2 &&
+		Typed.Item.SourceDetails.bAmmunitionVariant);
 	const auto* Node = UDnd5eJsonItemLibrary::StaticClass()->FindFunctionByName(TEXT("GenerateMagicItemVariantAtIndex"));
 	TestTrue(TEXT("Generation is available as a Blueprint node"), Node && Node->HasAllFunctionFlags(FUNC_Static | FUNC_BlueprintCallable));
 	return !HasAnyErrors();

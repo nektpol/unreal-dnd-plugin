@@ -2,6 +2,12 @@
 
 Audited on 26 December 2026 against plugin baseline `4cd883d` using the host's local `5etools-src-2.39.0/data` snapshot and Unreal Engine 5.8 on Win64. The inventory covers **520 files**. All **519 JSON files** parsed with zero duplicate object keys. The remaining file is the generated-data README. The audit covers all editions and publications present in this snapshot. Artwork files live in a separate package. This audit checks references found in JSON, and the domain tests verify artwork loading where they have a local fixture.
 
+## Remediation
+
+[Field review](field-review.tsv) records the disposition of all 115 candidates. Item and Bestiary fields now have dedicated storage, type-definition supplements join their explicit target, and the item table with the SRD 5.2 marker is read as typed table content. The same literal scan returned zero direct-record candidates after the changes. The baseline counts below remain available for comparison.
+
+The external item audit loaded 2,861 primary records and 102 definitions before and after the fixes. In the primary load, preserved-content diagnostics fell from 1 to 0 and preserved-metadata diagnostics fell from 7,325 to 4,293. Unresolved-reference diagnostics rose from 3,850 to 3,870 as newly readable content reached reference parsing. These are counts from the same primary load, separate from the baseline's deduplicated full-suite pointer counts.
+
 ## Results
 
 | Check | Result |

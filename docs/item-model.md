@@ -27,6 +27,7 @@ The exported Blueprint-visible [FDnd5eItem](../Source/Dnd5e/Public/Items/Dnd5eIt
 - [Weapon and armor data](#weapon-and-armor-data)
   - [Weapon data](#weapon-data)
   - [Armor data](#armor-data)
+- [Source details](#source-details)
 - [Remaining work](#remaining-work)
 
 ## Fields
@@ -126,6 +127,24 @@ Armor data composes the canonical [AC definition](shared-models.md#armor-class-d
 
 Editor conditions enable active payloads without clearing inactive data or validating it. Copying and reflected serialization retain both. No damage, AC, movement or equipment system is implemented.
 
+
+### Source details
+
+`FDnd5eItem::SourceDetails` is an `FDnd5eItemSourceDetails` with default-empty descriptions, citations, lists and selectors. The same reader supplies base items, ordinary items, group details and generated variants. It reads `alias` into `Header.Aliases` and `weightNote` into the existing inline `WeightNote`. The item browser includes authored additional entries in its description.
+
+| Source data | C++ storage |
+| --- | --- |
+| Additional entries and citations | `TArray<FDnd5eContentBlock> AdditionalEntries` and `TArray<FDnd5eRecordProvenance> AdditionalSources` |
+| Ammunition, alternate item type and related publications | `FDnd5eRecordSelector Ammunition`, `FDnd5eItemDefinitionSelector AlternativeType`, and `TArray<FDnd5eRecordSelector>` for deck and vehicle links |
+| Focus, prerequisites and source hints | `TArray<FString>` for focus classes, class features, optional features, groups, poison types and miscellaneous tags. The focus boolean covers the source's all-classes form. |
+| Classifications and descriptive flags | `TArray<FString> WeaponAndAmmunitionKinds` contains positive source flags. Separate booleans expose firearm, staff, wondrous, cursed, sentient and other supplied properties. |
+| Capacity and movement | `FDnd5eItemCapacity Container` keeps separate item groups, weight and volume alternatives. `TArray<FDnd5eItemSpeedModifier> SpeedModifiers` keeps operation, movement mode and amount or referenced movement mode. |
+| Other numeric properties and light | `FDnd5eItemTransport Transport` keeps crew, cargo, passenger, cost, AC, HP, damage threshold and travel speed data. `FDnd5eNumber` preserves explicit zero and fractional quantities, and `TArray<FDnd5eItemLight> Light` holds bright and dim distances and optional shape. |
+
+Transport values retain source units. Vehicle speed is miles per hour, cargo capacity is tons, and carrying capacity is pounds. The shipping and travel costs retain their source amounts and billing basis.
+
+These fields expose authored data. Feature identifiers and boolean grant markers remain available to a caller that interprets the rules. Variant ammunition classification is carried from the variant template to specific generated items. Variant eligibility still follows the template's requirements and exclusions.
+
 ## Remaining work
 
 The inspected source separates base items, named items, type/property/mastery definitions, groups, entry templates, copy dependencies, variant inheritance and supplementary rows. The base-item reader consumes the baseitem array and the definition reader consumes the three definition arrays. Type/property/mastery records now exist, while their canonical IDs, lookup and supplied JSON reader are implemented. The readers map price and mass, and the ordinary-item reader maps readable attunement and the supported structured index fields. Additional source mappings, richer alignment expressions, validation and remaining item facts are separate stages. Base-item weapon and armor data is converted for the inspected field shapes. Direct base-item links and copy previews with array modifiers are available for ordinary rows. Direct typed copy import and selected item group reading are available. The magic variant matcher reports eligible base rows. Specific variant previews are available for supported inheritance rules. Source data and generated variants remain externally supplied; none is bundled with this model.
@@ -154,7 +173,7 @@ The reader maps the snapshot's none and unknown rarity values, numeric standard 
 
 LA uses uncapped Dexterity and MA caps it at 2. HA and S omit Dexterity. The mapping uses the type abbreviation independently of its publication. For other abbreviations or a supplied dexterityMax, the reader retains the raw AC inputs. Unknown damage codes and their expressions stay raw. The reader retains omitted-field defaults, including an unspecified damage tag when no type is supplied.
 
-Converted exact fields are consumed before raw metadata is collected. Unconverted fields such as ammunition references and classification flags remain in provenance. Invalid equipment inputs in a supported shape return a field diagnostic and discard the staged array.
+Converted exact fields are consumed before raw metadata is collected. The item reader stores ammunition references and classification flags in SourceDetails. Fields outside the supported model remain in provenance. Invalid equipment inputs in a supported shape return a field diagnostic and discard the staged array.
 
 
 ## Supplied ordinary-item JSON

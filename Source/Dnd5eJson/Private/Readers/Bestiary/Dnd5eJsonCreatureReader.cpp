@@ -1688,8 +1688,34 @@ FDnd5eCreatureDocumentAudit FDnd5eJsonCreatureReader::AuditDocument(const FDnd5e
 	return Report;
 }
 
+
+static bool ReadCreatureTemplateMetadata(const FJsonObject& Object, const FString& Pointer,
+	const FString& Name, const FString& Source, bool bLegendaryGroup, FDnd5eCreatureTemplateMetadata& Out,
+	Dnd5eJsonReader::FReadState& State)
+{
+	using namespace Dnd5eJsonReader;
+	Out.Name = Name;
+	Out.Provenance.SourceId = Source;
+	Out.Provenance.RelativeFilePath = State.Context.RelativeFilePath;
+	Out.Provenance.JsonPointer = Pointer;
+	Out.bLegendaryGroup = bLegendaryGroup;
+	if ((FindExactField(Object, TEXT("ref")) &&
+			!ReadRequiredString(Object, TEXT("ref"), Pointer, Out.SourceReference, State)) ||
+		(FindExactField(Object, TEXT("crMin")) &&
+			!ReadRequiredString(Object, TEXT("crMin"), Pointer, Out.MinimumChallengeRating, State))) { return false; }
+	if (const auto Prerequisite = FindExactField(Object, TEXT("prerequisite")))
+	{
+		TSharedPtr<FJsonObject> Conditions;
+		const FString At = AppendPointer(Pointer, TEXT("prerequisite"));
+		if (!RequireObject(Prerequisite, At, Conditions, State) ||
+			!SerializeValue(Prerequisite, Out.PrerequisiteJson, At, State)) { return false; }
+	}
+	return true;
+}
+
 static bool IndexCreatureTemplates(const FDnd5eJsonDocument& Document, const FString& DatasetNamespace,
-	FDnd5eCreatureCopyIndex& Out, TArray<FDnd5eDiagnostic>& Diagnostics)
+	FDnd5eCreatureCopyIndex& Out, TArray<FDnd5eDiagnostic>& Diagnostics,
+	TArray<FDnd5eCreatureTemplateMetadata>* OutMetadata)
 {
 	using namespace Dnd5eJsonReader;
 
@@ -1710,6 +1736,7 @@ static bool IndexCreatureTemplates(const FDnd5eJsonDocument& Document, const FSt
 	}
 
 	FDnd5eCreatureCopyIndex Templates;
+	TArray<FDnd5eCreatureTemplateMetadata> Metadata;
 	for (int32 Index = 0; Index < Rows->Num(); ++Index)
 	{
 		const FString Pointer = AppendPointer(TEXT("/monsterTemplate"), FString::FromInt(Index));
@@ -1724,8 +1751,29 @@ static bool IndexCreatureTemplates(const FDnd5eJsonDocument& Document, const FSt
 		{
 			return false;
 		}
+		if (OutMetadata && !ReadCreatureTemplateMetadata(*Object, Pointer, Name, Source, false,
+			Metadata.AddDefaulted_GetRef(), State)) { return false; }
 		IndexCreatureCopyRow(Templates, {Object, Document.Context.RelativeFilePath, Pointer});
 	}
+
+	if (OutMetadata && FindExactField(*Root, TEXT("legendaryGroupTemplate")))
+	{
+		if (!ReadRequiredArray(*Root, TEXT("legendaryGroupTemplate"), TEXT(""), Rows, State)) { return false; }
+		for (int32 Index = 0; Index < Rows->Num(); ++Index)
+		{
+			const FString Pointer = AppendPointer(TEXT("/legendaryGroupTemplate"), FString::FromInt(Index));
+			TSharedPtr<FJsonObject> Object;
+			FString Name, Source;
+			if (!RequireObject((*Rows)[Index], Pointer, Object, State) ||
+				!ReadRequiredString(*Object, TEXT("name"), Pointer, Name, State) ||
+				!ReadRequiredString(*Object, TEXT("source"), Pointer, Source, State) ||
+				!ReadCreatureTemplateMetadata(*Object, Pointer, Name, Source, true, Metadata.AddDefaulted_GetRef(), State))
+			{
+				return false;
+			}
+		}
+	}
+	if (OutMetadata) { *OutMetadata = MoveTemp(Metadata); }
 
 	Out.TemplateRows = MoveTemp(Templates.Rows);
 	Out.AmbiguousTemplateKeys = MoveTemp(Templates.AmbiguousKeys);
@@ -1734,7 +1782,8 @@ static bool IndexCreatureTemplates(const FDnd5eJsonDocument& Document, const FSt
 }
 
 static TArray<FDnd5eCreatureDocumentAudit> ProcessCreatureDocuments(
-	TArrayView<const FDnd5eJsonDocument> Documents, const FDnd5eJsonDocument* TemplateDocument, TArray<FDnd5eCreature>* OutCreatures, bool bIncludeVersions = false)
+	TArrayView<const FDnd5eJsonDocument> Documents, const FDnd5eJsonDocument* TemplateDocument, TArray<FDnd5eCreature>* OutCreatures, bool bIncludeVersions = false,
+	TArray<FDnd5eCreatureTemplateMetadata>* OutTemplates = nullptr)
 {
 	using namespace Dnd5eJsonReader;
 	using FCreatureRows = TArray<TSharedPtr<FJsonValue>>;
@@ -1748,7 +1797,7 @@ static TArray<FDnd5eCreatureDocumentAudit> ProcessCreatureDocuments(
 	FDnd5eCreatureCopyIndex CopyIndex;
 	if (TemplateDocument && !Documents.IsEmpty())
 	{
-		IndexCreatureTemplates(*TemplateDocument, Documents[0].Context.DatasetNamespace, CopyIndex, Reports[0].Diagnostics);
+		IndexCreatureTemplates(*TemplateDocument, Documents[0].Context.DatasetNamespace, CopyIndex, Reports[0].Diagnostics, OutTemplates);
 	}
 
 	for (int32 DocumentIndex = 0; DocumentIndex < Documents.Num(); ++DocumentIndex)
@@ -1806,6 +1855,6 @@ FDnd5eCreatureBatchReadResult FDnd5eJsonCreatureReader::ReadDocuments(
 	TArrayView<const FDnd5eJsonDocument> Documents, const FDnd5eJsonDocument* TemplateDocument, bool bIncludeVersions)
 {
 	FDnd5eCreatureBatchReadResult Result;
-	Result.Documents = ProcessCreatureDocuments(Documents, TemplateDocument, &Result.Creatures, bIncludeVersions);
+	Result.Documents = ProcessCreatureDocuments(Documents, TemplateDocument, &Result.Creatures, bIncludeVersions, &Result.Templates);
 	return Result;
 }

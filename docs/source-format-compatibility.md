@@ -240,6 +240,9 @@ The source treats a directly nested list differently from an ordinary list item 
 
 RollExpression is a derived convenience field, not a required source column property. Preserve recognized dice annotations in header content; only populate the field when the association is unambiguous. Source strings can also encode result ranges; implementing the supported parser is separate from having a range struct.
 
+
+Tables may carry `srd52` alongside generation hints in `data`. The shared reader converts the rows and headers normally and retains the membership marker and generation hints in the table block's source metadata.
+
 ### Quotes and insets
 
 | Source field or form | Target / conversion rule |

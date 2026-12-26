@@ -1,0 +1,116 @@
+family	root_array	field	original_occurrences	disposition	destination	notes
+Bestiary	legendaryGroupTemplate	ref	1	template authoring data	Templates[].SourceReference	Exposed on the Bestiary batch. Explicit copy and template resolution semantics remain the same.
+Bestiary	monster	actionTags	2371	typed source classification	SourceIndex.ActionTags	Exposed alongside stat-block mechanics and the original source snapshot.
+Bestiary	monster	conditionInflict	1597	typed source classification	SourceIndex.ConditionsInflicted	Exposed alongside stat-block mechanics and the original source snapshot.
+Bestiary	monster	conditionInflictLegendary	81	typed source classification	SourceIndex.ConditionsInflictedByLegendaryActions	Exposed alongside stat-block mechanics and the original source snapshot.
+Bestiary	monster	conditionInflictSpell	619	typed source classification	SourceIndex.ConditionsInflictedBySpells	Exposed alongside stat-block mechanics and the original source snapshot.
+Bestiary	monster	damageTags	3492	typed source classification	SourceIndex.DamageTags	Exposed alongside stat-block mechanics and the original source snapshot.
+Bestiary	monster	damageTagsLegendary	93	typed source classification	SourceIndex.LegendaryDamageTags	Exposed alongside stat-block mechanics and the original source snapshot.
+Bestiary	monster	damageTagsSpell	711	typed source classification	SourceIndex.SpellDamageTags	Exposed alongside stat-block mechanics and the original source snapshot.
+Bestiary	monster	dragonAge	154	typed source classification	SourceIndex.DragonAge	Exposed alongside stat-block mechanics and the original source snapshot.
+Bestiary	monster	isNamedCreature	1231	typed source classification	SourceIndex.bNamedCreature	Exposed alongside stat-block mechanics and the original source snapshot.
+Bestiary	monster	isReprinted	17	typed source classification	SourceIndex.bReprinted	Exposed alongside stat-block mechanics and the original source snapshot.
+Bestiary	monster	languageTags	2865	typed source classification	SourceIndex.LanguageTags	Exposed alongside stat-block mechanics and the original source snapshot.
+Bestiary	monster	savingThrowForced	1879	typed source classification	SourceIndex.ForcedSavingThrows	Exposed alongside stat-block mechanics and the original source snapshot.
+Bestiary	monster	savingThrowForcedLegendary	163	typed source classification	SourceIndex.LegendaryForcedSavingThrows	Exposed alongside stat-block mechanics and the original source snapshot.
+Bestiary	monster	savingThrowForcedSpell	1022	typed source classification	SourceIndex.SpellForcedSavingThrows	Exposed alongside stat-block mechanics and the original source snapshot.
+Bestiary	monster	senseTags	2537	typed source classification	SourceIndex.SenseTags	Exposed alongside stat-block mechanics and the original source snapshot.
+Bestiary	monster	shortName	25	typed source classification	SourceIndex.ShortName or bUseNameAsShortName	Exposed alongside stat-block mechanics and the original source snapshot.
+Bestiary	monster	spellcastingTags	1176	typed source classification	SourceIndex.SpellcastingTags	Exposed alongside stat-block mechanics and the original source snapshot.
+Bestiary	monster	traitTags	2200	typed source classification	SourceIndex.TraitTags	Exposed alongside stat-block mechanics and the original source snapshot.
+Bestiary	monsterTemplate	crMin	27	template authoring data	Templates[].MinimumChallengeRating	Exposed on the Bestiary batch. Explicit copy and template resolution semantics remain the same.
+Bestiary	monsterTemplate	prerequisite	1	template authoring data	Templates[].PrerequisiteJson	Exposed on the Bestiary batch. Explicit copy and template resolution semantics remain the same.
+Bestiary	monsterTemplate	ref	31	template authoring data	Templates[].SourceReference	Exposed on the Bestiary batch. Explicit copy and template resolution semantics remain the same.
+Items	baseitem	additionalEntries	17	typed item data	SourceDetails.AdditionalEntries	The shared base and standalone item reader also supplies group and generated variant details.
+Items	baseitem	additionalSources	17	typed item data	SourceDetails.AdditionalSources	The shared base and standalone item reader also supplies group and generated variant details.
+Items	baseitem	age	24	typed item data	SourceDetails.Age	The shared base and standalone item reader also supplies group and generated variant details.
+Items	baseitem	alias	1	typed item data	Header.Aliases	The shared base and standalone item reader also supplies group and generated variant details.
+Items	baseitem	ammoType	36	typed item data	SourceDetails.Ammunition	The shared base and standalone item reader also supplies group and generated variant details.
+Items	baseitem	arrow	4	typed classification and existing match input	SourceDetails.WeaponAndAmmunitionKinds	True source flags are exposed. The existing matcher reads raw flags from the base row.
+Items	baseitem	axe	6	typed classification and existing match input	SourceDetails.WeaponAndAmmunitionKinds	True source flags are exposed. The existing matcher reads raw flags from the base row.
+Items	baseitem	bolt	4	typed classification and existing match input	SourceDetails.WeaponAndAmmunitionKinds	True source flags are exposed. The existing matcher reads raw flags from the base row.
+Items	baseitem	bow	4	typed classification and existing match input	SourceDetails.WeaponAndAmmunitionKinds	True source flags are exposed. The existing matcher reads raw flags from the base row.
+Items	baseitem	bulletFirearm	6	typed classification and existing match input	SourceDetails.WeaponAndAmmunitionKinds	True source flags are exposed. The existing matcher reads raw flags from the base row.
+Items	baseitem	bulletSling	4	typed classification and existing match input	SourceDetails.WeaponAndAmmunitionKinds	True source flags are exposed. The existing matcher reads raw flags from the base row.
+Items	baseitem	cellEnergy	2	typed classification and existing match input	SourceDetails.WeaponAndAmmunitionKinds	True source flags are exposed. The existing matcher reads raw flags from the base row.
+Items	baseitem	club	4	typed classification and existing match input	SourceDetails.WeaponAndAmmunitionKinds	True source flags are exposed. The existing matcher reads raw flags from the base row.
+Items	baseitem	crossbow	7	typed classification and existing match input	SourceDetails.WeaponAndAmmunitionKinds	True source flags are exposed. The existing matcher reads raw flags from the base row.
+Items	baseitem	dagger	2	typed classification and existing match input	SourceDetails.WeaponAndAmmunitionKinds	True source flags are exposed. The existing matcher reads raw flags from the base row.
+Items	baseitem	firearm	20	typed item data	SourceDetails.bFirearm	The shared base and standalone item reader also supplies group and generated variant details.
+Items	baseitem	group	12	typed source hint	SourceDetails.Groups	The source value is available for inspection without evaluating rules.
+Items	baseitem	hammer	6	typed classification and existing match input	SourceDetails.WeaponAndAmmunitionKinds	True source flags are exposed. The existing matcher reads raw flags from the base row.
+Items	baseitem	lance	2	typed classification and existing match input	SourceDetails.WeaponAndAmmunitionKinds	True source flags are exposed. The existing matcher reads raw flags from the base row.
+Items	baseitem	mace	4	typed classification and existing match input	SourceDetails.WeaponAndAmmunitionKinds	True source flags are exposed. The existing matcher reads raw flags from the base row.
+Items	baseitem	miscTags	8	typed source hint	SourceDetails.MiscellaneousTags	The source value is available for inspection without evaluating rules.
+Items	baseitem	needleBlowgun	4	typed classification and existing match input	SourceDetails.WeaponAndAmmunitionKinds	True source flags are exposed. The existing matcher reads raw flags from the base row.
+Items	baseitem	net	1	typed classification and existing match input	SourceDetails.WeaponAndAmmunitionKinds	True source flags are exposed. The existing matcher reads raw flags from the base row.
+Items	baseitem	polearm	4	typed classification and existing match input	SourceDetails.WeaponAndAmmunitionKinds	True source flags are exposed. The existing matcher reads raw flags from the base row.
+Items	baseitem	rapier	2	typed classification and existing match input	SourceDetails.WeaponAndAmmunitionKinds	True source flags are exposed. The existing matcher reads raw flags from the base row.
+Items	baseitem	scfType	12	typed item data	SourceDetails.FocusType	The shared base and standalone item reader also supplies group and generated variant details.
+Items	baseitem	spear	4	typed classification and existing match input	SourceDetails.WeaponAndAmmunitionKinds	True source flags are exposed. The existing matcher reads raw flags from the base row.
+Items	baseitem	staff	2	typed item data	SourceDetails.bStaff	The shared base and standalone item reader also supplies group and generated variant details.
+Items	baseitem	sword	11	typed classification and existing match input	SourceDetails.WeaponAndAmmunitionKinds	True source flags are exposed. The existing matcher reads raw flags from the base row.
+Items	baseitem	valueRarity	8	typed source hint	SourceDetails.ValueRarity	The source value is available for inspection without evaluating rules.
+Items	baseitem	weapon	98	typed classification and existing match input	SourceDetails.WeaponAndAmmunitionKinds	True source flags are exposed. The existing matcher reads raw flags from the base row.
+Items	item	additionalEntries	7	typed item data	SourceDetails.AdditionalEntries	The shared base and standalone item reader also supplies group and generated variant details.
+Items	item	additionalSources	7	typed item data	SourceDetails.AdditionalSources	The shared base and standalone item reader also supplies group and generated variant details.
+Items	item	age	19	typed item data	SourceDetails.Age	The shared base and standalone item reader also supplies group and generated variant details.
+Items	item	alias	5	typed item data	Header.Aliases	The shared base and standalone item reader also supplies group and generated variant details.
+Items	item	ammoType	8	typed item data	SourceDetails.Ammunition	The shared base and standalone item reader also supplies group and generated variant details.
+Items	item	atomicPackContents	2	typed source hint	SourceDetails.bAtomicPackContents	The source value is available for inspection without evaluating rules.
+Items	item	barDimensions	3	typed item data	SourceDetails.BarLength, BarWidth, BarHeight	The shared base and standalone item reader also supplies group and generated variant details.
+Items	item	capCargo	32	typed item data	SourceDetails.Transport.CargoCapacity	The shared base and standalone item reader also supplies group and generated variant details.
+Items	item	capPassenger	18	typed item data	SourceDetails.Transport.PassengerCapacity	The shared base and standalone item reader also supplies group and generated variant details.
+Items	item	carryingCapacity	17	typed item data	SourceDetails.CarryingCapacity	The shared base and standalone item reader also supplies group and generated variant details.
+Items	item	classFeatures	40	typed source list	SourceDetails.ClassFeatures	Authored identifiers are preserved. Feature grants are not evaluated.
+Items	item	containerCapacity	31	typed item data	SourceDetails.Container	The shared base and standalone item reader also supplies group and generated variant details.
+Items	item	crew	35	typed item data	SourceDetails.Transport.Crew	The shared base and standalone item reader also supplies group and generated variant details.
+Items	item	crewMax	1	typed item data	SourceDetails.Transport.MaximumCrew	The shared base and standalone item reader also supplies group and generated variant details.
+Items	item	crewMin	1	typed item data	SourceDetails.Transport.MinimumCrew	The shared base and standalone item reader also supplies group and generated variant details.
+Items	item	critThreshold	6	typed item data	SourceDetails.CriticalThreshold	The shared base and standalone item reader also supplies group and generated variant details.
+Items	item	curse	37	typed item data	SourceDetails.bCursed	The shared base and standalone item reader also supplies group and generated variant details.
+Items	item	detail1	59	typed source hint	SourceDetails.Detail	The source value is available for inspection without evaluating rules.
+Items	item	detail2	14	typed source hint	SourceDetails.SecondaryDetail	The source value is available for inspection without evaluating rules.
+Items	item	firearm	3	typed item data	SourceDetails.bFirearm	The shared base and standalone item reader also supplies group and generated variant details.
+Items	item	focus	54	typed item data	SourceDetails.FocusClasses or bFocusForAllClasses	The shared base and standalone item reader also supplies group and generated variant details.
+Items	item	grantsLanguage	25	typed item data	SourceDetails.bGrantsLanguage	The shared base and standalone item reader also supplies group and generated variant details.
+Items	item	grantsProficiency	22	typed item data	SourceDetails.bGrantsProficiency	The shared base and standalone item reader also supplies group and generated variant details.
+Items	item	group	11	typed source hint	SourceDetails.Groups	The source value is available for inspection without evaluating rules.
+Items	item	hasRefs	101	typed source hint	SourceDetails.bHasReferencesHint	The source value is available for inspection without evaluating rules.
+Items	item	light	80	typed item data	SourceDetails.Light	The shared base and standalone item reader also supplies group and generated variant details.
+Items	item	miscTags	340	typed source hint	SourceDetails.MiscellaneousTags	The source value is available for inspection without evaluating rules.
+Items	item	modifySpeed	45	typed item data	SourceDetails.SpeedModifiers	The shared base and standalone item reader also supplies group and generated variant details.
+Items	item	optionalfeatures	100	typed source list	SourceDetails.OptionalFeatures	Authored identifiers are preserved. Feature grants are not evaluated.
+Items	item	poisonTypes	38	typed item data	SourceDetails.PoisonTypes	The shared base and standalone item reader also supplies group and generated variant details.
+Items	item	scfType	16	typed item data	SourceDetails.FocusType	The shared base and standalone item reader also supplies group and generated variant details.
+Items	item	seeAlsoDeck	8	typed item data	SourceDetails.Decks	The shared base and standalone item reader also supplies group and generated variant details.
+Items	item	seeAlsoVehicle	31	typed item data	SourceDetails.Vehicles	The shared base and standalone item reader also supplies group and generated variant details.
+Items	item	sentient	45	typed item data	SourceDetails.bSentient	The shared base and standalone item reader also supplies group and generated variant details.
+Items	item	shippingCost	1	typed item data	SourceDetails.Transport.ShippingCost	The shared base and standalone item reader also supplies group and generated variant details.
+Items	item	spellScrollLevel	29	typed item data	SourceDetails.SpellScrollLevel	The shared base and standalone item reader also supplies group and generated variant details.
+Items	item	staff	65	typed item data	SourceDetails.bStaff	The shared base and standalone item reader also supplies group and generated variant details.
+Items	item	tattoo	27	typed item data	SourceDetails.bTattoo	The shared base and standalone item reader also supplies group and generated variant details.
+Items	item	travelCost	1	typed item data	SourceDetails.Transport.TravelCost	The shared base and standalone item reader also supplies group and generated variant details.
+Items	item	typeAlt	4	typed item data	SourceDetails.AlternativeType	The shared base and standalone item reader also supplies group and generated variant details.
+Items	item	valueRarity	3	typed source hint	SourceDetails.ValueRarity	The source value is available for inspection without evaluating rules.
+Items	item	vehAc	35	typed item data	SourceDetails.Transport.ArmorClass	The shared base and standalone item reader also supplies group and generated variant details.
+Items	item	vehDmgThresh	30	typed item data	SourceDetails.Transport.DamageThreshold	The shared base and standalone item reader also supplies group and generated variant details.
+Items	item	vehHp	35	typed item data	SourceDetails.Transport.HitPoints	The shared base and standalone item reader also supplies group and generated variant details.
+Items	item	vehSpeed	36	typed item data	SourceDetails.Transport.Speed	The shared base and standalone item reader also supplies group and generated variant details.
+Items	item	weightNote	2	fixed existing field	WeightNote	The existing inline content property is now populated.
+Items	item	wondrous	979	typed item data	SourceDetails.bWondrous	The shared base and standalone item reader also supplies group and generated variant details.
+Items	itemGroup	classFeatures	1	typed source list	SourceDetails.ClassFeatures	Authored identifiers are preserved. Feature grants are not evaluated.
+Items	itemGroup	curse	2	typed item data	SourceDetails.bCursed	The shared base and standalone item reader also supplies group and generated variant details.
+Items	itemGroup	focus	7	typed item data	SourceDetails.FocusClasses or bFocusForAllClasses	The shared base and standalone item reader also supplies group and generated variant details.
+Items	itemGroup	grantsProficiency	1	typed item data	SourceDetails.bGrantsProficiency	The shared base and standalone item reader also supplies group and generated variant details.
+Items	itemGroup	hasRefs	1	typed source hint	SourceDetails.bHasReferencesHint	The source value is available for inspection without evaluating rules.
+Items	itemGroup	light	1	typed item data	SourceDetails.Light	The shared base and standalone item reader also supplies group and generated variant details.
+Items	itemGroup	miscTags	15	typed source hint	SourceDetails.MiscellaneousTags	The source value is available for inspection without evaluating rules.
+Items	itemGroup	modifySpeed	1	typed item data	SourceDetails.SpeedModifiers	The shared base and standalone item reader also supplies group and generated variant details.
+Items	itemGroup	scfType	8	typed item data	SourceDetails.FocusType	The shared base and standalone item reader also supplies group and generated variant details.
+Items	itemGroup	sentient	8	typed item data	SourceDetails.bSentient	The shared base and standalone item reader also supplies group and generated variant details.
+Items	itemGroup	staff	2	typed item data	SourceDetails.bStaff	The shared base and standalone item reader also supplies group and generated variant details.
+Items	itemGroup	tattoo	2	typed item data	SourceDetails.bTattoo	The shared base and standalone item reader also supplies group and generated variant details.
+Items	itemGroup	wondrous	52	typed item data	SourceDetails.bWondrous	The shared base and standalone item reader also supplies group and generated variant details.
+Items	itemTypeAdditionalEntries	appliesTo	2	linked definition supplement	TypeSupplements[].AppliesTo and matching item type Supplements	The catalog joins the explicit type identity across loaded documents.
+Items	magicvariant	ammo	17	typed variant classification	Specific variant SourceDetails.bAmmunitionVariant	Retained through generated variants. Requirements and exclusions control matching.

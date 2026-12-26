@@ -1,4 +1,4 @@
-﻿// Developed by Neko Creative Technologies
+// Developed by Neko Creative Technologies
 
 #pragma once
 #include "CoreMinimal.h"
@@ -17,6 +17,8 @@ struct DND5EJSON_API FDnd5eJsonItemDefinitionReadResult
 	EDnd5eJsonReadStatus Status = EDnd5eJsonReadStatus::NotAttempted;
 	UPROPERTY(BlueprintReadOnly, Category = "Dnd5e|Json")
 	TArray<FDnd5eItemTypeDefinition> Types;
+	UPROPERTY(BlueprintReadOnly, Category = "Dnd5e|Json")
+	TArray<FDnd5eItemTypeSupplement> TypeSupplements;
 	UPROPERTY(BlueprintReadOnly, Category = "Dnd5e|Json")
 	TArray<FDnd5eItemPropertyDefinition> Properties;
 	UPROPERTY(BlueprintReadOnly, Category = "Dnd5e|Json")

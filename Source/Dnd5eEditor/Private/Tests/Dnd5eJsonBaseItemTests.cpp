@@ -41,11 +41,12 @@ bool FDnd5eBaseItemConversionTest::RunTest(const FString& Parameters)
 		Item.Weight.Unit == EDnd5eMassUnit::Pounds && Item.Weight.Amount.SourceLiteral == TEXT("0.25"));
 	if (!TestEqual(TEXT("One primary origin"), Item.Header.Provenance.Num(), 1)) { return false; }
 	const auto& Origin = Item.Header.Provenance[0];
-	TestTrue(TEXT("Page zero and unconverted equipment and property note stay as evidence"),
+	TestTrue(TEXT("Page zero and the property note stay as source evidence"),
 		Origin.Page.Kind == EDnd5ePageReferenceKind::Unspecified &&
 		Origin.AdditionalMetadataJson.Contains(TEXT("\"page\"")) &&
-		Origin.AdditionalMetadataJson.Contains(TEXT("Invented note")) &&
-		Origin.AdditionalMetadataJson.Contains(TEXT("SYN-AMMO")));
+		Origin.AdditionalMetadataJson.Contains(TEXT("Invented note")));
+	TestTrue(TEXT("Ammunition is a typed selector with its source left omitted"),
+		Item.SourceDetails.Ammunition.Name == TEXT("SYN-AMMO") && !Item.SourceDetails.Ammunition.bHasSource);
 	TestTrue(TEXT("Explicit false membership stays excluded"), Origin.Memberships.Num() == 1 &&
 		Origin.Memberships[0].Inclusion == EDnd5eSourceInclusion::Excluded);
 	return !HasAnyErrors();

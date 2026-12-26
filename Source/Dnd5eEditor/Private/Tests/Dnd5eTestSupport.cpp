@@ -2,6 +2,7 @@
 #if WITH_DEV_AUTOMATION_TESTS
 
 #include "Dnd5eTestSupport.h"
+#include "Bestiary/Dnd5eCreatureSourceIndex.h"
 #include "Volume/Dnd5eVolumeRecord.h"
 #include "Readers/Volume/Dnd5eJsonVolumeReader.h"
 #include "Life/Dnd5eLifeRecord.h"

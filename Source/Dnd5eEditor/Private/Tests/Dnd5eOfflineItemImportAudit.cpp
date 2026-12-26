@@ -95,6 +95,29 @@ bool FDnd5eOfflineItemImportAudit::RunTest(const FString& Parameters)
 	if (!TestTrue(TEXT("Primary loader publishes both complete catalogs"), Primary.Status == EDnd5eJsonReadStatus::Success &&
 		Primary.ItemCatalog && Primary.DefinitionCatalog && Primary.RecordCount == PrimaryCount &&
 		Primary.DefinitionCount == DefinitionCount)) { return false; }
+	// Membership metadata on a source table must not turn its rules rows into opaque content.
+	for (int32 ItemIndex = 0; ItemIndex < ItemCount; ++ItemIndex)
+	{
+		const auto& Value = ItemJson->GetArrayField(TEXT("item"))[ItemIndex];
+		if (Value->Type != EJson::Object) { continue; }
+		const TArray<TSharedPtr<FJsonValue>>* Entries = nullptr;
+		if (!Value->AsObject()->TryGetArrayField(TEXT("entries"), Entries) || !Entries) { continue; }
+		for (int32 EntryIndex = 0; EntryIndex < Entries->Num(); ++EntryIndex)
+		{
+			const auto& Entry = (*Entries)[EntryIndex];
+			if (Entry->Type != EJson::Object || !Entry->AsObject()->HasField(TEXT("srd52"))) { continue; }
+			FString Type;
+			if (!Entry->AsObject()->TryGetStringField(TEXT("type"), Type) || Type != TEXT("table")) { continue; }
+			const FString Pointer = FString::Printf(TEXT("/item/%d/entries/%d"), ItemIndex, EntryIndex);
+			TestFalse(*FString::Printf(TEXT("Table stays readable at %s"), *Pointer),
+				Primary.Diagnostics.ContainsByPredicate([&](const FDnd5eDiagnostic& Diagnostic)
+				{
+					return Diagnostic.RelativeFilePath == TEXT("items.json") &&
+						Diagnostic.JsonPointer == Pointer && Diagnostic.Code == TEXT("Dnd5e.Json.PreservedUnsupportedContent");
+				}));
+		}
+	}
+
 	TStrongObjectPtr<UDnd5eItemCatalogObject> PrimaryItems(Primary.ItemCatalog.Get());
 
 	Request.SupplementFiles = {TEXT("fluff-items.json")};

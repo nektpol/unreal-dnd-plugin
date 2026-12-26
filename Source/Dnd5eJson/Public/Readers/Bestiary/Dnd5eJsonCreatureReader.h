@@ -49,9 +49,20 @@ struct DND5EJSON_API FDnd5eJsonCreatureReadResult
 	TArray<FDnd5eDiagnostic> Diagnostics;
 };
 
+struct DND5EJSON_API FDnd5eCreatureTemplateMetadata
+{
+	FString Name;
+	FDnd5eRecordProvenance Provenance;
+	bool bLegendaryGroup = false;
+	FString SourceReference;
+	FString MinimumChallengeRating;
+	FString PrerequisiteJson;
+};
+
 struct DND5EJSON_API FDnd5eCreatureBatchReadResult
 {
 	TArray<FDnd5eCreature> Creatures;
+	TArray<FDnd5eCreatureTemplateMetadata> Templates;
 	TArray<FDnd5eCreatureDocumentAudit> Documents;
 };
 

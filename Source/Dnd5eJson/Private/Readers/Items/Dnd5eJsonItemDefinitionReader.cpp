@@ -1,4 +1,4 @@
-﻿// Developed by Neko Creative Technologies
+// Developed by Neko Creative Technologies
 
 #include "Readers/Items/Dnd5eJsonItemDefinitionReader.h"
 #include "Readers/Dnd5eJsonReaderInternal.h"
@@ -100,6 +100,29 @@ namespace
 		using namespace Dnd5eJsonReader;
 		const auto Entries = FindExactField(Object, TEXT("entries"));
 		return !Entries.IsValid() || ReadBlocks(Entries, AppendPointer(Pointer, TEXT("entries")), Out, State);
+	}
+
+	bool ReadTypeSupplement(const FJsonObject& Object, const FString& Pointer,
+		FDnd5eItemTypeSupplement& Result, Dnd5eJsonReader::FReadState& State)
+	{
+		using namespace Dnd5eJsonReader;
+		Result.DatasetNamespace = State.Context.DatasetNamespace;
+		auto& Origin = Result.Provenance;
+		FString Uid;
+		if (!ReadRequiredString(Object, TEXT("name"), Pointer, Result.Name, State) ||
+			!ReadRequiredString(Object, TEXT("source"), Pointer, Origin.SourceId, State) ||
+			!ReadRequiredString(Object, TEXT("appliesTo"), Pointer, Uid, State)) { return false; }
+		auto& Type = Result.AppliesTo;
+		Type.Category = Dnd5e::Category::ItemType;
+		Type.bHasSource = Uid.Split(TEXT("|"), &Type.Name, &Type.SourceId, ESearchCase::CaseSensitive);
+		if (!Type.bHasSource) { Type.Name = Uid; }
+		const FString At = AppendPointer(Pointer, TEXT("appliesTo"));
+		if (!ValidateIdentityText(Type.Name, At, State) ||
+			(Type.bHasSource && !ValidateIdentityText(Type.SourceId, At, State))) { return false; }
+		Origin.RelativeFilePath = State.Context.RelativeFilePath;
+		Origin.JsonPointer = Pointer;
+		TGuardValue<FString> SourceGuard(State.SourceId, Origin.SourceId);
+		return ReadDefinitionEntries(Object, Pointer, Result.Description, State);
 	}
 
 	bool ReadDefinitionRelationships(const FJsonObject& Object, const FString& Pointer,
@@ -306,20 +329,22 @@ FDnd5eJsonItemDefinitionReadResult FDnd5eJsonItemDefinitionReader::Read(const FD
 	const TArray<TSharedPtr<FJsonValue>>* TypeRows = nullptr;
 	const TArray<TSharedPtr<FJsonValue>>* PropertyRows = nullptr;
 	const TArray<TSharedPtr<FJsonValue>>* MasteryRows = nullptr;
+	const TArray<TSharedPtr<FJsonValue>>* SupplementRows = nullptr;
 	if (!ReadDefinitionArray(*Root, TEXT("itemType"), TypeRows, State) ||
 	    !ReadDefinitionArray(*Root, TEXT("itemProperty"), PropertyRows, State) ||
-	    !ReadDefinitionArray(*Root, TEXT("itemMastery"), MasteryRows, State))
+	    !ReadDefinitionArray(*Root, TEXT("itemMastery"), MasteryRows, State) ||
+	    !ReadDefinitionArray(*Root, TEXT("itemTypeAdditionalEntries"), SupplementRows, State))
 	{
 	    return Result;
 	}
-	if (!TypeRows && !PropertyRows && !MasteryRows)
+	if (!TypeRows && !PropertyRows && !MasteryRows && !SupplementRows)
 	{
 	    Fail(State, Codes::MissingRequiredField, TEXT(""), TEXT("Supply at least one definition array."));
 	    return Result;
 	}
 
 	const auto CountRows = [](const auto* Rows) -> int64 { return Rows ? Rows->Num() : 0; };
-	if (CountRows(TypeRows) + CountRows(PropertyRows) + CountRows(MasteryRows) > 100000)
+	if (CountRows(TypeRows) + CountRows(PropertyRows) + CountRows(MasteryRows) + CountRows(SupplementRows) > 100000)
 	{
 	    Fail(State, Codes::ResourceLimitExceeded, TEXT(""), TEXT("Too many definition rows."));
 	    return Result;
@@ -391,6 +416,12 @@ FDnd5eJsonItemDefinitionReadResult FDnd5eJsonItemDefinitionReader::Read(const FD
 	    return Result;
 	}
 
+	TArray<FDnd5eItemTypeSupplement> Supplements;
+	if (!VisitDefinitionRows(SupplementRows, TEXT("itemTypeAdditionalEntries"), [&](const TSharedPtr<FJsonObject>& Object, const FString& Pointer)
+	{
+		return ReadTypeSupplement(*Object, Pointer, Supplements.AddDefaulted_GetRef(), State);
+	}, State)) { return Result; }
+	Result.TypeSupplements = MoveTemp(Supplements);
 	Result.Types.Reserve(StagedTypes.Num());
 	for (auto& Row : StagedTypes) { Result.Types.Add(MoveTemp(Row.Value)); }
 	Result.Properties = MoveTemp(Properties);

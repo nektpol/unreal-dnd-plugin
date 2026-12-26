@@ -143,4 +143,40 @@ bool FDnd5eDefinitionSnapshotTest::RunTest(const FString& Parameters)
 	TestEqual(TEXT("Both direct copies inherit descriptions"), Inherited, 2);
 	return !HasAnyErrors();
 }
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDnd5eItemTypeSupplementTest, "Dnd5e.Items.Json.TypeSupplementAcrossDocuments",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+bool FDnd5eItemTypeSupplementTest::RunTest(const FString& Parameters)
+{
+	const auto Base = DefinitionDocument(TEXT(R"json({"itemType":[
+		{"name":"Classic gear","abbreviation":"G","source":"SYN-A"},
+		{"name":"New gear","abbreviation":"G","source":"SYN-B"}
+	]})json"));
+	auto Supplement = DefinitionDocument(TEXT(R"json({"itemTypeAdditionalEntries":[
+		{"name":"Gear options","source":"SYN-C","appliesTo":"G|SYN-A","entries":["An invented option."]},
+		{"name":"Unknown type","source":"SYN-C","appliesTo":"M|SYN-A","entries":["Unattached."]}
+	]})json"));
+	Supplement.Context.RelativeFilePath = TEXT("fixtures/additional-entries.json");
+	const auto Direct = FDnd5eJsonItemDefinitionReader::Read(Supplement);
+	if (!TestTrue(TEXT("A supplement-only input exposes its contents"), Direct.Status == EDnd5eJsonReadStatus::Success &&
+		Direct.TypeSupplements.Num() == 2 && Direct.TypeSupplements[0].Description.Num() == 1)) { return false; }
+
+	auto* Catalog = NewObject<UDnd5eItemDefinitionCatalogObject>();
+	TArray<FDnd5eDiagnostic> Diagnostics;
+	if (!TestTrue(TEXT("Catalog joins supplements across documents"),
+		UDnd5eJsonItemDefinitionCatalogLibrary::BuildItemDefinitionCatalogFromDocuments(Catalog, {Base, Supplement}, Diagnostics))) { return false; }
+	const auto ReadBase = FDnd5eJsonItemDefinitionReader::Read(Base);
+	FDnd5eItemTypeDefinition Classic, New;
+	TestTrue(TEXT("The supplement attaches only to the explicit printing"), ReadBase.Types.Num() == 2 &&
+		Catalog->TryGetType(ReadBase.Types[0].Header.RecordId, Classic) && Classic.Supplements.Num() == 1 &&
+		Catalog->TryGetType(ReadBase.Types[1].Header.RecordId, New) && New.Supplements.IsEmpty());
+	TestTrue(TEXT("Missing target retains source location in diagnostics"), Diagnostics.ContainsByPredicate([](const auto& Diagnostic)
+	{
+		return Diagnostic.Code == TEXT("Dnd5e.Json.UnresolvedReference") &&
+			Diagnostic.RelativeFilePath == TEXT("fixtures/additional-entries.json") &&
+			Diagnostic.JsonPointer == TEXT("/itemTypeAdditionalEntries/1/appliesTo");
+	}));
+	return !HasAnyErrors();
+}
+
 #endif

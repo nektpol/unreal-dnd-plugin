@@ -1,4 +1,4 @@
-﻿// Developed by Neko Creative Technologies
+// Developed by Neko Creative Technologies
 
 #pragma once
 #include "CoreMinimal.h"
@@ -13,6 +13,7 @@
 #include "Records/Dnd5eRecordId.h"
 #include "Items/Dnd5eItemChargeData.h"
 #include "Items/Dnd5eItemMagicData.h"
+#include "Items/Dnd5eItemSourceDetails.h"
 #include "Dnd5eItem.generated.h"
 
 USTRUCT(BlueprintType)
@@ -73,4 +74,7 @@ struct DND5E_API FDnd5eItem
 	TArray<FDnd5eItemBonus> Bonuses;
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Dnd5e|Item")
 	FDnd5eItemAttachedSpellData AttachedSpells;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Dnd5e|Item")
+	FDnd5eItemSourceDetails SourceDetails;
 };

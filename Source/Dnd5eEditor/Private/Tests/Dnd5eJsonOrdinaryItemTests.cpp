@@ -299,4 +299,64 @@ bool FDnd5eBaseItemLookupReflectionTest::RunTest(const FString& Parameters)
 	TestFalse(TEXT("Authored self links cannot resolve"), Invoke());
 	return !HasAnyErrors();
 }
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDnd5eItemSourceDetailsTest, "Dnd5e.Items.OrdinaryJson.AuditSourceDetails",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+bool FDnd5eItemSourceDetailsTest::RunTest(const FString& Parameters)
+{
+	const auto Document = StandaloneItemDocument(TEXT(R"json({"item":[
+		{"name":"Invented kit","source":"SYN","rarity":"none","alias":["Field kit"],"weapon":true,"firearm":true,"ammoType":"Pellet|SYN",
+		"typeAlt":"G|SYN","staff":true,"wondrous":true,"grantsLanguage":true,
+		"focus":["Wizard"],"scfType":"arcane","light":[{"bright":20,"dim":40,"shape":"cone"}],
+		"modifySpeed":{"equal":{"fly":"walk"},"bonus":{"*":-5}},"containerCapacity":{"weight":[30,45.5],
+		"item":[{"Pellet|SYN":20},{"Needle":5}],"weightless":true},
+		"barDimensions":{"l":5,"w":2,"h":0.5},"vehSpeed":2.5,"crewMin":1,"crewMax":4,
+		"weightNote":"With a case","seeAlsoVehicle":["Invented Cart|SYN"],"seeAlsoDeck":["Invented Deck"],
+		"classFeatures":["Invented Feature|Class|SYN|2"],"additionalSources":[{"source":"SYN-B","page":6}],
+		"additionalEntries":["A spare part."],"entries":[{"type":"table","srd52":true,"data":{"genTables":{"tableInclude":true}},
+		"colLabels":["Roll","Result"],"rows":[["1","Works"],["2","Works again"]]}]},
+		{"name":"Plain","source":"SYN","rarity":"none","focus":true,"spellScrollLevel":0}
+	]})json"));
+	const auto Result = UDnd5eJsonItemLibrary::ReadItemAtIndex(Document, 0);
+	if (!TestTrue(TEXT("Item and table read successfully"), Result.Status == EDnd5eJsonReadStatus::Success))
+	{
+		for (const auto& Diagnostic : Result.Diagnostics) { AddInfo(Diagnostic.JsonPointer + TEXT(" ") + Diagnostic.Message); }
+		return false;
+	}
+	TestTrue(TEXT("Aliases populate the record header"), Result.Item.Header.Aliases.Contains(TEXT("Field kit")));
+	const auto& Details = Result.Item.SourceDetails;
+	TestTrue(TEXT("Item classifications are typed"), Details.bFirearm && Details.bStaff && Details.bWondrous &&
+		Details.bGrantsLanguage && Details.WeaponAndAmmunitionKinds.Contains(TEXT("weapon")));
+	TestTrue(TEXT("Known and omitted sources remain distinct"), Details.Ammunition.bHasSource && Details.Ammunition.SourceId == TEXT("SYN") &&
+		Details.AlternativeType.SourceId == TEXT("SYN") && Details.Decks.Num() == 1 && !Details.Decks[0].bHasSource &&
+		Details.Vehicles.Num() == 1 && Details.Vehicles[0].bHasSource);
+	TestTrue(TEXT("Focus and light data are available"), Details.FocusClasses.Contains(TEXT("Wizard")) &&
+		Details.Light.Num() == 1 && Details.Light[0].Bright.Integer == 20 && Details.Light[0].Shape == TEXT("cone"));
+	TestTrue(TEXT("Signed and relative movement modifiers survive"), Details.SpeedModifiers.Num() == 2 &&
+		Details.SpeedModifiers.ContainsByPredicate([](const auto& Entry) { return Entry.Amount.Integer == -5; }) &&
+		Details.SpeedModifiers.ContainsByPredicate([](const auto& Entry) { return Entry.EqualToMovement == TEXT("walk"); }));
+	TestTrue(TEXT("Container capacity keeps separate groups and fractional limits"), Details.Container.bWeightless &&
+		Details.Container.Weight.Num() == 2 && Details.Container.Weight[1].Decimal == 45.5 &&
+		Details.Container.Items.Num() == 2 && Details.Container.Items[0].Limits.Num() == 1 &&
+		Details.Container.Items[0].Limits[0].Count.Integer == 20);
+	TestTrue(TEXT("Transport and dimensions retain numeric precision"), Details.Transport.Speed.Decimal == 2.5 &&
+		Details.Transport.MaximumCrew.Integer == 4 && Details.BarHeight.Decimal == 0.5);
+	TestTrue(TEXT("Additional entries, citations and existing weight note are populated"), Details.AdditionalEntries.Num() == 1 &&
+		Details.AdditionalSources.Num() == 1 && Details.AdditionalSources[0].SourceId == TEXT("SYN-B") &&
+		Result.Item.WeightNote.Num() == 1);
+	TestTrue(TEXT("Table keeps its rows and publication metadata"), Result.Item.Description.Num() == 1 &&
+		Result.Item.Description[0].Kind == Dnd5e::Content::Block::Table &&
+		Result.Item.Description[0].Payload.Get<FDnd5eTableContent>().Rows.Num() == 2 &&
+		Result.Item.Description[0].Metadata.AdditionalMetadataJson.Contains(TEXT("srd52")));
+	TestFalse(TEXT("Known table metadata does not emit a content fallback"), Result.Diagnostics.ContainsByPredicate([](const auto& Diagnostic)
+	{
+		return Diagnostic.Code == TEXT("Dnd5e.Json.PreservedUnsupportedContent");
+	}));
+	const auto Plain = UDnd5eJsonItemLibrary::ReadItemAtIndex(Document, 1);
+	TestTrue(TEXT("Boolean focus and zero-level scroll differ from an omitted field"), Plain.Status == EDnd5eJsonReadStatus::Success &&
+		Plain.Item.SourceDetails.bFocusForAllClasses && Plain.Item.SourceDetails.SpellScrollLevel.Kind == EDnd5eNumberKind::Integer &&
+		Plain.Item.SourceDetails.SpellScrollLevel.Integer == 0 && Plain.Item.SourceDetails.Transport.Speed.Kind == EDnd5eNumberKind::Unspecified);
+	return !HasAnyErrors();
+}
+
 #endif

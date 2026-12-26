@@ -713,8 +713,16 @@ namespace Dnd5eJsonReader
 
 	bool ReadTable(const FJsonObject& Object, const FString& Pointer, FDnd5eContentBlock& OutBlock, FDnd5eContentMetadata Metadata, FReadState& State, int32 Depth)
 	{
-  if (const auto Data=FindExactField(Object,TEXT("data")))
-  { TSharedPtr<FJsonObject> Hints;if (!RequireObject(Data,AppendPointer(Pointer,TEXT("data")),Hints,State)||!SerializeValue(MakeShared<FJsonValueObject>(MakeShared<FJsonObject>(Object)),Metadata.AdditionalMetadataJson,Pointer,State)) { return false; } }
+		if (const auto Data = FindExactField(Object, TEXT("data")))
+		{
+			TSharedPtr<FJsonObject> Hints;
+			if (!RequireObject(Data, AppendPointer(Pointer, TEXT("data")), Hints, State)) { return false; }
+		}
+		if ((FindExactField(Object, TEXT("data")) || FindExactField(Object, TEXT("srd52"))) &&
+			!SerializeValue(MakeShared<FJsonValueObject>(MakeShared<FJsonObject>(Object)), Metadata.AdditionalMetadataJson, Pointer, State))
+		{
+			return false;
+		}
 		FDnd5eTableContent Table;
 		if (!ReadInlineField(Object, TEXT("caption"), Pointer, Table.Caption, State, Depth)) { return false; }
 		if (!ReadBlockField(Object, TEXT("intro"), Pointer, Table.Intro, State, Depth) || !ReadBlockField(Object, TEXT("footnotes"), Pointer, Table.Footnotes, State, Depth) || !ReadBlockField(Object, TEXT("outro"), Pointer, Table.Outro, State, Depth)) { return false; }
@@ -1325,7 +1333,7 @@ namespace Dnd5eJsonReader
 		}
 		else if (Type.Equals(TEXT("table"), ESearchCase::CaseSensitive))
 		{
-			if (!HasOnlyKeys(*Object, {TEXT("type"), TEXT("caption"), TEXT("colLabels"), TEXT("colLabelRows"), TEXT("colStyles"), TEXT("rows"), TEXT("intro"), TEXT("footnotes"), TEXT("outro"), TEXT("isStriped"), TEXT("isNameGenerator"), TEXT("source"), TEXT("page"), TEXT("id"), TEXT("data")})) { return UnsupportedBlock(Value, Pointer, OutBlock, State); }
+			if (!HasOnlyKeys(*Object, {TEXT("type"), TEXT("caption"), TEXT("colLabels"), TEXT("colLabelRows"), TEXT("colStyles"), TEXT("rows"), TEXT("intro"), TEXT("footnotes"), TEXT("outro"), TEXT("isStriped"), TEXT("isNameGenerator"), TEXT("source"), TEXT("page"), TEXT("id"), TEXT("data"), TEXT("srd52")})) { return UnsupportedBlock(Value, Pointer, OutBlock, State); }
 			return ReadTable(*Object, Pointer, OutBlock, Metadata, ChildState, Depth);
 		}
 		else if (Type.Equals(TEXT("inset"), ESearchCase::CaseSensitive) || Type.Equals(TEXT("insetReadaloud"), ESearchCase::CaseSensitive))
