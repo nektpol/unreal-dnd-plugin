@@ -9,6 +9,7 @@ struct FDnd5eDistance;
 struct FDnd5eNumber;
 struct FDnd5eTableRollRange;
 struct FDnd5eRecordHeader;
+struct FDnd5eReferenceContent;
 enum class EDnd5eCurrency : uint8;
 
 namespace Dnd5eBrowserText
@@ -25,9 +26,13 @@ namespace Dnd5eBrowserText
 	FText FinishPreview(FString Description);
 	FText FormatDescription(const TArray<FDnd5eContentBlock>& Blocks);
 	FString EscapeRichText(FString Text);
-	void AppendRichDescription(const TArray<FDnd5eContentBlock>& Blocks, FString& Plain, FString& Markup);
-	FText FormatRichDescription(const TArray<FDnd5eContentBlock>& Blocks, bool bItalic = false);
-	FText FormatRichBlock(const FDnd5eContentBlock& Block);
-	FText FormatRichInlines(const TArray<FDnd5eInlineContent>& Inlines, bool bBold = false);
+	using FReferenceLink = TFunction<TOptional<int32>(const FDnd5eReferenceContent&)>;
+	void AppendRichDescription(const TArray<FDnd5eContentBlock>& Blocks, FString& Plain, FString& Markup,
+		const FReferenceLink* LinkReference = nullptr);
+	void AppendRichInlines(const TArray<FDnd5eInlineContent>& Inlines, FString& Plain, FString& Markup,
+		const FReferenceLink* LinkReference = nullptr);
+	FText FormatRichDescription(const TArray<FDnd5eContentBlock>& Blocks, bool bItalic = false, const FReferenceLink* LinkReference = nullptr);
+	FText FormatRichBlock(const FDnd5eContentBlock& Block, const FReferenceLink* LinkReference = nullptr);
+	FText FormatRichInlines(const TArray<FDnd5eInlineContent>& Inlines, bool bBold = false, const FReferenceLink* LinkReference = nullptr);
 	FString FormatInlines(const TArray<FDnd5eInlineContent>& Inlines);
 }

@@ -1,7 +1,12 @@
-﻿// Developed by Neko Creative Technologies
+// Developed by Neko Creative Technologies
 
 #include "Browser/Bestiary/SDnd5eBestiaryBrowser.h"
 #include "Browser/Dnd5eBrowserText.h"
+#include "Framework/Application/SlateApplication.h"
+#include "Subsystems/Dnd5eEditorDatasetSubsystem.h"
+#include "Subsystems/Dnd5eEditorItemDatasetSubsystem.h"
+#include "Subsystems/VariantRules/Dnd5eEditorVariantRuleDatasetSubsystem.h"
+#include "Widgets/SWindow.h"
 #include "Editor.h"
 #include "Styling/AppStyle.h"
 #include "Subsystems/Dnd5eEditorBestiaryDatasetSubsystem.h"
@@ -32,6 +37,7 @@
 #include "Styling/SlateStyle.h"
 #include "Widgets/Layout/SBorder.h"
 #include "Widgets/Text/SRichTextBlock.h"
+#include "Widgets/SToolTip.h"
 #include "Browser/Dnd5eBrowserStyles.h"
 #include "Widgets/Layout/SGridPanel.h"
 #include "Widgets/Layout/SExpandableArea.h"
@@ -71,15 +77,103 @@ namespace
 
     const FSlateStyleSet& GetStatBlockTextStyles() { return Dnd5eBrowserStyles::GetContentTextStyles(); }
 
-    TSharedRef<SWidget> MakeStatBlockText(const FText& Markup, ETextJustify::Type Justification = ETextJustify::Left)
+    TSharedRef<SWidget> MakeStatBlockText(const FText& Markup, ETextJustify::Type Justification = ETextJustify::Left,
+        TArray<TSharedRef<ITextDecorator>> Decorators = {})
     {
         return SNew(SRichTextBlock)
             .Text(Markup)
             .TextStyle(&FAppStyle::Get().GetWidgetStyle<FTextBlockStyle>("NormalText"))
             .DecoratorStyleSet(&GetStatBlockTextStyles())
+            .Decorators(MoveTemp(Decorators))
             .Justification(Justification)
             .AutoWrapText(true);
     }
+
+    const FDnd5eRecordId* GetReferenceTarget(const FSlateHyperlinkRun::FMetadata& Metadata, const TArray<FDnd5eRecordId>& Links)
+    {
+        const FString* Target = Metadata.Find(TEXT("target"));
+        int32 Index;
+        return Target && LexTryParseString(Index, **Target) && Links.IsValidIndex(Index) ? &Links[Index] : nullptr;
+    }
+
+    TSharedRef<SWidget> MakeReferenceCard(const Dnd5eBestiaryReferences::FPreview& Details, bool bTooltip)
+    {
+        const FSlateColor Gold(FLinearColor(FColor(239, 191, 107)));
+        const FSlateColor Blue(FLinearColor(FColor(132, 192, 247)));
+        FString Body = Details.Body.ToString();
+        if (bTooltip && Body.Len() > 900)
+        {
+            Body.LeftInline(900);
+            Body.TrimEndInline();
+            Body += TEXT("…");
+        }
+
+        auto Card = SNew(SVerticalBox);
+        Card->AddSlot().AutoHeight().Padding(0, 0, 0, 5)
+        [
+            SNew(SHorizontalBox)
+            + SHorizontalBox::Slot().FillWidth(1).Padding(0, 0, 8, 0)
+            [
+                SNew(STextBlock).Text(Details.Title).ColorAndOpacity(Gold)
+                .Font(FCoreStyle::GetDefaultFontStyle(TEXT("Bold"), bTooltip ? 14 : 18)).AutoWrapText(true)
+            ]
+            + SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)
+            [
+                SNew(STextBlock).Text(Details.Source).ColorAndOpacity(Blue)
+            ]
+        ];
+        if (!Details.Subtitle.IsEmpty())
+        {
+            Card->AddSlot().AutoHeight().Padding(0, 0, 0, 5)
+            [
+                SNew(STextBlock).Text(Details.Subtitle).AutoWrapText(true)
+                .Font(FCoreStyle::GetDefaultFontStyle(TEXT("Italic"), 10))
+            ];
+        }
+        if (!Details.Facts.IsEmpty())
+        {
+            Card->AddSlot().AutoHeight().Padding(0, 0, 0, 5)
+            [
+                SNew(STextBlock).Text(Details.Facts).AutoWrapText(true)
+            ];
+        }
+        if (!Body.IsEmpty())
+        {
+            Card->AddSlot().AutoHeight().Padding(0, 2, 0, 5)[MakeStatBlockDivider()];
+            Card->AddSlot().AutoHeight()
+            [
+                SNew(STextBlock).Text(FText::FromString(MoveTemp(Body))).AutoWrapText(true)
+            ];
+        }
+        return SNew(SBorder).BorderImage(FCoreStyle::Get().GetBrush("WhiteBrush"))
+            .BorderBackgroundColor(FLinearColor(FColor(33, 38, 48))).Padding(12)[Card];
+    }
+
+    class SBestiaryReferenceToolTip : public SToolTip
+    {
+    public:
+        DECLARE_DELEGATE_RetVal_OneParam(bool, FReadPreview, Dnd5eBestiaryReferences::FPreview&);
+
+        void Construct(SToolTip::FArguments Arguments, FReadPreview InReadPreview)
+        {
+            ReadPreview = MoveTemp(InReadPreview);
+            SToolTip::Construct(Arguments.Text(LOCTEXT("ReferenceUnavailable", "Reference unavailable")));
+        }
+
+        void OnOpening() override
+        {
+            Dnd5eBestiaryReferences::FPreview Preview;
+            if (ReadPreview.IsBound() && ReadPreview.Execute(Preview))
+            {
+                SetContentWidget(SNew(SBox).WidthOverride(380)[MakeReferenceCard(Preview, true)]);
+            }
+        }
+
+        void OnClosed() override { ResetContentWidget(); }
+
+    private:
+        FReadPreview ReadPreview;
+    };
 
     TSharedRef<SWidget> MakeAbilityScoreRow(const TArray<Dnd5eBestiaryStatBlockText::FAbility>& Abilities)
     {
@@ -104,7 +198,7 @@ namespace
                 [
                     SNew(STextBlock)
                     .ColorAndOpacity(FSlateColor(FLinearColor(FColor(137, 195, 245))))
-                    .Text(Ability.Value)
+                    .Text(Ability.Value).ColorAndOpacity(FLinearColor(FColor(132, 192, 247)))
                 ]
             ];
         }
@@ -136,12 +230,18 @@ namespace
             ];
     }
 
-    TSharedRef<SWidget> MakeInfoQuote(const FDnd5eQuoteContent& Quote)
+    struct FInfoReferences
+    {
+        const Dnd5eBrowserText::FReferenceLink* Resolve;
+        const TArray<TSharedRef<ITextDecorator>>& Decorators;
+    };
+
+    TSharedRef<SWidget> MakeInfoQuote(const FDnd5eQuoteContent& Quote, const FInfoReferences& References)
     {
         TSharedRef<SVerticalBox> Content = SNew(SVerticalBox);
         if (!Quote.Blocks.IsEmpty())
         {
-            FString Body = Dnd5eBrowserText::FormatRichDescription(Quote.Blocks, Quote.bItalicize).ToString();
+            FString Body = Dnd5eBrowserText::FormatRichDescription(Quote.Blocks, Quote.bItalicize, References.Resolve).ToString();
             if (Quote.bShowQuotationMarks)
             {
                 Body = FString(TEXT("\u201C")) + Body + TEXT("\u201D");
@@ -149,17 +249,17 @@ namespace
 
             Content->AddSlot().AutoHeight()
             [
-                MakeStatBlockText(FText::FromString(MoveTemp(Body)))
+                MakeStatBlockText(FText::FromString(MoveTemp(Body)), ETextJustify::Left, References.Decorators)
             ];
         }
 
         if (!Quote.Attribution.IsEmpty())
         {
             const FString Attribution = FString(TEXT("\u2014 ")) +
-                Dnd5eBrowserText::FormatRichDescription(Quote.Attribution).ToString();
+                Dnd5eBrowserText::FormatRichDescription(Quote.Attribution, false, References.Resolve).ToString();
             Content->AddSlot().AutoHeight().HAlign(HAlign_Right).Padding(0, 5, 0, 0)
             [
-                MakeStatBlockText(FText::FromString(Attribution))
+                MakeStatBlockText(FText::FromString(Attribution), ETextJustify::Left, References.Decorators)
             ];
         }
 
@@ -167,7 +267,7 @@ namespace
         {
             Content->AddSlot().AutoHeight().HAlign(HAlign_Right).Padding(0, 2, 0, 0)
             [
-                MakeStatBlockText(Dnd5eBrowserText::FormatRichInlines(Quote.Source))
+                MakeStatBlockText(Dnd5eBrowserText::FormatRichInlines(Quote.Source, false, References.Resolve), ETextJustify::Left, References.Decorators)
             ];
         }
 
@@ -215,9 +315,9 @@ namespace
         return Count;
     }
 
-    FText FormatInfoTableCell(const FDnd5eTableCellContent& Cell)
+    FText FormatInfoTableCell(const FDnd5eTableCellContent& Cell, const FInfoReferences& References)
     {
-        if (!Cell.Blocks.IsEmpty()) { return Dnd5eBrowserText::FormatRichDescription(Cell.Blocks); }
+        if (!Cell.Blocks.IsEmpty()) { return Dnd5eBrowserText::FormatRichDescription(Cell.Blocks, false, References.Resolve); }
         if (Cell.bHasRollRange)
         {
             return FText::FromString(Dnd5eBrowserText::EscapeRichText(Dnd5eBrowserText::FormatTableRoll(Cell.RollRange)));
@@ -227,7 +327,7 @@ namespace
 
     void AddInfoTableRows(SGridPanel& Grid, const FDnd5eTableContent& Table,
         const TArray<FDnd5eTableRowContent>& Rows, const TArray<float>& Widths,
-        bool bHeader, int32& GridRow, int32& RemainingCells, bool& bShortened)
+        bool bHeader, int32& GridRow, int32& RemainingCells, bool& bShortened, const FInfoReferences& References)
     {
         const int32 RowLimit = bHeader ? MaxInfoTableHeaderRows : MaxInfoTableBodyRows;
         for (int32 RowIndex = 0; RowIndex < FMath::Min(Rows.Num(), RowLimit); ++RowIndex, ++GridRow)
@@ -267,7 +367,7 @@ namespace
                             .BorderBackgroundColor(FSlateColor(FLinearColor(Fill)))
                             .Padding(FMargin(6, 4))
                             [
-                                MakeStatBlockText(FormatInfoTableCell(Cell), GetInfoTableJustification(Alignment))
+                                MakeStatBlockText(FormatInfoTableCell(Cell, References), GetInfoTableJustification(Alignment), References.Decorators)
                             ]
                         ]
                     ];
@@ -277,20 +377,20 @@ namespace
         }
     }
 
-    TSharedRef<SWidget> MakeInfoTable(const FDnd5eTableContent& Table, int32& RemainingCells)
+    TSharedRef<SWidget> MakeInfoTable(const FDnd5eTableContent& Table, int32& RemainingCells, const FInfoReferences& References)
     {
         TSharedRef<SVerticalBox> Layout = SNew(SVerticalBox);
-        const auto AddText = [&Layout](const FText& Text, FMargin Padding)
+        const auto AddText = [&Layout, &References](const FText& Text, FMargin Padding)
         {
             if (Text.IsEmpty()) { return; }
             Layout->AddSlot().AutoHeight().Padding(Padding)
             [
-                MakeStatBlockText(Text)
+                MakeStatBlockText(Text, ETextJustify::Left, References.Decorators)
             ];
         };
 
-        AddText(Dnd5eBrowserText::FormatRichInlines(Table.Caption, true), FMargin(0, 0, 0, 4));
-        if (!Table.Intro.IsEmpty()) { AddText(Dnd5eBrowserText::FormatRichDescription(Table.Intro), FMargin(0, 0, 0, 4)); }
+        AddText(Dnd5eBrowserText::FormatRichInlines(Table.Caption, true, References.Resolve), FMargin(0, 0, 0, 4));
+        if (!Table.Intro.IsEmpty()) { AddText(Dnd5eBrowserText::FormatRichDescription(Table.Intro, false, References.Resolve), FMargin(0, 0, 0, 4)); }
 
         bool bShortened = Table.Columns.Num() > MaxInfoTableColumns;
         const int32 HeaderColumns = CountInfoTableColumns(Table.HeaderRows, MaxInfoTableHeaderRows, bShortened);
@@ -335,8 +435,8 @@ namespace
             }
 
             int32 GridRow = 1;
-            AddInfoTableRows(*Grid, Table, Table.HeaderRows, Widths, true, GridRow, RemainingCells, bShortened);
-            AddInfoTableRows(*Grid, Table, Table.Rows, Widths, false, GridRow, RemainingCells, bShortened);
+            AddInfoTableRows(*Grid, Table, Table.HeaderRows, Widths, true, GridRow, RemainingCells, bShortened, References);
+            AddInfoTableRows(*Grid, Table, Table.Rows, Widths, false, GridRow, RemainingCells, bShortened, References);
             if (Grid->GetChildren()->Num() > Count)
             {
                 Layout->AddSlot().AutoHeight()
@@ -370,18 +470,18 @@ namespace
         }
         if (!Table.Footnotes.IsEmpty())
         {
-            AddText(Dnd5eBrowserText::FormatRichDescription(Table.Footnotes), FMargin(0, 4, 0, 0));
+            AddText(Dnd5eBrowserText::FormatRichDescription(Table.Footnotes, false, References.Resolve), FMargin(0, 4, 0, 0));
         }
         if (!Table.Outro.IsEmpty())
         {
-            AddText(Dnd5eBrowserText::FormatRichDescription(Table.Outro), FMargin(0, 4, 0, 0));
+            AddText(Dnd5eBrowserText::FormatRichDescription(Table.Outro, false, References.Resolve), FMargin(0, 4, 0, 0));
         }
 
         return Layout;
     }
 
     void AppendInfoBlocks(SVerticalBox& Body, const TArray<FDnd5eContentBlock>& Entries,
-        int32 Depth, int32& RemainingSlots, int32& RemainingTableCells, bool& bShortened)
+        int32 Depth, int32& RemainingSlots, int32& RemainingTableCells, bool& bShortened, const FInfoReferences& References)
     {
         if (Depth >= 16)
         {
@@ -389,12 +489,12 @@ namespace
             return;
         }
 
-        const auto AddInfoText = [&Body, &RemainingSlots](const FText& Text, const FMargin& Padding)
+        const auto AddInfoText = [&Body, &RemainingSlots, &References](const FText& Text, const FMargin& Padding)
         {
             if (Text.IsEmpty()) { return; }
             Body.AddSlot().AutoHeight().Padding(Padding)
             [
-                MakeStatBlockText(Text)
+                MakeStatBlockText(Text, ETextJustify::Left, References.Decorators)
             ];
             --RemainingSlots;
         };
@@ -417,7 +517,7 @@ namespace
 
                 Body.AddSlot().AutoHeight().Padding(10, 4, 4, 8)
                 [
-                    MakeInfoQuote(Quote)
+                    MakeInfoQuote(Quote, References)
                 ];
                 --RemainingSlots;
             }
@@ -425,23 +525,23 @@ namespace
             {
                 Body.AddSlot().AutoHeight().Padding(0, 4, 0, 8)
                 [
-                    MakeInfoTable(Table, RemainingTableCells)
+                    MakeInfoTable(Table, RemainingTableCells, References)
                 ];
                 --RemainingSlots;
             }
             else if (UDnd5eContentLibrary::TryGetSection(Block, Section))
             {
-                AddInfoText(Dnd5eBrowserText::FormatRichInlines(Section.Heading, true), FMargin(0, 4, 0, 3));
-                AppendInfoBlocks(Body, Section.Blocks, Depth + 1, RemainingSlots, RemainingTableCells, bShortened);
+                AddInfoText(Dnd5eBrowserText::FormatRichInlines(Section.Heading, true, References.Resolve), FMargin(0, 4, 0, 3));
+                AppendInfoBlocks(Body, Section.Blocks, Depth + 1, RemainingSlots, RemainingTableCells, bShortened, References);
             }
             else if (UDnd5eContentLibrary::TryGetInset(Block, Inset))
             {
-                AddInfoText(Dnd5eBrowserText::FormatRichInlines(Inset.Heading, true), FMargin(0, 4, 0, 3));
-                AppendInfoBlocks(Body, Inset.Blocks, Depth + 1, RemainingSlots, RemainingTableCells, bShortened);
+                AddInfoText(Dnd5eBrowserText::FormatRichInlines(Inset.Heading, true, References.Resolve), FMargin(0, 4, 0, 3));
+                AppendInfoBlocks(Body, Inset.Blocks, Depth + 1, RemainingSlots, RemainingTableCells, bShortened, References);
             }
             else
             {
-                AddInfoText(Dnd5eBrowserText::FormatRichBlock(Block), FMargin(0, 0, 0, 5));
+                AddInfoText(Dnd5eBrowserText::FormatRichBlock(Block, References.Resolve), FMargin(0, 0, 0, 5));
             }
         }
     }
@@ -591,6 +691,21 @@ void SDnd5eBestiaryBrowser::Construct(const FArguments& InArgs)
     {
         CatalogChangedHandle = DatasetSession->OnCatalogChanged().AddSP(this, &SDnd5eBestiaryBrowser::RefreshCatalog);
     }
+    SpellSession = GEditor ? GEditor->GetEditorSubsystem<UDnd5eEditorDatasetSubsystem>() : nullptr;
+    if (auto* SpellDataset = SpellSession.Get())
+    {
+        SpellCatalogChangedHandle = SpellDataset->OnCatalogChanged().AddSP(this, &SDnd5eBestiaryBrowser::RefreshReferenceLinks);
+    }
+    ItemSession = GEditor ? GEditor->GetEditorSubsystem<UDnd5eEditorItemDatasetSubsystem>() : nullptr;
+    if (auto* Items = ItemSession.Get())
+    {
+        ItemCatalogChangedHandle = Items->OnCatalogChanged().AddSP(this, &SDnd5eBestiaryBrowser::RefreshReferenceLinks);
+    }
+    RuleSession = GEditor ? GEditor->GetEditorSubsystem<UDnd5eEditorVariantRuleDatasetSubsystem>() : nullptr;
+    if (auto* Rules = RuleSession.Get())
+    {
+        RuleCatalogChangedHandle = Rules->OnCatalogChanged().AddSP(this, &SDnd5eBestiaryBrowser::RefreshReferenceLinks);
+    }
     RefreshCatalog();
 }
 
@@ -600,6 +715,90 @@ SDnd5eBestiaryBrowser::~SDnd5eBestiaryBrowser()
     {
         DatasetSession->OnCatalogChanged().Remove(CatalogChangedHandle);
     }
+    if (auto* SpellDataset = SpellSession.Get())
+    {
+        SpellDataset->OnCatalogChanged().Remove(SpellCatalogChangedHandle);
+    }
+    if (auto* Items = ItemSession.Get()) { Items->OnCatalogChanged().Remove(ItemCatalogChangedHandle); }
+    if (auto* Rules = RuleSession.Get()) { Rules->OnCatalogChanged().Remove(RuleCatalogChangedHandle); }
+    if (const auto Window = ReferencePreviewWindow.Pin())
+    {
+        Window->SetContent(SNullWidget::NullWidget);
+        if (FSlateApplication::IsInitialized()) { Window->RequestDestroyWindow(); }
+    }
+}
+
+Dnd5eBestiaryReferences::FCatalogs SDnd5eBestiaryBrowser::GetReferenceCatalogs() const
+{
+    return {
+        SpellSession.IsValid() ? SpellSession->GetCatalog() : nullptr,
+        ItemSession.IsValid() ? ItemSession->GetItemCatalog() : nullptr,
+        Session.IsValid() ? Session->GetCatalog() : nullptr,
+        RuleSession.IsValid() ? RuleSession->GetCatalog() : nullptr,
+        ItemSession.IsValid() ? ItemSession->GetDefinitionCatalog() : nullptr
+    };
+}
+
+void SDnd5eBestiaryBrowser::RefreshReferenceLinks()
+{
+    const auto* Bestiary = Session.IsValid() ? Session->GetCatalog() : nullptr;
+    const auto Selected = ListView->GetSelectedItems();
+    FDnd5eCreature Creature;
+    if (!Bestiary || Selected.IsEmpty() || !Selected[0] || !Bestiary->TryGetCreature(Selected[0]->Id, Creature)) { return; }
+
+    const float StatOffset = StatBlockScroll->GetScrollOffset();
+    const float InfoOffset = InfoScroll->GetScrollOffset();
+    RebuildStatBlock(Dnd5eBestiaryStatBlockText::Build(Creature, GetReferenceCatalogs()), Creature.Relationships);
+    RebuildInfo(Creature);
+    StatBlockScroll->SetScrollOffset(StatOffset);
+    InfoScroll->SetScrollOffset(InfoOffset);
+}
+
+TArray<TSharedRef<ITextDecorator>> SDnd5eBestiaryBrowser::MakeReferenceDecorators(TSharedRef<const TArray<FDnd5eRecordId>> Links)
+{
+    const auto Click = FSlateHyperlinkRun::FOnClick::CreateSPLambda(this, [this, Links](const FSlateHyperlinkRun::FMetadata& Metadata)
+    {
+        if (const auto* Id = GetReferenceTarget(Metadata, *Links)) { OpenReferencePreview(*Id); }
+    });
+    const auto Hover = FSlateHyperlinkRun::FOnGenerateTooltip::CreateSPLambda(this,
+        [this, Links](const FSlateHyperlinkRun::FMetadata& Metadata) -> TSharedRef<IToolTip>
+        {
+            const auto* Id = GetReferenceTarget(Metadata, *Links);
+            if (!Id) { return SNew(SToolTip).Text(LOCTEXT("ReferenceUnavailable", "Reference unavailable")); }
+            return MakeReferenceToolTip(*Id);
+        });
+    return { FHyperlinkDecorator::Create(TEXT("dnd5e-reference"), Click, {}, Hover) };
+}
+
+TSharedRef<IToolTip> SDnd5eBestiaryBrowser::MakeReferenceToolTip(FDnd5eRecordId Id)
+{
+    return SNew(SBestiaryReferenceToolTip, SBestiaryReferenceToolTip::FReadPreview::CreateSPLambda(this,
+        [this, Id = MoveTemp(Id)](Dnd5eBestiaryReferences::FPreview& Preview)
+        {
+            return Dnd5eBestiaryReferences::ReadPreview(GetReferenceCatalogs(), Id, Preview);
+        }));
+}
+
+bool SDnd5eBestiaryBrowser::OpenReferencePreview(const FDnd5eRecordId& Id)
+{
+    Dnd5eBestiaryReferences::FPreview Details;
+    if (!FSlateApplication::IsInitialized() || !Dnd5eBestiaryReferences::ReadPreview(GetReferenceCatalogs(), Id, Details)) { return false; }
+    const auto Content = SNew(SScrollBox) + SScrollBox::Slot()[MakeReferenceCard(Details, false)];
+    if (auto Window = ReferencePreviewWindow.Pin())
+    {
+        Window->SetTitle(Details.Title);
+        Window->SetContent(Content);
+        Window->BringToFront();
+        return true;
+    }
+
+    auto Window = SNew(SWindow).Title(Details.Title).ClientSize(FVector2D(480, 480))
+        .SupportsMaximize(false).SupportsMinimize(false)[Content];
+    auto& Slate = FSlateApplication::Get();
+    if (auto Parent = Slate.FindWidgetWindow(SharedThis(this))) { Slate.AddWindowAsNativeChild(Window, Parent.ToSharedRef()); }
+    else { Slate.AddWindow(Window); }
+    ReferencePreviewWindow = Window;
+    return true;
 }
 
 void SDnd5eBestiaryBrowser::RefreshCatalog()
@@ -815,9 +1014,10 @@ void SDnd5eBestiaryBrowser::ShowCreature(const FDnd5eCreature& Creature)
     SelectedTokens.Append(Creature.AlternateTokens);
     SelectedTokenIndex = 0;
     RebuildToken(SelectedTokens.IsEmpty() ? Creature.Token : SelectedTokens[0]);
-    RebuildStatBlock(Dnd5eBestiaryStatBlockText::Build(Creature), Creature.Relationships);
+    RebuildStatBlock(Dnd5eBestiaryStatBlockText::Build(Creature, GetReferenceCatalogs()),
+        Creature.Relationships);
 
-    RebuildInfo(Creature.SupplementaryContent.Entries);
+    RebuildInfo(Creature);
 }
 
 void SDnd5eBestiaryBrowser::SetInfoText(const FText& Text)
@@ -830,7 +1030,7 @@ void SDnd5eBestiaryBrowser::SetInfoText(const FText& Text)
     InfoScroll->ScrollToStart();
 }
 
-void SDnd5eBestiaryBrowser::RebuildInfo(const TArray<FDnd5eContentBlock>& Entries)
+void SDnd5eBestiaryBrowser::RebuildInfo(const FDnd5eCreature& Creature)
 {
     InfoBody->ClearChildren();
     InfoScroll->ScrollToStart();
@@ -838,7 +1038,16 @@ void SDnd5eBestiaryBrowser::RebuildInfo(const TArray<FDnd5eContentBlock>& Entrie
     int32 RemainingSlots = 96;
     int32 RemainingTableCells = 600;
     bool bShortened = false;
-    AppendInfoBlocks(*InfoBody, Entries, 0, RemainingSlots, RemainingTableCells, bShortened);
+    const auto Catalogs = GetReferenceCatalogs();
+    const auto Links = MakeShared<TArray<FDnd5eRecordId>>();
+    const Dnd5eBrowserText::FReferenceLink Resolve = [&](const FDnd5eReferenceContent& Reference) -> TOptional<int32>
+    {
+        const auto Id = Dnd5eBestiaryReferences::Resolve(Catalogs, Creature.Header.RecordId.DatasetNamespace, Reference);
+        return Id.IsSet() ? TOptional<int32>(Links->AddUnique(Id.GetValue())) : TOptional<int32>{};
+    };
+    const auto Decorators = MakeReferenceDecorators(Links);
+    const FInfoReferences References{ &Resolve, Decorators };
+    AppendInfoBlocks(*InfoBody, Creature.SupplementaryContent.Entries, 0, RemainingSlots, RemainingTableCells, bShortened, References);
     if (bShortened)
     {
         InfoBody->AddSlot().AutoHeight()
@@ -984,12 +1193,14 @@ void SDnd5eBestiaryBrowser::RebuildStatBlock(const Dnd5eBestiaryStatBlockText::F
     StatBlockBody->ClearChildren();
     StatBlockScroll->ScrollToStart();
 
-    const auto AddRichText = [](SVerticalBox& Box, const FText& Markup, const FMargin& Padding)
+    const auto Decorators = Card.Links.IsEmpty() ? TArray<TSharedRef<ITextDecorator>>{} :
+        MakeReferenceDecorators(MakeShared<TArray<FDnd5eRecordId>>(Card.Links));
+    const auto AddRichText = [&Decorators](SVerticalBox& Box, const FText& Markup, const FMargin& Padding)
     {
         if (Markup.IsEmpty()) { return; }
         Box.AddSlot().AutoHeight().Padding(Padding)
         [
-            MakeStatBlockText(Markup)
+            MakeStatBlockText(Markup, ETextJustify::Left, Decorators)
         ];
     };
     const auto AddRule = [](SVerticalBox& Box)
@@ -1112,6 +1323,8 @@ void SDnd5eBestiaryBrowser::AddReprintLinks(const TArray<FDnd5eRecordRelationshi
             StatBlockBody->AddSlot().AutoHeight().HAlign(HAlign_Left).Padding(0, 0, 0, 4)
             [
                 SNew(SHyperlink)
+                .Style(&GetStatBlockTextStyles().GetWidgetStyle<FHyperlinkStyle>(TEXT("Hyperlink")))
+                .ToolTip(MakeReferenceToolTip(Target.Header.RecordId))
                 .Text(Label)
                 .OnNavigate(this, &SDnd5eBestiaryBrowser::NavigateToCreature, Target.Header.RecordId)
             ];

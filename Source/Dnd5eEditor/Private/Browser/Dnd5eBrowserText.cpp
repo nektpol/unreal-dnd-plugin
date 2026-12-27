@@ -114,10 +114,12 @@ namespace Dnd5eBrowserText
 			bool bItalic = false;
 			bool bSmallCaps = false;
 			bool bRed = false;
+			bool bAccent = false;
 
 			const TCHAR* GetStyle(bool bReduced = false) const
 			{
 				if (bRed) { return TEXT("ContentRed"); }
+				if (bAccent) { return TEXT("StatValue"); }
 				if (bReduced)
 				{
 					if (bBold && bItalic) { return TEXT("ContentSmallCapsBoldItalic"); }
@@ -136,6 +138,21 @@ namespace Dnd5eBrowserText
 		{
 			FString& Plain;
 			FString* Markup = nullptr;
+			const FReferenceLink* LinkReference = nullptr;
+
+			bool TryAppendLink(const FDnd5eReferenceContent& Reference)
+			{
+				if (!Markup || !LinkReference) { return false; }
+				const FString Label = Reference.Display.IsEmpty() ? Reference.TargetSelector.Name : FormatInlines(Reference.Display);
+				if (Label.IsEmpty() || Label.Contains(TEXT("\n")) || Label.Contains(TEXT("\r"))) { return false; }
+				const TOptional<int32> Link = (*LinkReference)(Reference);
+				if (!Link.IsSet()) { return false; }
+
+				const FString Part = Label.Left(MaxPreviewChars - Plain.Len());
+				Plain += Part;
+				*Markup += FString::Printf(TEXT("<a id=\"dnd5e-reference\" target=\"%d\">%s</>"), Link.GetValue(), *EscapeRichText(Part));
+				return true;
+			}
 
 			bool IsFull() const { return Plain.Len() >= MaxPreviewChars; }
 
@@ -236,17 +253,24 @@ namespace Dnd5eBrowserText
 				}
 				else if (UDnd5eContentLibrary::TryGetReference(Inline, Reference))
 				{
+					if (Writer.TryAppendLink(Reference)) { continue; }
 					if (!Reference.Display.IsEmpty()) { AppendPreviewInlines(Reference.Display, Writer, Depth + 1, Emphasis); }
 					else if (Reference.bHasTargetSelector) { Writer.Append(Emphasis, Reference.TargetSelector.Name); }
 					else { Writer.Append(Emphasis, LOCTEXT("Reference", "[Reference]").ToString()); }
 				}
 				else if (UDnd5eContentLibrary::TryGetAnnotation(Inline, Annotation))
 				{
-					if (!Annotation.Display.IsEmpty()) { AppendPreviewInlines(Annotation.Display, Writer, Depth + 1, Emphasis); }
+					FInlineEmphasis AnnotationStyle = Emphasis;
+					if (Writer.LinkReference && (Annotation.SourceAnnotation.StartsWith(TEXT("{@hit ")) ||
+						Annotation.SourceAnnotation.StartsWith(TEXT("{@dice ")) || Annotation.SourceAnnotation.StartsWith(TEXT("{@damage "))))
+					{
+						AnnotationStyle.bAccent = true;
+					}
+					if (!Annotation.Display.IsEmpty()) { AppendPreviewInlines(Annotation.Display, Writer, Depth + 1, AnnotationStyle); }
 					else
 					{
 						FDnd5eDiceExpression Dice;
-						if (UDnd5eContentLibrary::TryGetAnnotationDiceExpression(Annotation, Dice)) { Writer.Append(Emphasis, Dice.Expression); }
+						if (UDnd5eContentLibrary::TryGetAnnotationDiceExpression(Annotation, Dice)) { Writer.Append(AnnotationStyle, Dice.Expression); }
 						else { Writer.Append(Emphasis, LOCTEXT("Annotation", "[Annotation]").ToString()); }
 					}
 				}
@@ -423,10 +447,18 @@ namespace Dnd5eBrowserText
 		AppendPreviewBlocks(Blocks, Writer, Depth);
 	}
 
-	void AppendRichDescription(const TArray<FDnd5eContentBlock>& Blocks, FString& Plain, FString& Markup)
+	void AppendRichDescription(const TArray<FDnd5eContentBlock>& Blocks, FString& Plain, FString& Markup,
+		const FReferenceLink* LinkReference)
 	{
-		FPreviewWriter Writer{Plain, &Markup};
+		FPreviewWriter Writer{Plain, &Markup, LinkReference};
 		AppendPreviewBlocks(Blocks, Writer, 0);
+	}
+
+	void AppendRichInlines(const TArray<FDnd5eInlineContent>& Inlines, FString& Plain, FString& Markup,
+		const FReferenceLink* LinkReference)
+	{
+		FPreviewWriter Writer{Plain, &Markup, LinkReference};
+		AppendPreviewInlines(Inlines, Writer, 0);
 	}
 
 	FText FinishPreview(FString Description)
@@ -452,11 +484,11 @@ namespace Dnd5eBrowserText
 		return FinishPreview(MoveTemp(Description));
 	}
 
-	static FText FormatRichBlocks(TConstArrayView<FDnd5eContentBlock> Blocks, bool bItalic)
+	static FText FormatRichBlocks(TConstArrayView<FDnd5eContentBlock> Blocks, bool bItalic, const FReferenceLink* LinkReference)
 	{
 		FString Plain;
 		FString Markup;
-		FPreviewWriter Writer{Plain, &Markup};
+		FPreviewWriter Writer{Plain, &Markup, LinkReference};
 		AppendPreviewBlocks(Blocks, Writer, 0, FInlineEmphasis{false, bItalic});
 		Markup.TrimStartAndEndInline();
 		if (Plain.Len() >= MaxPreviewChars)
@@ -470,21 +502,21 @@ namespace Dnd5eBrowserText
 		return FText::FromString(MoveTemp(Markup));
 	}
 
-	FText FormatRichDescription(const TArray<FDnd5eContentBlock>& Blocks, bool bItalic)
+	FText FormatRichDescription(const TArray<FDnd5eContentBlock>& Blocks, bool bItalic, const FReferenceLink* LinkReference)
 	{
-		return FormatRichBlocks(Blocks, bItalic);
+		return FormatRichBlocks(Blocks, bItalic, LinkReference);
 	}
 
-	FText FormatRichBlock(const FDnd5eContentBlock& Block)
+	FText FormatRichBlock(const FDnd5eContentBlock& Block, const FReferenceLink* LinkReference)
 	{
-		return FormatRichBlocks(MakeArrayView(&Block, 1), false);
+		return FormatRichBlocks(MakeArrayView(&Block, 1), false, LinkReference);
 	}
 
-	FText FormatRichInlines(const TArray<FDnd5eInlineContent>& Inlines, bool bBold)
+	FText FormatRichInlines(const TArray<FDnd5eInlineContent>& Inlines, bool bBold, const FReferenceLink* LinkReference)
 	{
 		FString Plain;
 		FString Markup;
-		FPreviewWriter Writer{Plain, &Markup};
+		FPreviewWriter Writer{Plain, &Markup, LinkReference};
 		AppendPreviewInlines(Inlines, Writer, 0, FInlineEmphasis{bBold, false});
 		Markup.TrimStartAndEndInline();
 		if (Plain.Len() >= MaxPreviewChars)

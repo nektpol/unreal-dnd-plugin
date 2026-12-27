@@ -3,6 +3,7 @@
 #include "Browser/Bestiary/Dnd5eBestiaryStatBlockText.h"
 #include "Bestiary/Dnd5eCreature.h"
 #include "Browser/Dnd5eBrowserText.h"
+#include "Dnd5eTags.h"
 
 
 namespace
@@ -37,6 +38,36 @@ namespace
             if (Style) { Markup += FString(TEXT("<")) + Style + TEXT(">"); }
             Markup += EscapeRichText(Part);
             if (Style) { Markup += TEXT("</>"); }
+        }
+
+        void AppendLookup(const FString& Label, FGameplayTag Category, const FString& Name, const FString& Source,
+            const FReferenceLink* LinkReference)
+        {
+            if (LinkReference && !Label.IsEmpty() && Plain.Len() < MaxPreviewChars)
+            {
+                FDnd5eReferenceContent Reference;
+                Reference.bHasTargetSelector = true;
+                Reference.TargetSelector.Category = Category;
+                Reference.TargetSelector.Name = Name;
+                Reference.TargetSelector.SourceId = Source;
+                Reference.TargetSelector.bHasSource = !Source.IsEmpty();
+                Reference.SourceFormat = TEXT("5etools");
+                if (const auto Index = (*LinkReference)(Reference); Index.IsSet())
+                {
+                    const FString Part = Label.Left(MaxPreviewChars - Plain.Len());
+                    Plain += Part;
+                    Markup += FString::Printf(TEXT("<a id=\"dnd5e-reference\" target=\"%d\">%s</>"), Index.GetValue(), *EscapeRichText(Part));
+                    return;
+                }
+            }
+            Append(Label);
+        }
+
+        void AppendFragment(const FStyledPreview& Fragment)
+        {
+            if (Fragment.Plain.Len() > MaxPreviewChars - Plain.Len()) { Append(Fragment.Plain); return; }
+            Plain += Fragment.Plain;
+            Markup += Fragment.Markup;
         }
 
         FText MakeMarkupText() const
@@ -165,24 +196,33 @@ namespace
         return Value;
     }
 
-    FString FormatArmorClass(const TArray<FDnd5eCreatureArmorClass>& ArmorClasses)
+    FStyledPreview FormatArmorClass(const TArray<FDnd5eCreatureArmorClass>& ArmorClasses, const FReferenceLink* Links)
     {
-        TArray<FString> Values;
+        FStyledPreview Values;
         for (const FDnd5eCreatureArmorClass& Armor : ArmorClasses)
         {
-            TArray<FString> Parts;
-            if (Armor.bHasValue) { Parts.Add(FString::FromInt(Armor.Value)); }
+            FStyledPreview Value;
+            if (Armor.bHasValue) { Value.Append(FString::FromInt(Armor.Value)); }
             if (!Armor.Sources.IsEmpty())
             {
-                Parts.Add(TEXT("(") + FormatDescription(Armor.Sources).ToString() + TEXT(")"));
+                if (!Value.Plain.IsEmpty()) { Value.Append(TEXT(" ")); }
+                Value.Append(TEXT("("));
+                AppendRichDescription(Armor.Sources, Value.Plain, Value.Markup, Links);
+                Value.Append(TEXT(")"));
             }
-            AddText(Parts, FormatInlines(Armor.Special));
-            AddText(Parts, FormatInlines(Armor.Condition));
-            FString Value = FString::Join(Parts, TEXT(" "));
-            if (Armor.bWrapInParentheses && !Value.IsEmpty()) { Value = TEXT("(") + Value + TEXT(")"); }
-            AddText(Values, MoveTemp(Value));
+            for (const auto* Inlines : { &Armor.Special, &Armor.Condition })
+            {
+                if (Inlines->IsEmpty()) { continue; }
+                if (!Value.Plain.IsEmpty()) { Value.Append(TEXT(" ")); }
+                AppendRichInlines(*Inlines, Value.Plain, Value.Markup, Links);
+            }
+            if (Value.Plain.IsEmpty()) { continue; }
+            if (!Values.Plain.IsEmpty()) { Values.Append(TEXT(", ")); }
+            if (Armor.bWrapInParentheses) { Values.Append(TEXT("(")); }
+            Values.AppendFragment(Value);
+            if (Armor.bWrapInParentheses) { Values.Append(TEXT(")")); }
         }
-        return FString::Join(Values, TEXT(", "));
+        return Values;
     }
 
     FString FormatHitPoints(const FDnd5eCreatureHitPoints& HitPoints)
@@ -260,66 +300,92 @@ namespace
         return FString::Join(Values, TEXT(", "));
     }
 
-    FString FormatSkill(const FDnd5eCreatureSkillBonus& Skill)
+    void AppendStyledStat(FStyledPreview& Out, const TCHAR* Label, const FStyledPreview& Value)
     {
-        return FName::NameToDisplayString(Skill.Skill, false) + TEXT(" ") +
-            FormatBonus(Skill.bHasNumericBonus, Skill.Bonus, Skill.BonusExpression);
+        if (Value.Plain.IsEmpty()) { return; }
+        Out.Append(Label, TEXT("StatLabel"));
+        Out.Append(TEXT("  "));
+        Out.AppendFragment(Value);
+        Out.Append(TEXT("\n"));
     }
 
-    FString FormatSkills(const FDnd5eCreature& Creature)
+    void AppendSkill(FStyledPreview& Out, const FDnd5eCreatureSkillBonus& Skill, const FString& Source, const FReferenceLink* Links)
     {
-        TArray<FString> Values;
-        for (const FDnd5eCreatureSkillBonus& Skill : Creature.Skills) { Values.Add(FormatSkill(Skill)); }
-        for (const FDnd5eCreatureSkillChoice& Choice : Creature.SkillChoices)
+        const FString Name = FName::NameToDisplayString(Skill.Skill, false);
+        Out.AppendLookup(Name, Dnd5e::Category::Skill, Name, Source, Links);
+        Out.Append(TEXT(" "));
+        Out.Append(FormatBonus(Skill.bHasNumericBonus, Skill.Bonus, Skill.BonusExpression), TEXT("StatValue"));
+    }
+
+    FStyledPreview FormatSkills(const FDnd5eCreature& Creature, const FString& Source, const FReferenceLink* Links)
+    {
+        FStyledPreview Result;
+        for (const auto& Skill : Creature.Skills)
         {
-            TArray<FString> Options;
-            for (const FDnd5eCreatureSkillBonus& Option : Choice.Options) { Options.Add(FormatSkill(Option)); }
-            if (!Options.IsEmpty()) { Values.Add(TEXT("one of: ") + FString::Join(Options, TEXT(" or "))); }
+            if (!Result.Plain.IsEmpty()) { Result.Append(TEXT(", ")); }
+            AppendSkill(Result, Skill, Source, Links);
         }
-        return FString::Join(Values, TEXT(", "));
+        for (const auto& Choice : Creature.SkillChoices)
+        {
+            if (Choice.Options.IsEmpty()) { continue; }
+            if (!Result.Plain.IsEmpty()) { Result.Append(TEXT(", ")); }
+            Result.Append(TEXT("one of: "));
+            for (int32 Index = 0; Index < Choice.Options.Num(); ++Index)
+            {
+                if (Index > 0) { Result.Append(TEXT(" or ")); }
+                AppendSkill(Result, Choice.Options[Index], Source, Links);
+            }
+        }
+        return Result;
     }
 
-    FString FormatDefenseList(const FDnd5eCreatureDefenseList& List)
+    FStyledPreview FormatDefenseList(const FDnd5eCreatureDefenseList& List, const FReferenceLink* Links = nullptr,
+        const FString& Source = {}, bool bLinkConditions = false)
     {
-        // The reader emits parents before their children. Walk backward to
-        // render each subtree once and prepend its notes in authored order.
-        TArray<TArray<FString>> Children;
+        // The reader emits parents before their children. Walk backward so nested notes stay in order.
+        TArray<TArray<FStyledPreview>> Children;
         Children.SetNum(List.Entries.Num());
-        TArray<FString> Roots;
+        TArray<FStyledPreview> Roots;
         for (int32 Index = List.Entries.Num() - 1; Index >= 0; --Index)
         {
             const auto& Entry = List.Entries[Index];
-            TArray<FString> Parts;
-            AddText(Parts, FormatInlines(Entry.PreNote));
+            FStyledPreview Value;
+            const auto Separate = [&Value] { if (!Value.Plain.IsEmpty()) { Value.Append(TEXT(" ")); } };
+            const auto AppendNote = [&](const TArray<FDnd5eInlineContent>& Inlines)
+            {
+                if (FormatInlines(Inlines).IsEmpty()) { return; }
+                Separate();
+                if (Links) { AppendRichInlines(Inlines, Value.Plain, Value.Markup, Links); }
+                else { Value.Append(FormatInlines(Inlines)); }
+            };
+            AppendNote(Entry.PreNote);
             if (Entry.Kind == EDnd5eCreatureDefenseEntryKind::Type)
             {
-                AddText(Parts, Entry.SourceToken.IsEmpty() ? TagLabel(Entry.TypeTag).ToLower() : Entry.SourceToken);
+                const FString Token = Entry.SourceToken.IsEmpty() ? TagLabel(Entry.TypeTag).ToLower() : Entry.SourceToken;
+                if (!Token.IsEmpty())
+                {
+                    Separate();
+                    if (bLinkConditions) { Value.AppendLookup(Token, Dnd5e::Category::Condition, Token, Source, Links); }
+                    else { Value.Append(Token); }
+                }
             }
-            AddText(Parts, FormatInlines(Entry.Special));
-            FString ChildText;
+            AppendNote(Entry.Special);
+            if (!Children[Index].IsEmpty()) { Separate(); }
             for (int32 Child = Children[Index].Num() - 1; Child >= 0; --Child)
             {
-                if (!ChildText.IsEmpty()) { AppendPreview(ChildText, TEXT(", ")); }
-                AppendPreview(ChildText, Children[Index][Child]);
+                if (Child < Children[Index].Num() - 1) { Value.Append(TEXT(", ")); }
+                Value.AppendFragment(Children[Index][Child]);
             }
-            AddText(Parts, MoveTemp(ChildText));
-            AddText(Parts, FormatInlines(Entry.Note));
-            FString Value = FString::Join(Parts, TEXT(" ")).Left(MaxPreviewChars);
-            if (Value.IsEmpty()) { continue; }
-            if (Entry.ParentIndex >= 0 && Entry.ParentIndex < Index)
-            {
-                Children[Entry.ParentIndex].Add(MoveTemp(Value));
-            }
-            else
-            {
-                Roots.Add(MoveTemp(Value));
-            }
+            AppendNote(Entry.Note);
+            if (Value.Plain.IsEmpty()) { continue; }
+            if (Entry.ParentIndex >= 0 && Entry.ParentIndex < Index) { Children[Entry.ParentIndex].Add(MoveTemp(Value)); }
+            else { Roots.Add(MoveTemp(Value)); }
         }
-        FString Result;
+        FStyledPreview Result;
         for (int32 Index = Roots.Num() - 1; Index >= 0; --Index)
         {
-            if (!Result.IsEmpty()) { AppendPreview(Result, TEXT("; ")); }
-            AppendPreview(Result, Roots[Index]);
+            if (!Result.Plain.IsEmpty()) { Result.Append(TEXT("; ")); }
+            Result.AppendFragment(Roots[Index]);
         }
         return Result;
     }
@@ -440,7 +506,7 @@ namespace
         return FString::Printf(TEXT("%s (%d%s)"), *Group, List.UseCount, List.bEach ? TEXT(" each") : TEXT(""));
     }
 
-     void AppendSpellcasting(FStyledPreview& Out, const TArray<FDnd5eCreatureSpellcasting>& Blocks)
+    void AppendSpellcasting(FStyledPreview& Out, const TArray<FDnd5eCreatureSpellcasting>& Blocks, const FReferenceLink* LinkReference)
     {
         for (const FDnd5eCreatureSpellcasting& Block : Blocks)
         {
@@ -450,20 +516,30 @@ namespace
             if (Name.IsEmpty()) { Name = TEXT("Spellcasting"); }
             Out.Append(Name, TEXT("EntryName"));
             Out.Append(TEXT("\n"));
-            AppendRichDescription(Block.Header, Out.Plain, Out.Markup);
+            AppendRichDescription(Block.Header, Out.Plain, Out.Markup, LinkReference);
             AppendStat(Out, TEXT("Spellcasting ability"), Block.Ability);
-            AppendStat(Out, TEXT("Charges item"), FormatInlines(Block.ChargesItem));
+            FStyledPreview Charges;
+            AppendRichInlines(Block.ChargesItem, Charges.Plain, Charges.Markup, LinkReference);
+            AppendStyledStat(Out, TEXT("Charges item"), Charges);
             for (const FDnd5eCreatureSpellcastingList& List : Block.Lists)
             {
                 if (Block.HiddenGroups.Contains(List.Group)) { continue; }
-                TArray<FString> Spells;
+                bool bHasSpells = false;
                 for (const FDnd5eCreatureSpellcastingEntry& Spell : List.Spells)
                 {
-                    if (!Spell.bHidden) { AddText(Spells, FormatInlines(Spell.Content)); }
+                    if (Spell.bHidden || FormatInlines(Spell.Content).IsEmpty()) { continue; }
+                    if (bHasSpells) { Out.Append(TEXT(", ")); }
+                    else
+                    {
+                        Out.Append(SpellListLabel(List), TEXT("StatLabel"));
+                        Out.Append(TEXT("  "));
+                        bHasSpells = true;
+                    }
+                    AppendRichInlines(Spell.Content, Out.Plain, Out.Markup, LinkReference);
                 }
-                AppendStat(Out, *SpellListLabel(List), FString::Join(Spells, TEXT(", ")));
+                if (bHasSpells) { Out.Append(TEXT("\n")); }
             }
-            AppendRichDescription(Block.Footer, Out.Plain, Out.Markup);
+            AppendRichDescription(Block.Footer, Out.Plain, Out.Markup, LinkReference);
         }
     }
 
@@ -475,18 +551,29 @@ namespace
     }
 
     void AddEntrySection(Dnd5eBestiaryStatBlockText::FStatBlock& Card, const TCHAR* Heading,
-        const TArray<FDnd5eCreatureEntry>& Entries, const TArray<FDnd5eContentBlock>* Header = nullptr,
+        const TArray<FDnd5eCreatureEntry>& Entries, const FReferenceLink* LinkReference, const TArray<FDnd5eContentBlock>* Header = nullptr,
         const FString& Tail = FString(), const FString& Note = FString())
     {
         FStyledPreview Body;
         if (!Note.IsEmpty()) { Body.Append(Note); Body.Append(TEXT("\n")); }
-        if (Header) { AppendRichDescription(*Header, Body.Plain, Body.Markup); }
+        if (Header) { AppendRichDescription(*Header, Body.Plain, Body.Markup, LinkReference); }
         for (const FDnd5eCreatureEntry& Entry : Entries)
         {
             if (Body.Plain.Len() >= MaxPreviewChars) { break; }
             if (!Entry.Name.IsEmpty())
             {
-                Body.Append(Entry.NameContent.IsEmpty() ? Entry.Name : FormatInlines(Entry.NameContent), TEXT("EntryName"));
+                if (Entry.NameContent.IsEmpty()) { Body.Append(Entry.Name, TEXT("EntryName")); }
+                else
+                {
+                    FStyledPreview Name;
+                    AppendRichInlines(Entry.NameContent, Name.Plain, Name.Markup, LinkReference);
+                    if (Name.Markup.Contains(TEXT("<a id=\"dnd5e-reference\"")))
+                    {
+                        if (Body.Plain.Len() + Name.Plain.Len() <= MaxPreviewChars)
+                        { Body.Plain += Name.Plain; Body.Markup += Name.Markup; }
+                    }
+                    else { Body.Append(Name.Plain, TEXT("EntryName")); }
+                }
                 if (!Entry.Entries.IsEmpty())
                 {
                     const bool bHasPunctuation = Entry.Name.EndsWith(TEXT(".")) ||
@@ -494,32 +581,64 @@ namespace
                     Body.Append(bHasPunctuation ? TEXT(" ") : TEXT(". "));
                 }
             }
-            if (!Entry.Entries.IsEmpty()) { AppendRichDescription(Entry.Entries, Body.Plain, Body.Markup); }
+            if (!Entry.Entries.IsEmpty()) { AppendRichDescription(Entry.Entries, Body.Plain, Body.Markup, LinkReference); }
             else if (!Entry.Name.IsEmpty()) { Body.Append(TEXT("\n")); }
         }
         Body.Append(Tail);
         AddSection(Card, Heading, MoveTemp(Body));
     }
 
-    FString FormatCreatureGear(const TArray<FDnd5eCreatureGearEntry>& Gear)
+    FStyledPreview FormatCreatureGear(const TArray<FDnd5eCreatureGearEntry>& Gear, const FReferenceLink* Links)
     {
-        FString Text;
-        for (const FDnd5eCreatureGearEntry& Entry : Gear)
+        FStyledPreview Result;
+        for (const auto& Entry : Gear)
         {
-            if (Text.Len() >= Dnd5eBrowserText::MaxPreviewChars) { break; }
-            if (!Text.IsEmpty()) { Dnd5eBrowserText::AppendPreview(Text, TEXT(", ")); }
-            if (Entry.Quantity > 1)
-            {
-                Dnd5eBrowserText::AppendPreview(Text, FString::Printf(TEXT("%d x "), Entry.Quantity));
-            }
-            Dnd5eBrowserText::AppendPreview(Text, Entry.DisplayName.IsEmpty() ? Entry.ItemName : Entry.DisplayName);
-            Dnd5eBrowserText::AppendPreview(Text, FString::Printf(TEXT(" (%s)"), *Entry.SourceId));
+            if (!Result.Plain.IsEmpty()) { Result.Append(TEXT(", ")); }
+            if (Entry.Quantity != 1) { Result.Append(FString::Printf(TEXT("%d x "), Entry.Quantity)); }
+            Result.AppendLookup(Entry.DisplayName.IsEmpty() ? Entry.ItemName : Entry.DisplayName,
+                Dnd5e::Category::Item, Entry.ItemName, Entry.SourceId, Links);
+            Result.Append(FString::Printf(TEXT(" (%s)"), *Entry.SourceId));
         }
-        return Text;
+        return Result;
+    }
+
+    FStyledPreview FormatItemReferences(const TArray<FString>& Items, const FReferenceLink* Links)
+    {
+        FStyledPreview Result;
+        for (const FString& Item : Items)
+        {
+            if (!Result.Plain.IsEmpty()) { Result.Append(TEXT(", ")); }
+            FString Name = Item;
+            FString Source;
+            Item.Split(TEXT("|"), &Name, &Source);
+            Result.AppendLookup(Name, Dnd5e::Category::Item, Name, Source, Links);
+            if (!Source.IsEmpty()) { Result.Append(TEXT("|") + Source); }
+        }
+        return Result;
+    }
+
+    FStyledPreview FormatRuleNames(const TArray<FString>& Values, FGameplayTag Category, const FString& Source,
+        const FReferenceLink* Links, TConstArrayView<const TCHAR*> Separators)
+    {
+        FStyledPreview Result;
+        for (const FString& Value : Values)
+        {
+            if (!Result.Plain.IsEmpty()) { Result.Append(TEXT(", ")); }
+            int32 End = Value.Len();
+            for (const TCHAR* Separator : Separators)
+            {
+                const int32 At = Value.Find(Separator, ESearchCase::IgnoreCase);
+                if (At > 0) { End = FMath::Min(End, At); }
+            }
+            const FString Name = Value.Left(End);
+            Result.AppendLookup(Name, Category, Name, Source, Links);
+            Result.Append(Value.Mid(End));
+        }
+        return Result;
     }
 
     void AddCreatureVariantSections(Dnd5eBestiaryStatBlockText::FStatBlock& Card,
-        const TArray<FDnd5eCreatureVariant>& Variants)
+        const TArray<FDnd5eCreatureVariant>& Variants, const FReferenceLink* LinkReference)
     {
         for (const FDnd5eCreatureVariant& Variant : Variants)
         {
@@ -532,13 +651,13 @@ namespace
                 Body.Append(Citation);
                 Body.Append(TEXT("\n"));
             }
-            AppendRichDescription(Variant.Entries, Body.Plain, Body.Markup);
+            AppendRichDescription(Variant.Entries, Body.Plain, Body.Markup, LinkReference);
             const FString Title = TEXT("Variant — ") + Variant.Name;
             AddSection(Card, *Title, MoveTemp(Body));
         }
     }
 
-    void AddLegendaryGroupSections(Dnd5eBestiaryStatBlockText::FStatBlock& Card, const FDnd5eCreatureLegendaryGroup& Group)
+    void AddLegendaryGroupSections(Dnd5eBestiaryStatBlockText::FStatBlock& Card, const FDnd5eCreatureLegendaryGroup& Group, const FReferenceLink* LinkReference)
     {
         if (Group.Name.IsEmpty()) { return; }
 
@@ -551,10 +670,10 @@ namespace
             return;
         }
 
-        const auto AddGroupBlocks = [&Card](const TCHAR* Heading, const TArray<FDnd5eContentBlock>& Blocks)
+        const auto AddGroupBlocks = [&Card, LinkReference](const TCHAR* Heading, const TArray<FDnd5eContentBlock>& Blocks)
         {
             FStyledPreview Preview;
-            AppendRichDescription(Blocks, Preview.Plain, Preview.Markup);
+            AppendRichDescription(Blocks, Preview.Plain, Preview.Markup, LinkReference);
             AddSection(Card, Heading, MoveTemp(Preview));
         };
         AddGroupBlocks(TEXT("Lair Actions"), Group.LairActions);
@@ -565,18 +684,25 @@ namespace
 
 FString Dnd5eBestiaryStatBlockText::FormatDefenses(const FDnd5eCreatureDefenseList& List)
 {
-    return FormatDefenseList(List);
+    return FormatDefenseList(List).Plain;
 }
 
-Dnd5eBestiaryStatBlockText::FStatBlock Dnd5eBestiaryStatBlockText::Build(const FDnd5eCreature& Creature)
+Dnd5eBestiaryStatBlockText::FStatBlock Dnd5eBestiaryStatBlockText::Build(const FDnd5eCreature& Creature, const Dnd5eBestiaryReferences::FCatalogs& Catalogs)
 {
     using namespace Dnd5eBrowserText;
 
     FStatBlock Card;
+    const bool bHasCatalogs = Catalogs.Spells || Catalogs.Items || Catalogs.Creatures || Catalogs.Rules;
+    const FReferenceLink LinkReference = [&](const FDnd5eReferenceContent& Reference) -> TOptional<int32>
+    {
+        const auto Id = Dnd5eBestiaryReferences::Resolve(Catalogs, Creature.Header.RecordId.DatasetNamespace, Reference);
+        return Id.IsSet() ? TOptional<int32>(Card.Links.AddUnique(Id.GetValue())) : TOptional<int32>{};
+    };
+    const FReferenceLink* Links = bHasCatalogs ? &LinkReference : nullptr;
     Card.Classification = FText::FromString(FormatClassification(Creature));
 
     FStyledPreview Vitals;
-    AppendStat(Vitals, TEXT("Armor Class"), FormatArmorClass(Creature.ArmorClasses));
+    AppendStyledStat(Vitals, TEXT("Armor Class"), FormatArmorClass(Creature.ArmorClasses, Links));
     AppendStat(Vitals, TEXT("Hit Points"), FormatHitPoints(Creature.HitPoints));
     AppendStat(Vitals, TEXT("Speed"), FormatMovement(Creature.Movement));
     AppendStat(Vitals, TEXT("Initiative"), FormatInitiative(Creature));
@@ -598,22 +724,30 @@ Dnd5eBestiaryStatBlockText::FStatBlock Dnd5eBestiaryStatBlockText::Build(const F
 
     FStyledPreview Facts;
     AppendStat(Facts, TEXT("Saving Throws"), FormatSavingThrows(Creature.SavingThrows));
-    AppendStat(Facts, TEXT("Skills"), FormatSkills(Creature));
-    AppendStat(Facts, TEXT("Damage Vulnerabilities"), FormatDefenseList(Creature.DamageVulnerabilities));
-    AppendStat(Facts, TEXT("Damage Resistances"), FormatDefenseList(Creature.DamageResistances));
-    AppendStat(Facts, TEXT("Damage Immunities"), FormatDefenseList(Creature.DamageImmunities));
-    AppendStat(Facts, TEXT("Condition Immunities"), FormatDefenseList(Creature.ConditionImmunities));
+    const FString RuleSource = !Creature.Header.Provenance.IsEmpty() && Creature.Header.Provenance[0].SourceId == TEXT("XMM")
+        ? TEXT("XPHB") : TEXT("PHB");
+    using namespace Dnd5e::Category;
+    AppendStyledStat(Facts, TEXT("Skills"), FormatSkills(Creature, RuleSource, Links));
+    AppendStyledStat(Facts, TEXT("Damage Vulnerabilities"), FormatDefenseList(Creature.DamageVulnerabilities, Links));
+    AppendStyledStat(Facts, TEXT("Damage Resistances"), FormatDefenseList(Creature.DamageResistances, Links));
+    AppendStyledStat(Facts, TEXT("Damage Immunities"), FormatDefenseList(Creature.DamageImmunities, Links));
+    AppendStyledStat(Facts, TEXT("Condition Immunities"), FormatDefenseList(Creature.ConditionImmunities, Links, RuleSource, true));
 
-    TArray<FString> Senses = Creature.Senses;
+    const TCHAR* SenseSeparators[] = { TEXT(" ") };
+    auto Senses = FormatRuleNames(Creature.Senses, Sense, RuleSource, Links, SenseSeparators);
     if (Creature.PassivePerceptionPresence == EDnd5eValuePresence::Present)
     {
-        const FString Passive = Creature.PassivePerceptionFormula.IsEmpty()
-            ? FString::FromInt(Creature.PassivePerception) : Creature.PassivePerceptionFormula;
-        Senses.Add(TEXT("passive Perception ") + Passive);
+        if (!Senses.Plain.IsEmpty()) { Senses.Append(TEXT(", ")); }
+        Senses.Append(TEXT("passive "));
+        Senses.AppendLookup(TEXT("Perception"), Skill, TEXT("Perception"), RuleSource, Links);
+        Senses.Append(TEXT(" "));
+        Senses.Append(Creature.PassivePerceptionFormula.IsEmpty()
+            ? FString::FromInt(Creature.PassivePerception) : Creature.PassivePerceptionFormula, TEXT("StatValue"));
     }
-    AppendStat(Facts, TEXT("Senses"), FString::Join(Senses, TEXT(", ")));
-    AppendStat(Facts, TEXT("Languages"), FString::Join(Creature.Languages, TEXT(", ")));
-    AppendStat(Facts, TEXT("Gear"), FormatCreatureGear(Creature.Gear));
+    AppendStyledStat(Facts, TEXT("Senses"), Senses);
+    const TCHAR* LanguageSeparators[] = { TEXT(" plus "), TEXT(" ("), TEXT(" but ") };
+    AppendStyledStat(Facts, TEXT("Languages"), FormatRuleNames(Creature.Languages, Language, RuleSource, Links, LanguageSeparators));
+    AppendStyledStat(Facts, TEXT("Gear"), FormatCreatureGear(Creature.Gear, Links));
     if (Creature.SoundClip.Kind != EDnd5eMediaReferenceKind::Unspecified)
     {
         AppendStat(Facts, TEXT("Pronunciation audio"), Creature.SoundClip.Kind == EDnd5eMediaReferenceKind::ExternalUrl ?
@@ -622,8 +756,14 @@ Dnd5eBestiaryStatBlockText::FStatBlock Dnd5eBestiaryStatBlockText::Build(const F
     AppendStat(Facts, TEXT("Treasure"), FString::Join(Creature.Treasure, TEXT(", ")));
     AppendStat(Facts, TEXT("Groups"), FString::Join(Creature.Groups, TEXT(", ")));
     AppendStat(Facts, TEXT("Aliases"), FString::Join(Creature.Aliases, TEXT(", ")));
-    AppendStat(Facts, TEXT("Attached items"), FString::Join(Creature.AttachedItems, TEXT(", ")));
-    AppendStat(Facts, TEXT("Summoned by spell"), Creature.SummonedBySpell);
+    AppendStyledStat(Facts, TEXT("Attached items"), FormatItemReferences(Creature.AttachedItems, Links));
+    FStyledPreview SummoningSpell;
+    const auto& SummoningReference = Creature.SummonedBySpell;
+    FString SummoningName = SummoningReference;
+    FString SummoningSource;
+    SummoningReference.Split(TEXT("|"), &SummoningName, &SummoningSource);
+    SummoningSpell.AppendLookup(SummoningName, Spell, SummoningName, SummoningSource, Links);
+    AppendStyledStat(Facts, TEXT("Summoned by spell"), SummoningSpell);
     AppendStat(Facts, TEXT("Summoned by class"), Creature.SummonedByClass);
     if (Creature.bHasLevel) { AppendStat(Facts, TEXT("Level"), FString::FromInt(Creature.Level)); }
     if (Creature.bHasSummonedBySpellLevel) { AppendStat(Facts, TEXT("Summoning spell level"), FString::FromInt(Creature.SummonedBySpellLevel)); }
@@ -641,13 +781,13 @@ Dnd5eBestiaryStatBlockText::FStatBlock Dnd5eBestiaryStatBlockText::Build(const F
     AppendPreview(Facts.Plain, Proficiency.Plain);
     if (!Facts.Plain.IsEmpty()) { Card.Facts = FinishPreview(MoveTemp(Facts.Plain)); }
 
-    AddEntrySection(Card, TEXT("Traits"), Creature.Traits);
+    AddEntrySection(Card, TEXT("Traits"), Creature.Traits, Links);
     FStyledPreview Spellcasting;
-    AppendSpellcasting(Spellcasting, Creature.Spellcasting);
+    AppendSpellcasting(Spellcasting, Creature.Spellcasting, Links);
     AddSection(Card, TEXT("Spellcasting"), MoveTemp(Spellcasting));
-    AddEntrySection(Card, TEXT("Actions"), Creature.Actions, nullptr, FString(), Creature.ActionNote);
-    AddEntrySection(Card, TEXT("Bonus Actions"), Creature.BonusActions);
-    AddEntrySection(Card, TEXT("Reactions"), Creature.Reactions.Entries, &Creature.Reactions.Header, FString(), Creature.ReactionNote);
+    AddEntrySection(Card, TEXT("Actions"), Creature.Actions, Links, nullptr, FString(), Creature.ActionNote);
+    AddEntrySection(Card, TEXT("Bonus Actions"), Creature.BonusActions, Links);
+    AddEntrySection(Card, TEXT("Reactions"), Creature.Reactions.Entries, Links, &Creature.Reactions.Header, FString(), Creature.ReactionNote);
 
     FString LegendaryCounts;
     if (Creature.bHasLegendaryActionCount)
@@ -658,11 +798,11 @@ Dnd5eBestiaryStatBlockText::FStatBlock Dnd5eBestiaryStatBlockText::Build(const F
     {
         AppendStat(LegendaryCounts, TEXT("Legendary actions in lair"), FString::FromInt(Creature.LegendaryActionCountInLair));
     }
-    AddEntrySection(Card, TEXT("Legendary Actions"), Creature.LegendaryActions.Entries,
+    AddEntrySection(Card, TEXT("Legendary Actions"), Creature.LegendaryActions.Entries, Links,
         &Creature.LegendaryActions.Header, LegendaryCounts);
-    AddEntrySection(Card, TEXT("Mythic Actions"), Creature.MythicActions.Entries, &Creature.MythicActions.Header);
-    AddLegendaryGroupSections(Card, Creature.LegendaryGroup);
-    AddCreatureVariantSections(Card, Creature.Variants);
+    AddEntrySection(Card, TEXT("Mythic Actions"), Creature.MythicActions.Entries, Links, &Creature.MythicActions.Header);
+    AddLegendaryGroupSections(Card, Creature.LegendaryGroup, Links);
+    AddCreatureVariantSections(Card, Creature.Variants, Links);
     FStyledPreview Environment;
     AppendStat(Environment, TEXT("Environment"), FString::Join(Creature.Environments, TEXT(", ")));
     Card.EnvironmentMarkup = Environment.MakeMarkupText();

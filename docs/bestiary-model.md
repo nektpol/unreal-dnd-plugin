@@ -121,6 +121,8 @@ The shared Content reader handles subordinate trait lists, variant subsections, 
 
 ### Editor presentation hints
 
+In the Bestiary, resolved references appear in blue on the Stat Block and Info tabs. Hover for a preview with the name, publication, and a short description or stat summary. Click to open a floating card while keeping the current creature selected. Reprint links preview the target on hover and navigate within the Bestiary on click. Links use the loaded Bestiary, Spell, Item, and Shared Rule catalogs in the same dataset namespace. Authored publications are kept, and source-less 5e.tools references use the format's defaults. Unavailable targets stay readable. Loading or reloading a related catalog refreshes the links for the selected creature.
+
 Small caps use uppercase display glyphs with reduced lowercase runs, composed with authored bold and italic. Source casing and plain previews remain unchanged. List previews respect decimal/Roman markers and start values, suppress markers for unmarked lists, and emphasize hanging labels. Shared table previews include captions, headers, cells, roll ranges, footnotes, and closing text. These text previews cap tables at 256 rows and 32 cells per row and retain the existing character/depth limits; the Info page continues to use its bounded table grid.
 
 Images shows authored titles and credits. Alternative text is available as an artwork tooltip. An unambiguous light/dark background hint selects a light/dark backing; absent or conflicting hints use the neutral editor background. These hints do not alter the stored image. Pronunciation is readable as a media reference; audio playback remains optional and unimplemented.

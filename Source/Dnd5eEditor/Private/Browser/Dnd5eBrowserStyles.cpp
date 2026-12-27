@@ -13,6 +13,13 @@ namespace Dnd5eBrowserStyles
             auto Result = MakeUnique<FSlateStyleSet>(TEXT("Dnd5eBrowserContentText"));
             const FTextBlockStyle& Normal = FAppStyle::Get().GetWidgetStyle<FTextBlockStyle>("NormalText");
 
+            FTextBlockStyle StatValue = Normal;
+            StatValue.SetColorAndOpacity(FLinearColor(FColor(132, 192, 247)));
+            Result->Set(TEXT("StatValue"), StatValue);
+            FHyperlinkStyle Hyperlink = FCoreStyle::Get().GetWidgetStyle<FHyperlinkStyle>(TEXT("Hyperlink"));
+            Hyperlink.SetTextStyle(StatValue);
+            Result->Set(TEXT("Hyperlink"), Hyperlink);
+
             FTextBlockStyle StatLabel = Normal;
             StatLabel.SetFont(FCoreStyle::GetDefaultFontStyle(TEXT("Bold"), Normal.Font.Size));
             Result->Set(TEXT("StatLabel"), StatLabel);

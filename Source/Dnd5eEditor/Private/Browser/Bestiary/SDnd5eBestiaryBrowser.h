@@ -3,6 +3,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "Browser/Bestiary/Dnd5eBestiaryReferences.h"
 #include "Records/Dnd5eRecordId.h"
 #include "Values/Dnd5eMediaReference.h"
 #include "Widgets/SCompoundWidget.h"
@@ -12,6 +13,11 @@
 #include "Styling/SlateColor.h"
 
 class UDnd5eEditorBestiaryDatasetSubsystem;
+class UDnd5eEditorDatasetSubsystem;
+class UDnd5eEditorItemDatasetSubsystem;
+class UDnd5eEditorVariantRuleDatasetSubsystem;
+class ITextDecorator;
+class SWindow;
 class SScrollBox;
 class SVerticalBox;
 class SWidgetSwitcher;
@@ -62,6 +68,18 @@ private:
 
 	TWeakObjectPtr<UDnd5eEditorBestiaryDatasetSubsystem> Session;
 	FDelegateHandle CatalogChangedHandle;
+	TWeakObjectPtr<UDnd5eEditorDatasetSubsystem> SpellSession;
+	FDelegateHandle SpellCatalogChangedHandle;
+	TWeakObjectPtr<UDnd5eEditorItemDatasetSubsystem> ItemSession;
+	FDelegateHandle ItemCatalogChangedHandle;
+	TWeakObjectPtr<UDnd5eEditorVariantRuleDatasetSubsystem> RuleSession;
+	FDelegateHandle RuleCatalogChangedHandle;
+	TWeakPtr<SWindow> ReferencePreviewWindow;
+	void RefreshReferenceLinks();
+	Dnd5eBestiaryReferences::FCatalogs GetReferenceCatalogs() const;
+	TArray<TSharedRef<ITextDecorator>> MakeReferenceDecorators(TSharedRef<const TArray<FDnd5eRecordId>> Links);
+	TSharedRef<IToolTip> MakeReferenceToolTip(FDnd5eRecordId Id);
+	bool OpenReferencePreview(const FDnd5eRecordId& Id);
 	TArray<FRowPtr> AllRows;
 	TArray<FRowPtr> VisibleRows;
 	TSharedPtr<SListView<FRowPtr>> ListView;
@@ -90,7 +108,7 @@ private:
 
 	FReply ShowDetailsPage(int32 PageIndex);
 	void SetInfoText(const FText& Text);
-	void RebuildInfo(const TArray<FDnd5eContentBlock>& Entries);
+	void RebuildInfo(const FDnd5eCreature& Creature);
 	TSharedPtr<SVerticalBox> StatBlockBody;
 	void RebuildStatBlock(const Dnd5eBestiaryStatBlockText::FStatBlock& Card, const TArray<FDnd5eRecordRelationship>& Relationships);
 	void AddReprintLinks(const TArray<FDnd5eRecordRelationship>& Relationships);
