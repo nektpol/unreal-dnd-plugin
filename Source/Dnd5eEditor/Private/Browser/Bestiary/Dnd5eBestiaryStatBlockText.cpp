@@ -687,7 +687,7 @@ FString Dnd5eBestiaryStatBlockText::FormatDefenses(const FDnd5eCreatureDefenseLi
     return FormatDefenseList(List).Plain;
 }
 
-Dnd5eBestiaryStatBlockText::FStatBlock Dnd5eBestiaryStatBlockText::Build(const FDnd5eCreature& Creature, const Dnd5eBestiaryReferences::FCatalogs& Catalogs)
+Dnd5eBestiaryStatBlockText::FStatBlock Dnd5eBestiaryStatBlockText::Build(const FDnd5eCreature& Creature, const Dnd5eBrowserReferences::FCatalogs& Catalogs)
 {
     using namespace Dnd5eBrowserText;
 
@@ -695,7 +695,7 @@ Dnd5eBestiaryStatBlockText::FStatBlock Dnd5eBestiaryStatBlockText::Build(const F
     const bool bHasCatalogs = Catalogs.Spells || Catalogs.Items || Catalogs.Creatures || Catalogs.Rules;
     const FReferenceLink LinkReference = [&](const FDnd5eReferenceContent& Reference) -> TOptional<int32>
     {
-        const auto Id = Dnd5eBestiaryReferences::Resolve(Catalogs, Creature.Header.RecordId.DatasetNamespace, Reference);
+        const auto Id = Dnd5eBrowserReferences::Resolve(Catalogs, Creature.Header.RecordId.DatasetNamespace, Reference);
         return Id.IsSet() ? TOptional<int32>(Card.Links.AddUnique(Id.GetValue())) : TOptional<int32>{};
     };
     const FReferenceLink* Links = bHasCatalogs ? &LinkReference : nullptr;

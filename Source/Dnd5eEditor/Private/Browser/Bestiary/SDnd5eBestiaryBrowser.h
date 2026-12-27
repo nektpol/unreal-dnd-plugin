@@ -3,7 +3,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
-#include "Browser/Bestiary/Dnd5eBestiaryReferences.h"
+#include "Browser/Dnd5eBrowserReferences.h"
 #include "Records/Dnd5eRecordId.h"
 #include "Values/Dnd5eMediaReference.h"
 #include "Widgets/SCompoundWidget.h"
@@ -76,7 +76,7 @@ private:
 	FDelegateHandle RuleCatalogChangedHandle;
 	TWeakPtr<SWindow> ReferencePreviewWindow;
 	void RefreshReferenceLinks();
-	Dnd5eBestiaryReferences::FCatalogs GetReferenceCatalogs() const;
+	Dnd5eBrowserReferences::FCatalogs GetReferenceCatalogs() const;
 	TArray<TSharedRef<ITextDecorator>> MakeReferenceDecorators(TSharedRef<const TArray<FDnd5eRecordId>> Links);
 	TSharedRef<IToolTip> MakeReferenceToolTip(FDnd5eRecordId Id);
 	bool OpenReferencePreview(const FDnd5eRecordId& Id);

@@ -3,6 +3,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "Content/Dnd5eContentType.h"
 #include "GameplayTagContainer.h"
 
 struct FDnd5eItem;
@@ -17,6 +18,8 @@ struct FDnd5eItemBrowserDetails
 	FText Facts;
 	FText Equipment;
 	FText Description;
+	TArray<FDnd5eContentBlock> DescriptionBlocks;
+	FString SourceId;
 };
 
 namespace Dnd5eItemBrowserDetails

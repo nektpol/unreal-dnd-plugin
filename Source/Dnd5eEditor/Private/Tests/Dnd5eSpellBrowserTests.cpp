@@ -13,6 +13,7 @@
 #include "Dnd5eEditor.h"
 #include "Editor.h"
 #include "Framework/Docking/TabManager.h"
+#include "Framework/Application/SlateApplication.h"
 #include "HAL/FileManager.h"
 #include "IDetailsView.h"
 #include "Misc/FileHelper.h"
@@ -22,6 +23,10 @@
 #include "Misc/Parse.h"
 #include "Misc/ScopeExit.h"
 #include "Readers/Items/Dnd5eJsonItemReader.h"
+#include "Readers/Items/Dnd5eJsonBaseItemReader.h"
+#include "Browser/Dnd5eBrowserContent.h"
+#include "Browser/Dnd5eBrowserText.h"
+#include "Widgets/SBoxPanel.h"
 #include "Readers/Items/Dnd5eJsonItemDefinitionCatalogLibrary.h"
 #include "Readers/Spells/Dnd5eJsonSpellReader.h"
 #include "Subsystems/Dnd5eEditorDatasetSubsystem.h"
@@ -35,6 +40,9 @@
 #include "Widgets/Input/SButton.h"
 #include "Widgets/Docking/SDockTab.h"
 #include "Widgets/Text/STextBlock.h"
+#include "Widgets/Text/SRichTextBlock.h"
+#include "Widgets/IToolTip.h"
+#include "Widgets/SWindow.h"
 
 namespace
 {
@@ -115,16 +123,42 @@ namespace
 		return nullptr;
 	}
 
-	TSharedPtr<SButton> FindButtonWithCaption(const TSharedRef<SWidget>& Root, const FString& Prefix)
+	TSharedPtr<SWidget> FindTaggedWidget(const TSharedRef<SWidget>& Root, FName Tag)
 	{
-		if (Root->GetType() == FName(TEXT("SButton")) && FindBrowserText(Root, Prefix))
+		if (Root->GetTag() == Tag) { return Root; }
+		auto* Children = Root->GetChildren();
+		for (int32 Index = 0; Index < Children->Num(); ++Index)
+		{
+			if (auto Found = FindTaggedWidget(Children->GetChildAt(Index), Tag)) { return Found; }
+		}
+		return nullptr;
+	}
+
+	FString ReadRichText(const TSharedRef<SWidget>& Root)
+	{
+		if (Root->GetType() == FName(TEXT("SRichTextBlock")))
+		{
+			return StaticCastSharedRef<SRichTextBlock>(Root)->GetText().ToString();
+		}
+		FString Text;
+		auto* Children = Root->GetChildren();
+		for (int32 Index = 0; Index < Children->Num(); ++Index)
+		{
+			Text += ReadRichText(Children->GetChildAt(Index));
+		}
+		return Text;
+	}
+
+	TSharedPtr<SButton> FindLinkWithCaption(const TSharedRef<SWidget>& Root, const FString& Prefix)
+	{
+		if (Root->GetTag() == FName(TEXT("Dnd5eItemReference")) && FindBrowserText(Root, Prefix))
 		{
 			return StaticCastSharedRef<SButton>(Root);
 		}
 		auto* Children = Root->GetChildren();
 		for (int32 Index = 0; Index < Children->Num(); ++Index)
 		{
-			if (auto Found = FindButtonWithCaption(Children->GetChildAt(Index), Prefix)) { return Found; }
+			if (auto Found = FindLinkWithCaption(Children->GetChildAt(Index), Prefix)) { return Found; }
 		}
 		return nullptr;
 	}
@@ -388,7 +422,12 @@ bool FDnd5eItemBrowserWidgetTest::RunTest(const FString& Parameters)
 	FBrowserFiles Files;
 	if (!TestTrue(TEXT("Write item and group fixture"), Files.Write(TEXT(R"({
 		"item":[{"name":"Invented Compass","source":"SYN","rarity":"rare","charges":2,"type":"M|SYN",
-			"attachedSpells":["Invented Ember|SYN-FIRST"],"entries":["Compass overview text."]}],
+			"attachedSpells":["Invented Ember|SYN-FIRST"],"entries":["Compass overview text."],
+			"additionalEntries":[{"type":"entries","name":"Compass Activities","entries":[
+				{"type":"list","items":[{"type":"item","name":"Using the compass","entries":[
+					{"type":"table","caption":"Compass","colLabels":["Activity","DC"],"rows":[["Read north",10],["Read south",15]]}
+				]}]}
+			]}]}],
 		"itemGroup":[{"name":"Invented Family","source":"SYN","rarity":"rare","items":["Invented Compass|SYN"],
 			"entries":["Family overview text."]}],
 		"itemType":[{"name":"Invented Definition","abbreviation":"M","source":"SYN","entries":["Definition overview text."]}]
@@ -437,14 +476,44 @@ bool FDnd5eItemBrowserWidgetTest::RunTest(const FString& Parameters)
 	if (!TestNotNull(TEXT("Item selection uses typed wrapper"), ItemSelection)) { return false; }
 	TestTrue(TEXT("Exact selected item retains typed charges"), ItemSelection->Item.Header.RecordId == ItemId &&
 		ItemSelection->Item.ChargeData.Charges.Fixed == 2);
+	const auto GetOverview = [&Browser]()
+	{
+		const auto Description = FindTaggedWidget(Browser.ToSharedRef(), TEXT("Dnd5eItemDescription"));
+		return Description ? ReadRichText(Description.ToSharedRef()) : FString();
+	};
 	TestTrue(TEXT("Selected item populates the readable overview"),
-		FindBrowserText(Browser.ToSharedRef(), TEXT("Compass overview text.\n\nDefinition overview text.")).IsValid());
-	auto DefinitionButton = FindButtonWithCaption(Browser.ToSharedRef(), TEXT("Type: M | SYN"));
-	if (!TestTrue(TEXT("Matched definition can be followed"), DefinitionButton && DefinitionButton->IsEnabled())) { return false; }
-	DefinitionButton->SimulateClick();
-	TestTrue(TEXT("Definition click shows the typed description preview"),
-		FindBrowserText(Browser.ToSharedRef(), TEXT("Invented Definition\nDefinition overview text.")).IsValid());
-	DefinitionButton.Reset();
+		GetOverview().Contains(TEXT("Compass overview text.")) && GetOverview().Contains(TEXT("Definition overview text.")));
+
+	const auto Description = FindTaggedWidget(Browser.ToSharedRef(), TEXT("Dnd5eItemDescription"));
+	const auto Grid = Description ? FindTaggedWidget(Description.ToSharedRef(), TEXT("Dnd5eContentTable")) : nullptr;
+	TestTrue(TEXT("A nested additional-entry table renders six cells in a Slate grid"),
+		Grid && Grid->GetChildren()->Num() == 6 && ReadRichText(Grid.ToSharedRef()).Contains(TEXT("Activity")) &&
+		ReadRichText(Grid.ToSharedRef()).Contains(TEXT("Read south")));
+
+	auto DefinitionLink = FindLinkWithCaption(Browser.ToSharedRef(), TEXT("Type: M | SYN"));
+	if (!TestTrue(TEXT("Matched definition is a hyperlink"), DefinitionLink && DefinitionLink->IsEnabled())) { return false; }
+	if (auto Tooltip = DefinitionLink->GetToolTip())
+	{
+		Tooltip->OnOpening();
+		TestTrue(TEXT("Definition tooltip shows the target and its description"),
+			FindBrowserText(Tooltip->AsWidget(), TEXT("Invented Definition")).IsValid() &&
+			FindBrowserText(Tooltip->AsWidget(), TEXT("Definition overview text.")).IsValid());
+		Tooltip->OnClosed();
+	}
+	else { AddError(TEXT("The definition link has no tooltip.")); }
+	DefinitionLink->SimulateClick();
+	const auto FindPreviewWindow = [](const FString& Title) -> TSharedPtr<SWindow>
+	{
+		for (const auto& Window : FSlateApplication::Get().GetTopLevelWindows())
+		{
+			if (Window->GetTitle().ToString() == Title) { return Window; }
+		}
+		return nullptr;
+	};
+	auto PreviewWindow = FindPreviewWindow(TEXT("Invented Definition"));
+	if (!TestTrue(TEXT("Definition click opens a window with the typed description"),
+		PreviewWindow && ReadRichText(PreviewWindow->GetContent()).Contains(TEXT("Definition overview text.")))) { return false; }
+	DefinitionLink.Reset();
 
 	{
 		auto* SpellSession = GEditor->GetEditorSubsystem<UDnd5eEditorDatasetSubsystem>();
@@ -457,34 +526,17 @@ bool FDnd5eItemBrowserWidgetTest::RunTest(const FString& Parameters)
 		if (!Install(*this, *SpellFixture, Records)) { return false; }
 		FScopedBrowserCatalog RestoreSpell(*SpellSession, *SpellProperty, nullptr);
 		SpellSession->OnCatalogChanged().Broadcast();
-		auto SpellButton = FindButtonWithCaption(Browser.ToSharedRef(), TEXT("Spell: Invented Ember"));
-		if (!TestTrue(TEXT("Unavailable spells remain visible and disabled"), SpellButton && !SpellButton->IsEnabled())) { return false; }
+		TestTrue(TEXT("Unavailable spells remain visible as text"),
+			FindBrowserText(Browser.ToSharedRef(), TEXT("Spell: Invented Ember")).IsValid() &&
+			!FindLinkWithCaption(Browser.ToSharedRef(), TEXT("Spell: Invented Ember")));
 		SpellProperty->SetObjectPropertyValue_InContainer(SpellSession, SpellFixture.Get());
 		SpellSession->OnCatalogChanged().Broadcast();
-		SpellButton = FindButtonWithCaption(Browser.ToSharedRef(), TEXT("Spell: Invented Ember"));
-		if (!TestTrue(TEXT("Spell reload enables the link without reselecting the item"), SpellButton && SpellButton->IsEnabled())) { return false; }
-
-		const FTabId SpellTabId(TEXT("Dnd5eSpellBrowser"));
-		const bool bHadTab = FGlobalTabmanager::Get()->FindExistingLiveTab(SpellTabId).IsValid();
-		auto Tab = FGlobalTabmanager::Get()->TryInvokeTab(SpellTabId);
-		if (!TestTrue(TEXT("Production spell tab opens"), Tab.IsValid())) { return false; }
-		ON_SCOPE_EXIT { if (!bHadTab) { Tab->RequestCloseTab(); } };
-		auto SpellSearch = StaticCastSharedPtr<SSearchBox>(FindWidget(Tab->GetContent(), TEXT("SSearchBox")));
-		auto SpellDetails = StaticCastSharedPtr<IDetailsView>(FindWidget(Tab->GetContent(), TEXT("SDetailsView")));
-		if (!TestTrue(TEXT("Spell tab has search and details"), SpellSearch && SpellDetails)) { return false; }
-		SpellSearch->SetText(FText::FromString(TEXT("Frost")));
-		SpellButton->SimulateClick();
-		const auto& Selected = SpellDetails->GetSelectedObjects();
-		const auto* Spell = Selected.Num() == 1 ? Cast<UDnd5eSpellBrowserSelection>(Selected[0].Get()) : nullptr;
-		TestTrue(TEXT("Link reveals and selects the exact spell in the visible tab"),
-			SpellSearch->GetText().IsEmpty() && Spell && Spell->Spell.Header.RecordId == Records[0].Header.RecordId);
-		TestTrue(TEXT("Navigation also updates the visible spell card"),
-			FindBrowserText(Tab->GetContent(), TEXT("Invented Ember")).IsValid() &&
-			!FindBrowserText(Tab->GetContent(), TEXT("Select a spell.")).IsValid());
-		SpellSearch->SetText(FText::FromString(TEXT("Frost")));
-		TestTrue(TEXT("Spell search clears the previous card"),
-			FindBrowserText(Tab->GetContent(), TEXT("Select a spell.")).IsValid() &&
-			SpellDetails->GetSelectedObjects().IsEmpty());
+		auto SpellLink = FindLinkWithCaption(Browser.ToSharedRef(), TEXT("Spell: Invented Ember"));
+		if (!TestTrue(TEXT("Spell reload enables the link without reselecting the item"), SpellLink && SpellLink->IsEnabled())) { return false; }
+		SpellLink->SimulateClick();
+		TestTrue(TEXT("Spell click reuses the floating card and keeps the selected item"),
+			FindPreviewWindow(TEXT("Invented Ember")) == PreviewWindow &&
+			Details->GetSelectedObjects().Num() == 1 && Details->GetSelectedObjects()[0].Get() == ItemSelection);
 	}
 	TestFalse(TEXT("Details editing is disabled"), Details->GetIsPropertyEditingEnabledDelegate().Execute());
 	TWeakObjectPtr<UDnd5eItemBrowserSelection> WeakItem = ItemSelection;
@@ -499,29 +551,27 @@ bool FDnd5eItemBrowserWidgetTest::RunTest(const FString& Parameters)
 	Search->SetText(FText::FromString(TEXT(" FAMILY ")));
 	if (!TestTrue(TEXT("Search selects the matching row set and clears stale details"),
 		List->GetItems().Num() == 1 && List->GetSelectedItems().IsEmpty() && Details->GetSelectedObjects().IsEmpty() &&
-		!FindBrowserText(Browser.ToSharedRef(), TEXT("Compass overview text.")).IsValid() &&
-		!FindBrowserText(Browser.ToSharedRef(), TEXT("Invented Definition\n")).IsValid())) { return false; }
+		GetOverview().IsEmpty())) { return false; }
 	List->SetSelection(List->GetItems()[0]);
 	if (!TestEqual(TEXT("Group selection installs one details object"), Details->GetSelectedObjects().Num(), 1)) { return false; }
 	const auto* Group = Cast<UDnd5eItemGroupBrowserSelection>(Details->GetSelectedObjects()[0].Get());
 	TestTrue(TEXT("Group selection exposes its authored members"), Group && Group->Group.Members.Num() == 1 &&
 		Group->Group.Details.Header.RecordId == List->GetItems()[0]->Id);
 	TestTrue(TEXT("Group selection builds the overview from common details"),
-		FindBrowserText(Browser.ToSharedRef(), TEXT("Family overview text.")).IsValid());
-	auto MemberButton = FindButtonWithCaption(Browser.ToSharedRef(), TEXT("Member: Invented Compass"));
-	if (!TestTrue(TEXT("The matched member has an enabled button"), MemberButton && MemberButton->IsEnabled())) { return false; }
-	MemberButton->SimulateClick();
-	TestTrue(TEXT("Following a member clears an excluding search and selects the exact item"),
-		Search->GetText().IsEmpty() && List->GetSelectedItems().Num() == 1 && List->GetSelectedItems()[0]->Id == ItemId &&
-		FindBrowserText(Browser.ToSharedRef(), TEXT("Compass overview text.")).IsValid());
-	MemberButton.Reset();
-	Search->SetText(FText::FromString(TEXT(" FAMILY ")));
-	if (!TestEqual(TEXT("Group remains searchable after navigation"), List->GetItems().Num(), 1)) { return false; }
-	List->SetSelection(List->GetItems()[0]);
+		GetOverview().Contains(TEXT("Family overview text.")));
+	auto MemberLink = FindLinkWithCaption(Browser.ToSharedRef(), TEXT("Member: Invented Compass"));
+	if (!TestTrue(TEXT("The matched member has an enabled hyperlink"), MemberLink && MemberLink->IsEnabled())) { return false; }
+	const auto GroupId = List->GetSelectedItems()[0]->Id;
+	MemberLink->SimulateClick();
+	TestTrue(TEXT("Following a member opens its card and preserves the group and search"),
+		FindPreviewWindow(TEXT("Invented Compass")) == PreviewWindow &&
+		Search->GetText().ToString() == TEXT(" FAMILY ") && List->GetSelectedItems().Num() == 1 &&
+		List->GetSelectedItems()[0]->Id == GroupId && GetOverview().Contains(TEXT("Family overview text.")));
+	MemberLink.Reset();
 	Session->OnCatalogChanged().Broadcast();
 	TestTrue(TEXT("Reload notification clears details and preserves active search"),
 		List->GetItems().Num() == 1 && Details->GetSelectedObjects().IsEmpty() && List->GetSelectedItems().IsEmpty() &&
-		!FindBrowserText(Browser.ToSharedRef(), TEXT("Family overview text.")).IsValid());
+		GetOverview().IsEmpty());
 	TWeakPtr<SDnd5eItemBrowser> WeakBrowser = Browser;
 	List.Reset(); Search.Reset(); Details.Reset(); Browser.Reset();
 	TestFalse(TEXT("Releasing browser removes its shared callback"), WeakBrowser.IsValid());
@@ -713,7 +763,7 @@ bool FDnd5eItemBrowserLinkStatusTest::RunTest(const FString& Parameters)
 	Absent.bHasSource = true;
 	Absent.SourceId = TEXT("SYN");
 
-	const auto Links = Dnd5eItemBrowserLinks::Build(Group.Details, &Group, Catalog.Get(), nullptr, nullptr);
+	const auto Links = Dnd5eItemBrowserLinks::Build(Group.Details, &Group, {.Items = Catalog.Get()});
 	if (!TestEqual(TEXT("All authored members stay visible"), Links.Num(), 3)) { return false; }
 	TestTrue(TEXT("Omitted source never authorizes a target"), !Links[0].Target.IsSet() && Links[0].Status.ToString() == TEXT("Source omitted"));
 	TestTrue(TEXT("Ambiguity never picks a candidate"), !Links[1].Target.IsSet() && Links[1].Status.ToString() == TEXT("Multiple item matches"));
@@ -765,6 +815,134 @@ bool FDnd5eItemDefinitionPreviewTest::RunTest(const FString& Parameters)
 	const FString Isolated = Dnd5eItemBrowserDetails::Build(Item, Definitions.Get()).Description.ToString();
 	TestEqual(TEXT("An unrelated namespace cannot contribute definition text"), Isolated,
 		FString(TEXT("Direct rules.\n\nExtra item rules.\n\nSupplement rules.")));
+	return !HasAnyErrors();
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDnd5eItemReferencePreviewTest, "Dnd5e.Editor.ItemBrowser.ReferencePreviews",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+bool FDnd5eItemReferencePreviewTest::RunTest(const FString& Parameters)
+{
+	FDnd5eJsonDocument Document;
+	Document.Context.DatasetNamespace = TEXT("item-preview");
+	Document.Context.RelativeFilePath = TEXT("items.json");
+	Document.JsonText = TEXT(R"json({
+		"itemProperty":[
+			{"abbreviation":"V","source":"PHB","entries":[{"type":"entries","name":"Versatile","entries":["Classic property rules."]}]},
+			{"name":"Versatile","abbreviation":"V","source":"XPHB","entries":["Revised property rules."]}
+		],
+		"item":[
+			{"name":"Invented Bow","source":"PHB","rarity":"none","property":["V"],"ammoType":"fixture arrow|PHB",
+			"baseItem":"fixture arrow|PHB","attachedSpells":{"charges":{"1":["invented beacon"]}},
+			"entries":["Use {@item fixture arrow|XPHB|revised <arrow>}. See {@itemProperty V||Versatile} or {@item fixture arrow|OTHER|unavailable arrow}."]},
+			{"name":"Fixture Arrow","source":"PHB","rarity":"none","entries":["Classic ammunition."]},
+			{"name":"Fixture Arrow","source":"XPHB","rarity":"none","page":123,"entries":["Revised ammunition."]}
+		]
+	})json");
+	const auto Main = FDnd5eJsonItemReader::ReadAtIndex(Document, 0);
+	const auto Classic = FDnd5eJsonItemReader::ReadAtIndex(Document, 1);
+	const auto Revised = FDnd5eJsonItemReader::ReadAtIndex(Document, 2);
+	auto* Items = NewObject<UDnd5eItemCatalogObject>();
+	auto* Definitions = NewObject<UDnd5eItemDefinitionCatalogObject>();
+	TArray<FDnd5eDiagnostic> Diagnostics;
+	if (!TestTrue(TEXT("Load two editions plus property definitions"),
+		Main.Status == EDnd5eJsonReadStatus::Success && Classic.Status == EDnd5eJsonReadStatus::Success &&
+		Revised.Status == EDnd5eJsonReadStatus::Success && Items->ReplaceRecords({Main.Item, Classic.Item, Revised.Item}, {}, Diagnostics) &&
+		UDnd5eJsonItemDefinitionCatalogLibrary::BuildItemDefinitionCatalog(Definitions, Document, Diagnostics))) { return false; }
+
+	FDnd5eJsonSpellReadRequest SpellRequest;
+	SpellRequest.Context = Document.Context;
+	SpellRequest.Context.RelativeFilePath = TEXT("spells.json");
+	SpellRequest.SpellIndex = 0;
+	SpellRequest.JsonText = TEXT(R"json({"spell":[{"name":"Invented Beacon","source":"PHB","level":0,"school":"V",
+		"time":[{"number":1,"unit":"action"}],"range":{"type":"point","distance":{"type":"self"}},
+		"components":{"v":true},"duration":[{"type":"instant"}],"entries":["An invented beacon."]}]})json");
+	const auto Spell = FDnd5eJsonSpellReader::ReadSpell(SpellRequest);
+	auto* Spells = NewObject<UDnd5eSpellCatalogObject>();
+	if (!TestTrue(TEXT("Load the classic attached spell"), Spell.Status == EDnd5eJsonReadStatus::Success &&
+		Spells->ReplaceSpells({Spell.Spell}, Diagnostics))) { return false; }
+	const Dnd5eBrowserReferences::FCatalogs Catalogs{.Spells = Spells, .Items = Items, .ItemDefinitions = Definitions};
+	TArray<FDnd5eRecordId> InlineIds;
+	const Dnd5eBrowserText::FReferenceLink Resolve = [&](const FDnd5eReferenceContent& Reference) -> TOptional<int32>
+	{
+		const auto Id = Dnd5eBrowserReferences::Resolve(Catalogs, Document.Context.DatasetNamespace, Reference);
+		return Id.IsSet() ? TOptional<int32>(InlineIds.AddUnique(Id.GetValue())) : TOptional<int32>{};
+	};
+	const auto Overview = Dnd5eItemBrowserDetails::Build(Main.Item, Definitions);
+	const FString Markup = Dnd5eBrowserText::FormatRichDescription(Overview.DescriptionBlocks, false, &Resolve).ToString();
+	TestTrue(TEXT("Item aliases are escaped and link to the authored edition"),
+		InlineIds.Num() == 2 && InlineIds[0] == Revised.Item.Header.RecordId &&
+		Markup.Contains(TEXT("target=\"0\">revised &lt;arrow&gt;</>")) && Markup.Contains(TEXT("target=\"1\">Versatile</>")));
+	TestTrue(TEXT("An absent publication stays as visible text"), Markup.Contains(TEXT("or unavailable arrow.")));
+
+	const auto Links = Dnd5eItemBrowserLinks::Build(Main.Item, nullptr, Catalogs);
+	TestEqual(TEXT("Base item, ammunition, property and spell each produce a structured link"), Links.Num(), 4);
+	if (Links.Num() == 4)
+	{
+		TestTrue(TEXT("Base item and ammunition preserve their classic publication"),
+			Links[0].Target.IsSet() && Links[0].Target.GetValue() == Classic.Item.Header.RecordId &&
+			Links[1].Target.IsSet() && Links[1].Target.GetValue() == Classic.Item.Header.RecordId);
+		TestTrue(TEXT("A source-less attached spell uses the 5e.tools PHB default"),
+			Links[3].Target.IsSet() && Links[3].Target.GetValue() == Spell.Spell.Header.RecordId);
+		Dnd5eBrowserReferences::FPreview Definition;
+		TestTrue(TEXT("A source-less classic property previews its PHB entry"),
+			Links[2].Target.IsSet() && Dnd5eBrowserReferences::ReadPreview(Catalogs, Links[2].Target.GetValue(), Definition) &&
+			Definition.Title.ToString() == TEXT("Versatile") && Definition.SourceId == TEXT("PHB") &&
+			Definition.Body.ToString() == TEXT("Classic property rules."));
+	}
+	Dnd5eBrowserReferences::FPreview Preview;
+	TestTrue(TEXT("Hover and click share publication-specific preview text"),
+		Dnd5eBrowserReferences::ReadPreview(Catalogs, Revised.Item.Header.RecordId, Preview) &&
+		Preview.Title.ToString() == TEXT("Fixture Arrow") && Preview.SourceId == TEXT("XPHB") &&
+		Preview.Source.ToString() == TEXT("XPHB p. 123") && Preview.Body.ToString() == TEXT("Revised ammunition."));
+	return !HasAnyErrors();
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDnd5eItemTableSnapshotTest, "Dnd5e.Editor.ItemBrowser.LocalDefinitionTitlesAndTables",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+bool FDnd5eItemTableSnapshotTest::RunTest(const FString& Parameters)
+{
+	FString Root;
+	if (!FParse::Value(FCommandLine::Get(), TEXT("Dnd5eSpellLinksDataRoot="), Root)) { return true; }
+	FDnd5eJsonDocument Document;
+	Document.Context.DatasetNamespace = TEXT("item-table-snapshot");
+	Document.Context.RelativeFilePath = TEXT("items-base.json");
+	if (!TestTrue(TEXT("Load the local base item document"), FFileHelper::LoadFileToString(Document.JsonText, *(Root / TEXT("items-base.json"))))) { return false; }
+	auto* Definitions = NewObject<UDnd5eItemDefinitionCatalogObject>();
+	TArray<FDnd5eDiagnostic> Diagnostics;
+	if (!TestTrue(TEXT("Read local item definitions"), UDnd5eJsonItemDefinitionCatalogLibrary::BuildItemDefinitionCatalog(
+		Definitions, Document, Diagnostics))) { return false; }
+	int32 UntitledProperties = 0;
+	for (const auto& Id : Definitions->GetDefinitionIds())
+	{
+		FDnd5eItemPropertyDefinition Property;
+		if (Id.Category != Dnd5e::Category::ItemProperty || !Definitions->TryGetProperty(Id, Property) || !Property.Header.DisplayName.IsEmpty()) { continue; }
+		const auto* First = Property.Description.IsEmpty() ? nullptr : Property.Description[0].Payload.GetPtr<FDnd5eSectionContent>();
+		if (!First) { continue; }
+		++UntitledProperties;
+		Dnd5eBrowserReferences::FPreview Preview;
+		const FString ExpectedTitle = Dnd5eBrowserText::FormatInlines(First->Heading);
+		TestTrue(*Id.SourceKey, Dnd5eBrowserReferences::ReadPreview({.ItemDefinitions = Definitions}, Id, Preview) &&
+			!ExpectedTitle.IsEmpty() && Preview.Title.ToString() == ExpectedTitle && !Preview.Body.ToString().StartsWith(ExpectedTitle + TEXT("\n")));
+	}
+	TestTrue(TEXT("The local dataset exercises missing names from both editions"), UntitledProperties >= 26);
+
+	const auto Base = FDnd5eJsonBaseItemReader::Read(Document);
+	const auto* Cobbler = Base.Items.FindByPredicate([](const FDnd5eItem& Item)
+	{
+		return Item.Header.DisplayName == TEXT("Cobbler's Tools") && !Item.Header.Provenance.IsEmpty() &&
+			Item.Header.Provenance[0].SourceId == TEXT("PHB");
+	});
+	if (!TestNotNull(TEXT("Find the classic Cobbler's Tools"), Cobbler)) { return false; }
+	const auto Overview = Dnd5eItemBrowserDetails::Build(*Cobbler, Definitions);
+	const auto Body = SNew(SVerticalBox);
+	Dnd5eBrowserContent::Content(*Body, Overview.DescriptionBlocks);
+	const auto Table = FindTaggedWidget(Body, TEXT("Dnd5eContentTable"));
+	TestTrue(TEXT("Cobbler's Tools has a two-column grid with distinct DC cells"),
+		Table && Table->GetChildren()->Num() == 6 &&
+		FindBrowserText(Table.ToSharedRef(), TEXT("Activity")).IsValid() &&
+		FindBrowserText(Table.ToSharedRef(), TEXT("DC")).IsValid() &&
+		FindBrowserText(Table.ToSharedRef(), TEXT("10")).IsValid() &&
+		FindBrowserText(Table.ToSharedRef(), TEXT("15")).IsValid());
 	return !HasAnyErrors();
 }
 

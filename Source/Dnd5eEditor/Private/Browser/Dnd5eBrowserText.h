@@ -11,12 +11,14 @@ struct FDnd5eTableRollRange;
 struct FDnd5eRecordHeader;
 struct FDnd5eReferenceContent;
 enum class EDnd5eCurrency : uint8;
+enum class EDnd5eListMarkerStyle : uint8;
 
 namespace Dnd5eBrowserText
 {
 	inline constexpr int32 MaxPreviewChars = 32768;
 
 	FString FormatNumber(const FDnd5eNumber& Number);
+	FString FormatListMarker(EDnd5eListMarkerStyle Style, int64 Number);
 	FString FormatTableRoll(const FDnd5eTableRollRange& Range);
 	FString FormatCurrency(EDnd5eCurrency Currency);
 	FString FormatDistance(const FDnd5eDistance& Distance);

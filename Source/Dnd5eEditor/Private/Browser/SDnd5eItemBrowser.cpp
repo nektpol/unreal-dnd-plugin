@@ -2,6 +2,9 @@
 
 #include "Browser/SDnd5eItemBrowser.h"
 #include "Browser/Dnd5eItemBrowserSelection.h"
+#include "Browser/Dnd5eBrowserReferenceWidgets.h"
+#include "Browser/Dnd5eBrowserContent.h"
+#include "Browser/Dnd5eBrowserStyles.h"
 #include "DetailsViewArgs.h"
 #include "Dnd5eTags.h"
 #include "Editor.h"
@@ -18,9 +21,16 @@
 #include "Widgets/Layout/SBox.h"
 #include "Widgets/Layout/SExpandableArea.h"
 #include "Widgets/Layout/SScrollBox.h"
-#include "Dnd5eEditor.h"
 #include "Subsystems/Dnd5eEditorDatasetSubsystem.h"
-#include "Widgets/Input/SButton.h"
+#include "Subsystems/Dnd5eEditorBestiaryDatasetSubsystem.h"
+#include "Subsystems/VariantRules/Dnd5eEditorVariantRuleDatasetSubsystem.h"
+#include "Subsystems/Decks/Dnd5eEditorDeckDatasetSubsystem.h"
+#include "Subsystems/Vehicles/Dnd5eEditorVehicleDatasetSubsystem.h"
+#include "Subsystems/Tables/Dnd5eEditorTableDatasetSubsystem.h"
+#include "Subsystems/Classes/Dnd5eEditorClassDatasetSubsystem.h"
+#include "Subsystems/TrapsHazards/Dnd5eEditorTrapHazardDatasetSubsystem.h"
+#include "Widgets/Input/SHyperlink.h"
+#include "Styling/SlateStyle.h"
 #include "Styling/CoreStyle.h"
 #include "Widgets/Layout/SSeparator.h"
 
@@ -81,6 +91,10 @@ void SDnd5eItemBrowser::Construct(const FArguments& InArgs)
 							[
 								SNew(STextBlock)
 								.Text(this, &SDnd5eItemBrowser::GetDetailTitle)
+								.ColorAndOpacity_Lambda([this]()
+								{
+									return Overview.Title.IsEmpty() ? FSlateColor::UseForeground() : Dnd5eBrowserStyles::GetTitleColor();
+								})
 								.Font(FCoreStyle::GetDefaultFontStyle(TEXT("Bold"), 18))
 								.AutoWrapText(true)
 							]
@@ -88,6 +102,7 @@ void SDnd5eItemBrowser::Construct(const FArguments& InArgs)
 							[
 								SNew(STextBlock)
 								.Text(this, &SDnd5eItemBrowser::GetDetailSource)
+								.ColorAndOpacity_Lambda([this]() { return Dnd5eBrowserStyles::GetSourceColor(Overview.SourceId); })
 								.Visibility_Lambda([this]() { return Overview.Source.IsEmpty() ? EVisibility::Collapsed : EVisibility::Visible; })
 							]
 						]
@@ -121,24 +136,17 @@ void SDnd5eItemBrowser::Construct(const FArguments& InArgs)
 						]
 						+ SScrollBox::Slot().Padding(0, 0, 0, 8)
 						[
-							SNew(SSeparator)
+							SNew(SSeparator).SeparatorImage(FCoreStyle::Get().GetBrush("WhiteBrush"))
+							.Thickness(1).ColorAndOpacity(FLinearColor(FColor(204, 158, 76)))
 							.Visibility_Lambda([this]() { return Overview.Title.IsEmpty() ? EVisibility::Collapsed : EVisibility::Visible; })
 						]
 						+ SScrollBox::Slot()
 						[
-							SNew(STextBlock).Text(this, &SDnd5eItemBrowser::GetDetailDescription).AutoWrapText(true)
-							.Visibility_Lambda([this]() { return Overview.Description.IsEmpty() ? EVisibility::Collapsed : EVisibility::Visible; })
+							SAssignNew(DescriptionBox, SVerticalBox).Tag(TEXT("Dnd5eItemDescription"))
 						]
 						+ SScrollBox::Slot().Padding(0, 12, 0, 0)
 						[
 							SAssignNew(ReferenceBox, SVerticalBox)
-						]
-						+ SScrollBox::Slot().Padding(0, 8, 0, 0)
-						[
-							SNew(STextBlock)
-							.Text_Lambda([this]() { return ReferencePreview; })
-							.AutoWrapText(true)
-							.Visibility_Lambda([this]() { return ReferencePreview.IsEmpty() ? EVisibility::Collapsed : EVisibility::Visible; })
 						]
 					]
 					+ SVerticalBox::Slot().AutoHeight().Padding(8, 0, 0, 0)
@@ -166,18 +174,41 @@ void SDnd5eItemBrowser::Construct(const FArguments& InArgs)
 	{
 		CatalogChangedHandle = Subsystem->OnCatalogChanged().AddSP(this, &SDnd5eItemBrowser::RefreshCatalog);
 	}
-	SpellDatasetSubsystem = GEditor ? GEditor->GetEditorSubsystem<UDnd5eEditorDatasetSubsystem>() : nullptr;
-	if (auto* Spells = SpellDatasetSubsystem.Get())
+	const auto Subscribe = [this]<typename T>(TWeakObjectPtr<T>& Session, FDelegateHandle& Handle)
 	{
-		SpellCatalogChangedHandle = Spells->OnCatalogChanged().AddSP(this, &SDnd5eItemBrowser::RebuildReferences);
-	}
+		Session = GEditor ? GEditor->GetEditorSubsystem<T>() : nullptr;
+		if (auto* Subsystem = Session.Get())
+		{
+			Handle = Subsystem->OnCatalogChanged().AddSP(this, &SDnd5eItemBrowser::RebuildReferences);
+		}
+	};
+	Subscribe(SpellDatasetSubsystem, SpellCatalogChangedHandle);
+	Subscribe(BestiarySession, BestiaryCatalogChangedHandle);
+	Subscribe(RuleSession, RuleCatalogChangedHandle);
+	Subscribe(DeckSession, DeckCatalogChangedHandle);
+	Subscribe(VehicleSession, VehicleCatalogChangedHandle);
+	Subscribe(TrapHazardSession, TrapHazardCatalogChangedHandle);
+	Subscribe(ClassSession, ClassCatalogChangedHandle);
+	Subscribe(TableSession, TableCatalogChangedHandle);
 	RefreshCatalog();
 }
 
 SDnd5eItemBrowser::~SDnd5eItemBrowser()
 {
 	if (auto* Subsystem = DatasetSubsystem.Get()) { Subsystem->OnCatalogChanged().Remove(CatalogChangedHandle); }
-	if (auto* Spells = SpellDatasetSubsystem.Get()) { Spells->OnCatalogChanged().Remove(SpellCatalogChangedHandle); }
+	const auto Unsubscribe = [](const auto& Session, FDelegateHandle Handle)
+	{
+		if (auto* Subsystem = Session.Get()) { Subsystem->OnCatalogChanged().Remove(Handle); }
+	};
+	Unsubscribe(SpellDatasetSubsystem, SpellCatalogChangedHandle);
+	Unsubscribe(BestiarySession, BestiaryCatalogChangedHandle);
+	Unsubscribe(RuleSession, RuleCatalogChangedHandle);
+	Unsubscribe(DeckSession, DeckCatalogChangedHandle);
+	Unsubscribe(VehicleSession, VehicleCatalogChangedHandle);
+	Unsubscribe(TrapHazardSession, TrapHazardCatalogChangedHandle);
+	Unsubscribe(ClassSession, ClassCatalogChangedHandle);
+	Unsubscribe(TableSession, TableCatalogChangedHandle);
+	Dnd5eBrowserReferenceWidgets::CloseWindow(ReferencePreviewWindow);
 }
 
 void SDnd5eItemBrowser::RefreshCatalog()
@@ -215,14 +246,12 @@ void SDnd5eItemBrowser::HandleSelectionChanged(FDnd5eItemBrowserRowPtr Row, ESel
 	const auto* Subsystem = DatasetSubsystem.Get();
 	const auto* Catalog = Subsystem ? Subsystem->GetItemCatalog() : nullptr;
 	if (!Row.IsValid() || !IsValid(Catalog)) { return; }
-	const auto* Definitions = Subsystem ? Subsystem->GetDefinitionCatalog() : nullptr;
 	if (Row->Id.Category == Dnd5e::Category::ItemGroup.GetTag())
 	{
 		FDnd5eItemGroup Group;
 		if (!Catalog->TryGetGroup(Row->Id, Group)) { return; }
 		auto* Selection = NewObject<UDnd5eItemGroupBrowserSelection>();
 		Selection->Group = MoveTemp(Group);
-		Overview = Dnd5eItemBrowserDetails::Build(Selection->Group.Details, Definitions);
 		SelectedData.Reset(Selection);
 	}
 	else
@@ -231,7 +260,6 @@ void SDnd5eItemBrowser::HandleSelectionChanged(FDnd5eItemBrowserRowPtr Row, ESel
 		if (!Catalog->TryGetItem(Row->Id, Item)) { return; }
 		auto* Selection = NewObject<UDnd5eItemBrowserSelection>();
 		Selection->Item = MoveTemp(Item);
-		Overview = Dnd5eItemBrowserDetails::Build(Selection->Item, Definitions);
 		SelectedData.Reset(Selection);
 	}
 	DetailsView->SetObject(SelectedData.Get());
@@ -242,7 +270,7 @@ void SDnd5eItemBrowser::ClearDetails()
 {
 	DetailsView->SetObject(nullptr);
 	SelectedData.Reset();
-	ReferencePreview = FText::GetEmpty();
+	if (DescriptionBox.IsValid()) { DescriptionBox->ClearChildren(); }
 	if (ReferenceBox.IsValid()) { ReferenceBox->ClearChildren(); }
 	Overview = {};
 	if (OverviewScroll.IsValid()) { OverviewScroll->ScrollToStart(); }
@@ -261,89 +289,90 @@ FText SDnd5eItemBrowser::GetDetailTitle() const
 	return Overview.Title.IsEmpty() ? LOCTEXT("SelectItem", "Select an item or group.") : Overview.Title;
 }
 
+Dnd5eBrowserReferences::FCatalogs SDnd5eItemBrowser::GetReferenceCatalogs() const
+{
+	const auto* Items = DatasetSubsystem.Get();
+	return {
+		SpellDatasetSubsystem.IsValid() ? SpellDatasetSubsystem->GetCatalog() : nullptr,
+		Items ? Items->GetItemCatalog() : nullptr,
+		BestiarySession.IsValid() ? BestiarySession->GetCatalog() : nullptr,
+		RuleSession.IsValid() ? RuleSession->GetCatalog() : nullptr,
+		Items ? Items->GetDefinitionCatalog() : nullptr,
+		DeckSession.IsValid() ? DeckSession->GetCatalog() : nullptr,
+		VehicleSession.IsValid() ? VehicleSession->GetCatalog() : nullptr,
+		TableSession.IsValid() ? TableSession->GetCatalog() : nullptr,
+		ClassSession.IsValid() ? ClassSession->GetCatalog() : nullptr,
+		ClassSession.IsValid() ? ClassSession->GetOptionCatalog() : nullptr,
+		TrapHazardSession.IsValid() ? TrapHazardSession->GetCatalog() : nullptr
+	};
+}
+
 void SDnd5eItemBrowser::RebuildReferences()
 {
-	if (!ReferenceBox.IsValid()) { return; }
+	DescriptionBox->ClearChildren();
 	ReferenceBox->ClearChildren();
-	ReferencePreview = FText::GetEmpty();
 	const auto* Group = Cast<UDnd5eItemGroupBrowserSelection>(SelectedData.Get());
 	const auto* Item = Cast<UDnd5eItemBrowserSelection>(SelectedData.Get());
 	const FDnd5eItem* Record = Group ? &Group->Group.Details : (Item ? &Item->Item : nullptr);
 	if (!Record) { return; }
 
-	const auto* ItemSession = DatasetSubsystem.Get();
-	const auto* SpellSession = SpellDatasetSubsystem.Get();
-	const auto Links = Dnd5eItemBrowserLinks::Build(*Record, Group ? &Group->Group : nullptr,
-		ItemSession ? ItemSession->GetItemCatalog() : nullptr,
-		ItemSession ? ItemSession->GetDefinitionCatalog() : nullptr,
-		SpellSession ? SpellSession->GetCatalog() : nullptr);
+	using namespace Dnd5eBrowserReferenceWidgets;
+	const auto Catalogs = GetReferenceCatalogs();
+	const auto InlineIds = MakeShared<TArray<FDnd5eRecordId>>();
+	const Dnd5eBrowserText::FReferenceLink Resolve = [&](const FDnd5eReferenceContent& Reference) -> TOptional<int32>
+	{
+		const auto Id = Dnd5eBrowserReferences::Resolve(Catalogs, Record->Header.RecordId.DatasetNamespace, Reference);
+		return Id.IsSet() ? TOptional<int32>(InlineIds->AddUnique(Id.GetValue())) : TOptional<int32>{};
+	};
+	Overview = Dnd5eItemBrowserDetails::Build(*Record, Catalogs.ItemDefinitions);
+	const auto& Styles = Dnd5eBrowserStyles::GetContentTextStyles();
+	const auto Decorators = MakeDecorators(InlineIds,
+		FOpenPreview::CreateSP(this, &SDnd5eItemBrowser::OpenReferencePreview),
+		FMakeTooltip::CreateSP(this, &SDnd5eItemBrowser::MakeReferenceToolTip));
+	const Dnd5eBrowserContent::FLinks ContentLinks{Resolve, Decorators};
+	if (Overview.DescriptionBlocks.IsEmpty()) { Dnd5eBrowserContent::Text(*DescriptionBox, Overview.Description); }
+	else { Dnd5eBrowserContent::Content(*DescriptionBox, Overview.DescriptionBlocks, 0, &ContentLinks); }
+
+	const auto Links = Dnd5eItemBrowserLinks::Build(*Record, Group ? &Group->Group : nullptr, Catalogs);
 	for (const auto& Link : Links)
 	{
-		const FText Caption = FText::Format(LOCTEXT("LinkCaption", "{0} — {1}"), Link.Label, Link.Status);
-		ReferenceBox->AddSlot().AutoHeight().Padding(0, 0, 0, 4)
-		[
-			SNew(SButton)
-			.IsEnabled(Link.Target.IsSet())
-			.OnClicked(this, &SDnd5eItemBrowser::FollowReference, Link)
+		if (Link.Target.IsSet())
+		{
+			const auto Id = Link.Target.GetValue();
+			ReferenceBox->AddSlot().AutoHeight().HAlign(HAlign_Left).Padding(0, 0, 0, 4)
 			[
-				SNew(STextBlock).Text(Caption).AutoWrapText(true)
-			]
-		];
+				SNew(SHyperlink).Tag(TEXT("Dnd5eItemReference")).Text(Link.Label).Style(&Styles.GetWidgetStyle<FHyperlinkStyle>(TEXT("Hyperlink")))
+				.ToolTip(MakeReferenceToolTip(Id))
+				.OnNavigate_Lambda([Open = FOpenPreview::CreateSP(this, &SDnd5eItemBrowser::OpenReferencePreview), Id]() { Open.ExecuteIfBound(Id); })
+			];
+		}
+		else
+		{
+			ReferenceBox->AddSlot().AutoHeight().HAlign(HAlign_Left).Padding(0, 0, 0, 4)
+			[
+				SNew(STextBlock).AutoWrapText(true)
+				.Text(FText::Format(LOCTEXT("LinkCaption", "{0} — {1}"), Link.Label, Link.Status))
+			];
+		}
 	}
 }
 
-FReply SDnd5eItemBrowser::FollowReference(FDnd5eItemBrowserLink Link)
+TSharedRef<IToolTip> SDnd5eItemBrowser::MakeReferenceToolTip(const FDnd5eRecordId& Id)
 {
-	if (!Link.Target.IsSet()) { return FReply::Handled(); }
-	const FDnd5eRecordId Id = Link.Target.GetValue();
-	switch (Link.Kind)
+	using namespace Dnd5eBrowserReferenceWidgets;
+	return MakeTooltip(FReadPreview::CreateSPLambda(this, [this, Id](Dnd5eBrowserReferences::FPreview& Preview)
 	{
-	case EDnd5eItemBrowserLinkKind::Member:
-		if (SelectItemById(Id)) { return FReply::Handled(); }
-		break;
-	case EDnd5eItemBrowserLinkKind::Spell:
-		if (FModuleManager::GetModuleChecked<FDnd5eEditorModule>("Dnd5eEditor").OpenSpellById(Id))
-		{
-			return FReply::Handled();
-		}
-		break;
-	case EDnd5eItemBrowserLinkKind::Definition:
-		if (const auto* Session = DatasetSubsystem.Get())
-		{
-			if (const auto* Catalog = Session->GetDefinitionCatalog())
-			{
-				FText Title, Description;
-				if (Dnd5eItemBrowserLinks::ReadDefinition(*Catalog, Id, Title, Description))
-				{
-					ReferencePreview = FText::Format(LOCTEXT("DefinitionPreview", "{0}\n{1}"), Title, Description);
-					return FReply::Handled();
-				}
-			}
-		}
-		break;
-	}
-	ReferencePreview = LOCTEXT("ReferenceUnavailable", "The target is no longer available in the active catalog.");
-	return FReply::Handled();
+		return Dnd5eBrowserReferences::ReadPreview(GetReferenceCatalogs(), Id, Preview);
+	}));
 }
 
-bool SDnd5eItemBrowser::SelectItemById(const FDnd5eRecordId& Id)
+void SDnd5eItemBrowser::OpenReferencePreview(const FDnd5eRecordId& Id)
 {
-	const auto* Session = DatasetSubsystem.Get();
-	const auto* Catalog = Session ? Session->GetItemCatalog() : nullptr;
-	FDnd5eItem Record;
-	if (!Catalog || !Catalog->TryGetItem(Id, Record)) { return false; }
-	auto FindRow = [&]() { return Model.GetRows().FindByPredicate([&Id](const auto& Row) { return Row->Id == Id; }); };
-	const auto* Found = FindRow();
-	if (!Found)
+	Dnd5eBrowserReferences::FPreview Preview;
+	if (Dnd5eBrowserReferences::ReadPreview(GetReferenceCatalogs(), Id, Preview))
 	{
-		SearchBox->SetText(FText::GetEmpty());
-		Found = FindRow();
+		Dnd5eBrowserReferenceWidgets::OpenWindow(SharedThis(this), Preview, ReferencePreviewWindow);
 	}
-	if (!Found) { return false; }
-	const FDnd5eItemBrowserRowPtr Row = *Found;
-	ListView->SetSelection(Row);
-	ListView->RequestScrollIntoView(Row);
-	return true;
 }
 
 #undef LOCTEXT_NAMESPACE

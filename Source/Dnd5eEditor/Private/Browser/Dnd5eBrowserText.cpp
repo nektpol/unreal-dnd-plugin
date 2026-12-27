@@ -297,26 +297,6 @@ namespace Dnd5eBrowserText
 			}
 		}
 
-		FString FormatListMarker(EDnd5eListMarkerStyle Style, int64 Number)
-		{
-			if (Style == EDnd5eListMarkerStyle::None) { return {}; }
-			if (Style == EDnd5eListMarkerStyle::Decimal) { return FString::Printf(TEXT("%lld. "), Number); }
-			if (Style == EDnd5eListMarkerStyle::LowerRoman || Style == EDnd5eListMarkerStyle::UpperRoman)
-			{
-				// Use decimal outside the conventional Roman range; never expand unbounded values.
-				if (Number < 1 || Number > 3999) { return FString::Printf(TEXT("%lld. "), Number); }
-				const int32 Values[] = {1000, 900, 500, 400, 100, 90, 50, 40, 10, 9, 5, 4, 1};
-				const TCHAR* Digits[] = {TEXT("M"), TEXT("CM"), TEXT("D"), TEXT("CD"), TEXT("C"), TEXT("XC"), TEXT("L"), TEXT("XL"), TEXT("X"), TEXT("IX"), TEXT("V"), TEXT("IV"), TEXT("I")};
-				FString Roman;
-				for (int32 Index = 0; Index < UE_ARRAY_COUNT(Values); ++Index)
-				{
-					while (Number >= Values[Index]) { Roman += Digits[Index]; Number -= Values[Index]; }
-				}
-				return (Style == EDnd5eListMarkerStyle::LowerRoman ? Roman.ToLower() : Roman) + TEXT(". ");
-			}
-			return TEXT("\u2022 ");
-		}
-
 		void AppendPreviewBlocks(TConstArrayView<FDnd5eContentBlock> Blocks, FPreviewWriter& Writer,
 			int32 Depth, FInlineEmphasis Emphasis = {}, bool bTrailingNewline = true)
 		{
@@ -439,6 +419,26 @@ namespace Dnd5eBrowserText
 				if (bTrailingNewline || &Block != &Blocks.Last()) { Writer.Append({}, TEXT("\n")); }
 			}
 		}
+	}
+
+	FString FormatListMarker(EDnd5eListMarkerStyle Style, int64 Number)
+	{
+		if (Style == EDnd5eListMarkerStyle::None) { return {}; }
+		if (Style == EDnd5eListMarkerStyle::Decimal) { return FString::Printf(TEXT("%lld. "), Number); }
+		if (Style == EDnd5eListMarkerStyle::LowerRoman || Style == EDnd5eListMarkerStyle::UpperRoman)
+		{
+			// Use decimal outside the conventional Roman range; never expand unbounded values.
+			if (Number < 1 || Number > 3999) { return FString::Printf(TEXT("%lld. "), Number); }
+			const int32 Values[] = {1000, 900, 500, 400, 100, 90, 50, 40, 10, 9, 5, 4, 1};
+			const TCHAR* Digits[] = {TEXT("M"), TEXT("CM"), TEXT("D"), TEXT("CD"), TEXT("C"), TEXT("XC"), TEXT("L"), TEXT("XL"), TEXT("X"), TEXT("IX"), TEXT("V"), TEXT("IV"), TEXT("I")};
+			FString Roman;
+			for (int32 Index = 0; Index < UE_ARRAY_COUNT(Values); ++Index)
+			{
+				while (Number >= Values[Index]) { Roman += Digits[Index]; Number -= Values[Index]; }
+			}
+			return (Style == EDnd5eListMarkerStyle::LowerRoman ? Roman.ToLower() : Roman) + TEXT(". ");
+		}
+		return TEXT("\u2022 ");
 	}
 
 	void AppendBlocks(const TArray<FDnd5eContentBlock>& Blocks, FString& Out, int32 Depth)

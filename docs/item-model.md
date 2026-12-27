@@ -337,3 +337,12 @@ Call Load Item Catalog with an absolute local dataset root, a dataset namespace,
 One selected path can serve more than one role. For example, a file containing both base items and definitions can appear in both Base Files and Definition Files. Repeating a path within one role fails. A normalized path reused across roles is read once, and each document keeps the relative filename for its role. The loader accepts at most 1,024 file selections, with limits of 16 MiB per file and 64 MiB across file reads.
 
 A successful result contains fresh item and definition catalog objects and their counts. Retain both object references for later lookups. A failure returns diagnostics, null catalog references, and zero counts. Previously returned objects remain available to callers. Separate loads can retain different namespaces and variant edition policies. [Native and Blueprint loader](../Source/Dnd5eJson/Public/Readers/Items/Dnd5eJsonItemCatalogLoader.h)
+
+
+## Item Browser references
+
+Resolved links in the item description and reference list appear in blue. Hover for a short record preview and click to open a floating card while keeping the current item selected. Both views show the record's publication and page when available. The card title uses the shared gold accent and known publications use their own colors.
+
+The browser links group members, base items, ammunition, capacity items, attached spells, item types, properties, masteries, and the available related catalog records. The description includes links from additional and supplementary entries and any appended definition text. Load the related catalogs in Library Hub with the same dataset namespace. Missing or ambiguous references stay readable.
+
+When an item definition stores its name in the first rules heading, the browser uses that heading as the card title and shows the rules below it. The item overview and floating cards render typed tables as grids, including tables nested in descriptions and additional entries.

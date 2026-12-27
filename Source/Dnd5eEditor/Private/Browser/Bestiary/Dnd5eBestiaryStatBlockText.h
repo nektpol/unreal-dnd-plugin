@@ -3,7 +3,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
-#include "Browser/Bestiary/Dnd5eBestiaryReferences.h"
+#include "Browser/Dnd5eBrowserReferences.h"
 
 struct FDnd5eCreature;
 struct FDnd5eCreatureDefenseList;
@@ -43,6 +43,6 @@ namespace Dnd5eBestiaryStatBlockText
 	};
 
 	FString FormatDefenses(const FDnd5eCreatureDefenseList& List);
-	FStatBlock Build(const FDnd5eCreature& Creature, const Dnd5eBestiaryReferences::FCatalogs& Catalogs = {});
+	FStatBlock Build(const FDnd5eCreature& Creature, const Dnd5eBrowserReferences::FCatalogs& Catalogs = {});
 	FText Format(const FDnd5eCreature& Creature);
 }

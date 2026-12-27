@@ -2,11 +2,10 @@
 
 #include "Browser/Bestiary/SDnd5eBestiaryBrowser.h"
 #include "Browser/Dnd5eBrowserText.h"
-#include "Framework/Application/SlateApplication.h"
+#include "Browser/Dnd5eBrowserReferenceWidgets.h"
 #include "Subsystems/Dnd5eEditorDatasetSubsystem.h"
 #include "Subsystems/Dnd5eEditorItemDatasetSubsystem.h"
 #include "Subsystems/VariantRules/Dnd5eEditorVariantRuleDatasetSubsystem.h"
-#include "Widgets/SWindow.h"
 #include "Editor.h"
 #include "Styling/AppStyle.h"
 #include "Subsystems/Dnd5eEditorBestiaryDatasetSubsystem.h"
@@ -37,7 +36,6 @@
 #include "Styling/SlateStyle.h"
 #include "Widgets/Layout/SBorder.h"
 #include "Widgets/Text/SRichTextBlock.h"
-#include "Widgets/SToolTip.h"
 #include "Browser/Dnd5eBrowserStyles.h"
 #include "Widgets/Layout/SGridPanel.h"
 #include "Widgets/Layout/SExpandableArea.h"
@@ -49,23 +47,6 @@ namespace
     using FBestiaryArtwork=Dnd5eBrowserArtwork::FArtwork;
     TSharedPtr<FBestiaryArtwork> LoadLocalArtwork(const FDnd5eMediaReference& Resource,const FString& Root,float MaxDisplaySize)
     { return Dnd5eBrowserArtwork::LoadLocal(Resource,Root,MaxDisplaySize); }
-
-    FSlateColor GetBestiarySourceColor(const FDnd5eRecordHeader& Header)
-    {
-        if (!Header.Provenance.IsEmpty())
-        {
-            const FString& SourceId = Header.Provenance[0].SourceId;
-            if (SourceId.Equals(TEXT("MM"), ESearchCase::CaseSensitive))
-            {
-                return FSlateColor(FLinearColor(FColor(126, 202, 139)));
-            }
-            if (SourceId.Equals(TEXT("XMM"), ESearchCase::CaseSensitive))
-            {
-                return FSlateColor(FLinearColor(FColor(128, 182, 242)));
-            }
-        }
-        return FSlateColor::UseForeground();
-    }
 
     TSharedRef<SWidget> MakeStatBlockDivider()
     {
@@ -88,92 +69,6 @@ namespace
             .Justification(Justification)
             .AutoWrapText(true);
     }
-
-    const FDnd5eRecordId* GetReferenceTarget(const FSlateHyperlinkRun::FMetadata& Metadata, const TArray<FDnd5eRecordId>& Links)
-    {
-        const FString* Target = Metadata.Find(TEXT("target"));
-        int32 Index;
-        return Target && LexTryParseString(Index, **Target) && Links.IsValidIndex(Index) ? &Links[Index] : nullptr;
-    }
-
-    TSharedRef<SWidget> MakeReferenceCard(const Dnd5eBestiaryReferences::FPreview& Details, bool bTooltip)
-    {
-        const FSlateColor Gold(FLinearColor(FColor(239, 191, 107)));
-        const FSlateColor Blue(FLinearColor(FColor(132, 192, 247)));
-        FString Body = Details.Body.ToString();
-        if (bTooltip && Body.Len() > 900)
-        {
-            Body.LeftInline(900);
-            Body.TrimEndInline();
-            Body += TEXT("…");
-        }
-
-        auto Card = SNew(SVerticalBox);
-        Card->AddSlot().AutoHeight().Padding(0, 0, 0, 5)
-        [
-            SNew(SHorizontalBox)
-            + SHorizontalBox::Slot().FillWidth(1).Padding(0, 0, 8, 0)
-            [
-                SNew(STextBlock).Text(Details.Title).ColorAndOpacity(Gold)
-                .Font(FCoreStyle::GetDefaultFontStyle(TEXT("Bold"), bTooltip ? 14 : 18)).AutoWrapText(true)
-            ]
-            + SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)
-            [
-                SNew(STextBlock).Text(Details.Source).ColorAndOpacity(Blue)
-            ]
-        ];
-        if (!Details.Subtitle.IsEmpty())
-        {
-            Card->AddSlot().AutoHeight().Padding(0, 0, 0, 5)
-            [
-                SNew(STextBlock).Text(Details.Subtitle).AutoWrapText(true)
-                .Font(FCoreStyle::GetDefaultFontStyle(TEXT("Italic"), 10))
-            ];
-        }
-        if (!Details.Facts.IsEmpty())
-        {
-            Card->AddSlot().AutoHeight().Padding(0, 0, 0, 5)
-            [
-                SNew(STextBlock).Text(Details.Facts).AutoWrapText(true)
-            ];
-        }
-        if (!Body.IsEmpty())
-        {
-            Card->AddSlot().AutoHeight().Padding(0, 2, 0, 5)[MakeStatBlockDivider()];
-            Card->AddSlot().AutoHeight()
-            [
-                SNew(STextBlock).Text(FText::FromString(MoveTemp(Body))).AutoWrapText(true)
-            ];
-        }
-        return SNew(SBorder).BorderImage(FCoreStyle::Get().GetBrush("WhiteBrush"))
-            .BorderBackgroundColor(FLinearColor(FColor(33, 38, 48))).Padding(12)[Card];
-    }
-
-    class SBestiaryReferenceToolTip : public SToolTip
-    {
-    public:
-        DECLARE_DELEGATE_RetVal_OneParam(bool, FReadPreview, Dnd5eBestiaryReferences::FPreview&);
-
-        void Construct(SToolTip::FArguments Arguments, FReadPreview InReadPreview)
-        {
-            ReadPreview = MoveTemp(InReadPreview);
-            SToolTip::Construct(Arguments.Text(LOCTEXT("ReferenceUnavailable", "Reference unavailable")));
-        }
-
-        void OnOpening() override
-        {
-            Dnd5eBestiaryReferences::FPreview Preview;
-            if (ReadPreview.IsBound() && ReadPreview.Execute(Preview))
-            {
-                SetContentWidget(SNew(SBox).WidthOverride(380)[MakeReferenceCard(Preview, true)]);
-            }
-        }
-
-        void OnClosed() override { ResetContentWidget(); }
-
-    private:
-        FReadPreview ReadPreview;
-    };
 
     TSharedRef<SWidget> MakeAbilityScoreRow(const TArray<Dnd5eBestiaryStatBlockText::FAbility>& Abilities)
     {
@@ -556,6 +451,7 @@ TSharedRef<SWidget> SDnd5eBestiaryBrowser::MakeCreatureHeading()
             .Font(FCoreStyle::GetDefaultFontStyle(TEXT("Bold"), 18))
             .ColorAndOpacity(FSlateColor(FLinearColor(FColor(231, 181, 83))))
             .Text_Lambda([this]() { return CardTitle; })
+            .ColorAndOpacity(Dnd5eBrowserStyles::GetTitleColor())
             .AutoWrapText(true)
         ]
         + SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(8, 0, 0, 0)
@@ -728,7 +624,7 @@ SDnd5eBestiaryBrowser::~SDnd5eBestiaryBrowser()
     }
 }
 
-Dnd5eBestiaryReferences::FCatalogs SDnd5eBestiaryBrowser::GetReferenceCatalogs() const
+Dnd5eBrowserReferences::FCatalogs SDnd5eBestiaryBrowser::GetReferenceCatalogs() const
 {
     return {
         SpellSession.IsValid() ? SpellSession->GetCatalog() : nullptr,
@@ -756,49 +652,26 @@ void SDnd5eBestiaryBrowser::RefreshReferenceLinks()
 
 TArray<TSharedRef<ITextDecorator>> SDnd5eBestiaryBrowser::MakeReferenceDecorators(TSharedRef<const TArray<FDnd5eRecordId>> Links)
 {
-    const auto Click = FSlateHyperlinkRun::FOnClick::CreateSPLambda(this, [this, Links](const FSlateHyperlinkRun::FMetadata& Metadata)
-    {
-        if (const auto* Id = GetReferenceTarget(Metadata, *Links)) { OpenReferencePreview(*Id); }
-    });
-    const auto Hover = FSlateHyperlinkRun::FOnGenerateTooltip::CreateSPLambda(this,
-        [this, Links](const FSlateHyperlinkRun::FMetadata& Metadata) -> TSharedRef<IToolTip>
-        {
-            const auto* Id = GetReferenceTarget(Metadata, *Links);
-            if (!Id) { return SNew(SToolTip).Text(LOCTEXT("ReferenceUnavailable", "Reference unavailable")); }
-            return MakeReferenceToolTip(*Id);
-        });
-    return { FHyperlinkDecorator::Create(TEXT("dnd5e-reference"), Click, {}, Hover) };
+    using namespace Dnd5eBrowserReferenceWidgets;
+    return MakeDecorators(Links,
+        FOpenPreview::CreateSPLambda(this, [this](const FDnd5eRecordId& Id) { OpenReferencePreview(Id); }),
+        FMakeTooltip::CreateSPLambda(this, [this](const FDnd5eRecordId& Id) { return MakeReferenceToolTip(Id); }));
 }
 
 TSharedRef<IToolTip> SDnd5eBestiaryBrowser::MakeReferenceToolTip(FDnd5eRecordId Id)
 {
-    return SNew(SBestiaryReferenceToolTip, SBestiaryReferenceToolTip::FReadPreview::CreateSPLambda(this,
-        [this, Id = MoveTemp(Id)](Dnd5eBestiaryReferences::FPreview& Preview)
-        {
-            return Dnd5eBestiaryReferences::ReadPreview(GetReferenceCatalogs(), Id, Preview);
-        }));
+    using namespace Dnd5eBrowserReferenceWidgets;
+    return MakeTooltip(FReadPreview::CreateSPLambda(this, [this, Id = MoveTemp(Id)](Dnd5eBrowserReferences::FPreview& Preview)
+    {
+        return Dnd5eBrowserReferences::ReadPreview(GetReferenceCatalogs(), Id, Preview);
+    }));
 }
 
 bool SDnd5eBestiaryBrowser::OpenReferencePreview(const FDnd5eRecordId& Id)
 {
-    Dnd5eBestiaryReferences::FPreview Details;
-    if (!FSlateApplication::IsInitialized() || !Dnd5eBestiaryReferences::ReadPreview(GetReferenceCatalogs(), Id, Details)) { return false; }
-    const auto Content = SNew(SScrollBox) + SScrollBox::Slot()[MakeReferenceCard(Details, false)];
-    if (auto Window = ReferencePreviewWindow.Pin())
-    {
-        Window->SetTitle(Details.Title);
-        Window->SetContent(Content);
-        Window->BringToFront();
-        return true;
-    }
-
-    auto Window = SNew(SWindow).Title(Details.Title).ClientSize(FVector2D(480, 480))
-        .SupportsMaximize(false).SupportsMinimize(false)[Content];
-    auto& Slate = FSlateApplication::Get();
-    if (auto Parent = Slate.FindWidgetWindow(SharedThis(this))) { Slate.AddWindowAsNativeChild(Window, Parent.ToSharedRef()); }
-    else { Slate.AddWindow(Window); }
-    ReferencePreviewWindow = Window;
-    return true;
+    Dnd5eBrowserReferences::FPreview Preview;
+    return Dnd5eBrowserReferences::ReadPreview(GetReferenceCatalogs(), Id, Preview) &&
+        Dnd5eBrowserReferenceWidgets::OpenWindow(SharedThis(this), Preview, ReferencePreviewWindow);
 }
 
 void SDnd5eBestiaryBrowser::RefreshCatalog()
@@ -1008,7 +881,7 @@ void SDnd5eBestiaryBrowser::ShowCreature(const FDnd5eCreature& Creature)
     if (DetailsPages->GetActiveWidgetIndex() == 2) { RebuildImages(); }
     CardTitle = FText::FromString(Creature.Header.DisplayName);
     CardSource = Dnd5eBrowserText::FormatSource(Creature.Header);
-    CardSourceColor = GetBestiarySourceColor(Creature.Header);
+    CardSourceColor = Dnd5eBrowserStyles::GetSourceColor(Creature.Header.Provenance.IsEmpty() ? FString() : Creature.Header.Provenance[0].SourceId);
     SelectedTokens.Reset();
     if (Creature.Token.Kind != EDnd5eMediaReferenceKind::Unspecified) { SelectedTokens.Add(Creature.Token); }
     SelectedTokens.Append(Creature.AlternateTokens);
@@ -1042,7 +915,7 @@ void SDnd5eBestiaryBrowser::RebuildInfo(const FDnd5eCreature& Creature)
     const auto Links = MakeShared<TArray<FDnd5eRecordId>>();
     const Dnd5eBrowserText::FReferenceLink Resolve = [&](const FDnd5eReferenceContent& Reference) -> TOptional<int32>
     {
-        const auto Id = Dnd5eBestiaryReferences::Resolve(Catalogs, Creature.Header.RecordId.DatasetNamespace, Reference);
+        const auto Id = Dnd5eBrowserReferences::Resolve(Catalogs, Creature.Header.RecordId.DatasetNamespace, Reference);
         return Id.IsSet() ? TOptional<int32>(Links->AddUnique(Id.GetValue())) : TOptional<int32>{};
     };
     const auto Decorators = MakeReferenceDecorators(Links);

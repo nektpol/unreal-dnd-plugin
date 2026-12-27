@@ -6,6 +6,32 @@
 
 namespace Dnd5eBrowserStyles
 {
+    FSlateColor GetTitleColor()
+    {
+        return FLinearColor(FColor(239, 191, 107));
+    }
+
+    FSlateColor GetSourceColor(const FString& SourceId)
+    {
+        static const TMap<FString, FColor> Colors = {
+            {TEXT("PHB"), FColor(132, 192, 247)}, {TEXT("XPHB"), FColor(240, 176, 90)},
+            {TEXT("DMG"), FColor(202, 156, 235)}, {TEXT("XDMG"), FColor(236, 135, 148)},
+            {TEXT("MM"), FColor(126, 202, 139)}, {TEXT("XMM"), FColor(128, 182, 242)},
+            {TEXT("XGE"), FColor(224, 178, 83)}, {TEXT("TCE"), FColor(239, 168, 109)},
+            {TEXT("VGM"), FColor(175, 181, 191)}, {TEXT("MTF"), FColor(102, 202, 211)},
+            {TEXT("MPMM"), FColor(123, 191, 213)}, {TEXT("FTD"), FColor(237, 130, 123)},
+            {TEXT("ERLW"), FColor(222, 138, 119)}, {TEXT("SCAG"), FColor(150, 203, 151)},
+            {TEXT("GOS"), FColor(137, 193, 172)}, {TEXT("WDH"), FColor(229, 198, 104)},
+            {TEXT("COS"), FColor(222, 154, 222)}, {TEXT("MOT"), FColor(178, 191, 111)},
+            {TEXT("EGW"), FColor(207, 159, 181)}, {TEXT("IDROTF"), FColor(168, 208, 222)},
+            {TEXT("BGDIA"), FColor(241, 150, 124)}, {TEXT("VRGR"), FColor(242, 123, 134)},
+            {TEXT("SRD"), FColor(173, 194, 212)}, {TEXT("SRD51"), FColor(173, 194, 212)},
+            {TEXT("SRD52"), FColor(173, 194, 212)}
+        };
+        if (const auto* Color = Colors.Find(SourceId.ToUpper())) { return FLinearColor(*Color); }
+        return FSlateColor::UseForeground();
+    }
+
     const FSlateStyleSet& GetContentTextStyles()
     {
         static const TUniquePtr<FSlateStyleSet> Styles = []

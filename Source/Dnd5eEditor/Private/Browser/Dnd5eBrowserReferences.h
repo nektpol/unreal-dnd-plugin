@@ -3,15 +3,22 @@
 
 #include "CoreMinimal.h"
 #include "Records/Dnd5eRecordId.h"
+#include "Content/Dnd5eContentType.h"
 
 class UDnd5eCreatureCatalogObject;
+class UDnd5eDeckCatalogObject;
+class UDnd5eVehicleCatalogObject;
 class UDnd5eItemCatalogObject;
 class UDnd5eItemDefinitionCatalogObject;
 class UDnd5eRuleDefinitionCatalogObject;
+class UDnd5eTableCatalogObject;
+class UDnd5eClassCatalogObject;
+class UDnd5eOptionCatalogObject;
+class UDnd5eTrapHazardCatalogObject;
 class UDnd5eSpellCatalogObject;
 struct FDnd5eReferenceContent;
 
-namespace Dnd5eBestiaryReferences
+namespace Dnd5eBrowserReferences
 {
 	struct FCatalogs
 	{
@@ -20,6 +27,12 @@ namespace Dnd5eBestiaryReferences
 		const UDnd5eCreatureCatalogObject* Creatures = nullptr;
 		const UDnd5eRuleDefinitionCatalogObject* Rules = nullptr;
 		const UDnd5eItemDefinitionCatalogObject* ItemDefinitions = nullptr;
+		const UDnd5eDeckCatalogObject* Decks = nullptr;
+		const UDnd5eVehicleCatalogObject* Vehicles = nullptr;
+		const UDnd5eTableCatalogObject* Tables = nullptr;
+		const UDnd5eClassCatalogObject* Classes = nullptr;
+		const UDnd5eOptionCatalogObject* Options = nullptr;
+		const UDnd5eTrapHazardCatalogObject* Hazards = nullptr;
 	};
 
 	struct FPreview
@@ -29,6 +42,8 @@ namespace Dnd5eBestiaryReferences
 		FText Subtitle;
 		FText Facts;
 		FText Body;
+		FString SourceId;
+		TArray<FDnd5eContentBlock> BodyBlocks;
 	};
 
 	TOptional<FDnd5eRecordId> Resolve(const FCatalogs& Catalogs, const FString& DatasetNamespace, const FDnd5eReferenceContent& Reference);

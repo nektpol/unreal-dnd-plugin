@@ -15,8 +15,16 @@ class UDnd5eEditorItemDatasetSubsystem;
 class SScrollBox;
 class SSearchBox;
 class SVerticalBox;
-class SSearchBox;
 class UDnd5eEditorDatasetSubsystem;
+class UDnd5eEditorBestiaryDatasetSubsystem;
+class UDnd5eEditorVariantRuleDatasetSubsystem;
+class UDnd5eEditorDeckDatasetSubsystem;
+class UDnd5eEditorVehicleDatasetSubsystem;
+class UDnd5eEditorTableDatasetSubsystem;
+class UDnd5eEditorClassDatasetSubsystem;
+class UDnd5eEditorTrapHazardDatasetSubsystem;
+class IToolTip;
+class SWindow;
 
 class SDnd5eItemBrowser : public SCompoundWidget
 {
@@ -47,19 +55,33 @@ private:
 	FText GetDetailClassification() const { return Overview.Classification; }
 	FText GetDetailEquipment() const { return Overview.Equipment; }
 	FText GetDetailFacts() const { return Overview.Facts; }
-	FText GetDetailDescription() const { return Overview.Description; }
 
 	FDnd5eItemBrowserDetails Overview;
 	TSharedPtr<SScrollBox> OverviewScroll;
 
 	void RebuildReferences();
-	FReply FollowReference(FDnd5eItemBrowserLink Link);
-	bool SelectItemById(const FDnd5eRecordId& Id);
+	Dnd5eBrowserReferences::FCatalogs GetReferenceCatalogs() const;
+	TSharedRef<IToolTip> MakeReferenceToolTip(const FDnd5eRecordId& Id);
+	void OpenReferencePreview(const FDnd5eRecordId& Id);
 
 	TSharedPtr<SSearchBox> SearchBox;
+	TSharedPtr<SVerticalBox> DescriptionBox;
 	TSharedPtr<SVerticalBox> ReferenceBox;
-	FText ReferencePreview;
+	TWeakPtr<SWindow> ReferencePreviewWindow;
 	TWeakObjectPtr<UDnd5eEditorDatasetSubsystem> SpellDatasetSubsystem;
+	TWeakObjectPtr<UDnd5eEditorBestiaryDatasetSubsystem> BestiarySession;
+	TWeakObjectPtr<UDnd5eEditorVariantRuleDatasetSubsystem> RuleSession;
+	TWeakObjectPtr<UDnd5eEditorDeckDatasetSubsystem> DeckSession;
+	TWeakObjectPtr<UDnd5eEditorVehicleDatasetSubsystem> VehicleSession;
+	TWeakObjectPtr<UDnd5eEditorTableDatasetSubsystem> TableSession;
+	FDelegateHandle TableCatalogChangedHandle;
+	TWeakObjectPtr<UDnd5eEditorClassDatasetSubsystem> ClassSession;
+	FDelegateHandle ClassCatalogChangedHandle;
+	TWeakObjectPtr<UDnd5eEditorTrapHazardDatasetSubsystem> TrapHazardSession;
+	FDelegateHandle TrapHazardCatalogChangedHandle;
 	FDelegateHandle SpellCatalogChangedHandle;
-
+	FDelegateHandle BestiaryCatalogChangedHandle;
+	FDelegateHandle RuleCatalogChangedHandle;
+	FDelegateHandle DeckCatalogChangedHandle;
+	FDelegateHandle VehicleCatalogChangedHandle;
 };

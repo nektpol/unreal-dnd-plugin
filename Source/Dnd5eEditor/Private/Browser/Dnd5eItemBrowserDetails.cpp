@@ -1,6 +1,7 @@
 // Developed by Neko Creative Technologies
 
 #include "Browser/Dnd5eItemBrowserDetails.h"
+#include "Browser/Dnd5eBrowserText.h"
 #include "Content/Dnd5eContentLibrary.h"
 #include "Dnd5eTags.h"
 #include "Catalog/Dnd5eItemDefinitionCatalogObject.h"
@@ -190,15 +191,17 @@ namespace
 			Selector.Abbreviation, Source, Id);
 	}
 
-	void AppendDescriptionSection(const TArray<FDnd5eContentBlock>& Blocks, FString& Out)
+	void AppendDescriptionSection(const TArray<FDnd5eContentBlock>& Blocks, FString& Out, TArray<FDnd5eContentBlock>& DescriptionBlocks)
 	{
-		if (Blocks.IsEmpty() || Out.Len() >= MaxPreviewChars) { return; }
+		if (Blocks.IsEmpty()) { return; }
+		DescriptionBlocks.Append(Blocks);
+		if (Out.Len() >= MaxPreviewChars) { return; }
 		if (!Out.IsEmpty()) { AppendPreview(Out, TEXT("\n")); }
 		AppendBlocks(Blocks, Out, 0);
 	}
 
 	void AppendDefinitionDescriptions(const FDnd5eItem& Item, const UDnd5eItemDefinitionCatalogObject& Definitions,
-		FString& Out)
+		FString& Out, TArray<FDnd5eContentBlock>& DescriptionBlocks)
 	{
 		FDnd5eRecordId Id;
 		if (Item.bHasType && TryGetPreviewDefinitionId(Item, Item.Type, Id))
@@ -206,21 +209,20 @@ namespace
 			FDnd5eItemTypeDefinition Type;
 			if (Definitions.TryGetType(Id, Type))
 			{
-				AppendDescriptionSection(Type.Description, Out);
-				for (const auto& Supplement : Type.Supplements) { AppendDescriptionSection(Supplement.Description, Out); }
+				AppendDescriptionSection(Type.Description, Out, DescriptionBlocks);
+				for (const auto& Supplement : Type.Supplements) { AppendDescriptionSection(Supplement.Description, Out, DescriptionBlocks); }
 			}
 		}
 
 		TSet<FDnd5eRecordId> SeenProperties;
 		for (const auto& Selector : Item.Properties)
 		{
-			if (Out.Len() >= MaxPreviewChars) { break; }
 			if (!TryGetPreviewDefinitionId(Item, Selector, Id) || SeenProperties.Contains(Id)) { continue; }
 			FDnd5eItemPropertyDefinition Property;
 			if (Definitions.TryGetProperty(Id, Property))
 			{
 				SeenProperties.Add(Id);
-				AppendDescriptionSection(Property.Description, Out);
+				AppendDescriptionSection(Property.Description, Out, DescriptionBlocks);
 			}
 		}
 	}
@@ -247,6 +249,7 @@ FDnd5eItemBrowserDetails Dnd5eItemBrowserDetails::Build(const FDnd5eItem& Item, 
 	FDnd5eItemBrowserDetails Result;
 	Result.Title = FText::FromString(Item.Header.DisplayName);
 	Result.Source = Dnd5eBrowserText::FormatSource(Item.Header);
+	Result.SourceId = Item.Header.Provenance.IsEmpty() ? FString() : Item.Header.Provenance[0].SourceId;
 	Result.Classification = FormatClassification(Item);
 
 	TArray<FString> Facts;
@@ -265,12 +268,12 @@ FDnd5eItemBrowserDetails Dnd5eItemBrowserDetails::Build(const FDnd5eItem& Item, 
 	Result.Equipment = FText::FromString(FString::Join(Equipment, TEXT("\n")));
 
 	FString Description;
-	Dnd5eBrowserText::AppendBlocks(Item.Description, Description, 0);
-	AppendDescriptionSection(Item.SourceDetails.AdditionalEntries, Description);
-	if (IsValid(Definitions)) { AppendDefinitionDescriptions(Item, *Definitions, Description); }
+	AppendDescriptionSection(Item.Description, Description, Result.DescriptionBlocks);
+	AppendDescriptionSection(Item.SourceDetails.AdditionalEntries, Description, Result.DescriptionBlocks);
+	if (IsValid(Definitions)) { AppendDefinitionDescriptions(Item, *Definitions, Description, Result.DescriptionBlocks); }
 	if (Item.bHasSupplementaryContent)
 	{
-		AppendDescriptionSection(Item.SupplementaryContent.Entries, Description);
+		AppendDescriptionSection(Item.SupplementaryContent.Entries, Description, Result.DescriptionBlocks);
 	}
 	Result.Description = Dnd5eBrowserText::FinishPreview(MoveTemp(Description));
 	return Result;

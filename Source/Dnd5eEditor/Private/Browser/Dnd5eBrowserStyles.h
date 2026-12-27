@@ -2,4 +2,10 @@
 #pragma once
 #include "CoreMinimal.h"
 class FSlateStyleSet;
-namespace Dnd5eBrowserStyles { const FSlateStyleSet& GetContentTextStyles(); }
+struct FSlateColor;
+namespace Dnd5eBrowserStyles
+{
+    const FSlateStyleSet& GetContentTextStyles();
+    FSlateColor GetTitleColor();
+    FSlateColor GetSourceColor(const FString& SourceId);
+}

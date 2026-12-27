@@ -103,7 +103,7 @@ bool FDnd5eBestiarySpellLinksSnapshotTest::RunTest(const FString& Parameters)
 	auto* Rules = NewObject<UDnd5eRuleDefinitionCatalogObject>();
 	if (!TestTrue(TEXT("Local shared definitions load"),
 		UDnd5eJsonRuleDefinitionLibrary::LoadCatalog(Rules, RuleRequest).Status == EDnd5eJsonReadStatus::Success)) { return false; }
-	const Dnd5eBestiaryReferences::FCatalogs Catalogs{.Spells = Catalog, .Rules = Rules};
+	const Dnd5eBrowserReferences::FCatalogs Catalogs{.Spells = Catalog, .Rules = Rules};
 
 	for (const bool bRevised : {false, true})
 	{
@@ -136,9 +136,9 @@ bool FDnd5eBestiarySpellLinksSnapshotTest::RunTest(const FString& Parameters)
 		{
 			TestTrue(TEXT("Charmed has an interactive stat-block run"), Card.FactsMarkup.ToString().Contains(
 				FString::Printf(TEXT("<a id=\"dnd5e-reference\" target=\"%d\">charmed</>"), CharmedIndex)));
-			Dnd5eBestiaryReferences::FPreview Preview;
+			Dnd5eBrowserReferences::FPreview Preview;
 			TestTrue(TEXT("The same Charmed record provides a nonempty hover and click preview"),
-				Dnd5eBestiaryReferences::ReadPreview(Catalogs, Card.Links[CharmedIndex], Preview) &&
+				Dnd5eBrowserReferences::ReadPreview(Catalogs, Card.Links[CharmedIndex], Preview) &&
 				Preview.Title.ToString() == TEXT("Charmed") && Preview.Source.ToString().Contains(ExpectedSource) && !Preview.Body.IsEmpty());
 		}
 	}
