@@ -25,6 +25,8 @@ FDnd5eJsonItemCatalogLoadRequest UDnd5eEditorItemDatasetSettings::MakeLoadReques
 	Request.BaseFiles = MakeRelativeItemFileList(BaseFiles, DatasetRoot.Path);
 	Request.ItemFiles = MakeRelativeItemFileList(ItemFiles, DatasetRoot.Path);
 	Request.DefinitionFiles = MakeRelativeItemFileList(DefinitionFiles, DatasetRoot.Path);
+	Request.VariantFiles = MakeRelativeItemFileList(VariantFiles, DatasetRoot.Path);
+	Request.VariantSelections = VariantSelections;
 	Request.SupplementFiles = MakeRelativeItemFileList(SupplementFiles, DatasetRoot.Path);
 	return Request;
 }

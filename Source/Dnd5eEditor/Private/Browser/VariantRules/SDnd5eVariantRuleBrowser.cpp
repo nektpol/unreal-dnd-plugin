@@ -21,6 +21,13 @@ namespace
 {
  FString RuleLabel(const FDnd5eRuleDefinition& R)
  {
+  if (R.Header.RecordId.Category != Dnd5e::Category::Rule)
+  {
+   FString Label = R.Header.RecordId.Category.ToString();
+   int32 Separator;
+   if (Label.FindLastChar(TEXT('.'), Separator)) { Label.RightChopInline(Separator + 1); }
+   return Label;
+  }
   FDnd5eVariantRuleDetails D;
   if (!UDnd5eRuleDefinitionLibrary::TryGetVariantRuleDetails(R,D)||D.RuleType==EDnd5eVariantRuleType::Unspecified) { return TEXT("Rule"); }
   return StaticEnum<EDnd5eVariantRuleType>()->GetDisplayNameTextByValue(static_cast<int64>(D.RuleType)).ToString()+TEXT(" rule");
@@ -44,13 +51,13 @@ FText SDnd5eVariantRuleBrowser::Summary() const
 {
  if (!Catalog()) { return FText::FromString(TEXT("Load the dataset to inspect variant rules.")); }
  const FString Prefix=Session->GetLastLoadResult().Status==EDnd5eJsonReadStatus::Failure?TEXT("Load failed. Previous data retained. "):TEXT("");
- return FText::FromString(Prefix+FString::Printf(TEXT("Showing %d of %d variant rules"),Rows.Num(),AllRows.Num()));
+ return FText::FromString(Prefix+FString::Printf(TEXT("Showing %d of %d rule definitions"),Rows.Num(),AllRows.Num()));
 }
 void SDnd5eVariantRuleBrowser::PopulateRows()
 {
  if (auto* C=Catalog())
  {
-  for (const auto& Id:C->QueryIds(TEXT(""),Dnd5e::Category::Rule,TEXT(""),TEXT("")))
+  for (const auto& Id:C->QueryIds(TEXT(""),FGameplayTag(),TEXT(""),TEXT("")))
   {
    FDnd5eRuleDefinition R;if (!C->TryGetDefinition(Id,R)) { continue; }
    auto Row=MakeShared<FDnd5ePublicationBrowserRow>();Row->Id=Id;Row->Name=R.Header.DisplayName;
@@ -67,6 +74,8 @@ void SDnd5eVariantRuleBrowser::SelectRecord(const FDnd5eRecordId* Id)
  if (!Id||!C||!C->TryGetDefinition(*Id,R)) { return; }
  Heading(*Pages[0],RuleLabel(R));
  Content(*Pages[0],R.Description);
+ if (R.bHasSupplementaryContent) { Content(*Pages[0],R.SupplementaryContent.Entries); }
+ if (R.Header.RecordId.Category != Dnd5e::Category::Rule) { return; }
  TArray<FDnd5eContentReferenceOccurrence> Refs;TArray<FDnd5eDiagnostic> Issues;
  if (!UDnd5eRuleDefinitionLibrary::CollectVariantRuleReferences(R,Refs,Issues))
  { Text(*Pages[2],FText::FromString(TEXT("Unable to collect references.")));return; }
@@ -86,6 +95,10 @@ void SDnd5eVariantRuleBrowser::BuildImages(SVerticalBox& Box)
 {
  TArray<FDnd5eContentBlock> Plates;
  Dnd5ePublicationArtwork::Illustrations(Selection->Record.Description,Plates);
+ if (Selection->Record.bHasSupplementaryContent)
+ {
+  Plates.Append(Selection->Record.SupplementaryContent.Images);
+ }
  if (Plates.IsEmpty()) { Text(Box,FText::FromString(TEXT("No illustrations supplied for this rule.")));return; }
  const FString Root=GetDefault<UDnd5eEditorVariantRuleDatasetSettings>()->ArtworkRoot.Path;
  Box.AddSlot().AutoHeight()[Dnd5eBrowserArtwork::MakeGallery(Plates,Root)];

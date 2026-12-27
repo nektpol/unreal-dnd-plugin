@@ -114,10 +114,12 @@ bool FDnd5eEditorDatasetSchemaTest::RunTest(const FString& Parameters)
 	TestFalse(TEXT("Settings cannot default to a shared DefaultConfig destination"), SettingsClass->HasAnyClassFlags(CLASS_DefaultConfig));
 	const TPair<const TCHAR*, const TCHAR*> Fields[] = {
 		{TEXT("DatasetRoot"), TEXT("FDirectoryPath")}, {TEXT("DatasetNamespace"), TEXT("FString")},
-		{TEXT("SpellFiles"), TEXT("TArray<FFilePath>")}, {TEXT("bHasAvailabilityLookup"), TEXT("bool")}, {TEXT("AvailabilityFile"), TEXT("FFilePath")}};
+		{TEXT("SpellFiles"), TEXT("TArray<FFilePath>")}, {TEXT("SpellFluffFiles"), TEXT("TArray<FFilePath>")},
+		{TEXT("EditionPolicyId"), TEXT("FString")}, {TEXT("EditionAssignments"), TEXT("TArray<FDnd5eSourceEditionAssignment>")},
+		{TEXT("bValidateContent"), TEXT("bool")}, {TEXT("bHasAvailabilityLookup"), TEXT("bool")}, {TEXT("AvailabilityFile"), TEXT("FFilePath")}};
 	int32 OwnFields = 0;
 	for (TFieldIterator<FProperty> It(SettingsClass); It; ++It) { if (It->GetOwnerStruct() == SettingsClass) { ++OwnFields; } }
-	TestEqual(TEXT("Exactly five editor selection fields"), OwnFields, 5);
+	TestEqual(TEXT("All editor selection fields are declared in the manifest"), OwnFields, static_cast<int32>(UE_ARRAY_COUNT(Fields)));
 	for (const auto& Field : Fields)
 	{
 		const FProperty* Property = FindFProperty<FProperty>(SettingsClass, Field.Key);

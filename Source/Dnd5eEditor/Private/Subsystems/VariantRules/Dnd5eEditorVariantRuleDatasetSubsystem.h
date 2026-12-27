@@ -18,7 +18,7 @@ class UDnd5eEditorVariantRuleDatasetSubsystem : public UEditorSubsystem
 {
  GENERATED_BODY()
 public:
- const FDnd5eEditorVariantRuleLoadResult& LoadSelection(const FString& Root,const FString& Namespace,bool bLoadHazards=false);
+ const FDnd5eEditorVariantRuleLoadResult& LoadSelection(const FString& Root,const FString& Namespace,bool bLoadHazards=false, bool bLoadSharedRules=false, bool bIncludeSharedRuleSupplementary=false);
  UDnd5eRuleDefinitionCatalogObject* GetCatalog() const { return Catalog; }
  int32 GetRecordCount() const { return Catalog?Catalog->GetDefinitionCount():0; }
  UDnd5eTrapHazardCatalogObject* GetHazards() const { return Hazards; }

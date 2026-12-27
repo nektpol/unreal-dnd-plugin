@@ -14,6 +14,14 @@ FDnd5eJsonSpellCatalogLoadRequest UDnd5eEditorDatasetSettings::MakeLoadRequest()
 	{
 		Request.SpellFiles.Add(Dnd5eEditorDatasetPaths::ToDatasetRelativePath(File.FilePath, DatasetRoot.Path));
 	}
+	Request.SpellFluffFiles.Reserve(SpellFluffFiles.Num());
+	for (const FFilePath& File : SpellFluffFiles)
+	{
+		Request.SpellFluffFiles.Add(Dnd5eEditorDatasetPaths::ToDatasetRelativePath(File.FilePath, DatasetRoot.Path));
+	}
+	Request.EditionPolicyId = EditionPolicyId;
+	Request.EditionAssignments = EditionAssignments;
+	Request.bValidateContent = bValidateContent;
 	Request.bHasAvailabilityLookup = bHasAvailabilityLookup;
 	if (bHasAvailabilityLookup)
 	{

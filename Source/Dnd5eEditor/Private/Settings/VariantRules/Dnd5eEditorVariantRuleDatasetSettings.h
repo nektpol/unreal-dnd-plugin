@@ -13,6 +13,8 @@ public:
  UPROPERTY(Config, EditAnywhere, Category="Dataset") FString DatasetNamespace = TEXT("local-variant-rules");
  UPROPERTY(Config, EditAnywhere, Category="Dataset") FDirectoryPath ArtworkRoot;
  UPROPERTY(Config, EditAnywhere, Category="Dataset") bool bLoadHazards = false;
+ UPROPERTY(Config, EditAnywhere, Category="Shared Rules") bool bLoadSharedRules = false;
+ UPROPERTY(Config, EditAnywhere, Category="Shared Rules", meta=(EditCondition="bLoadSharedRules")) bool bIncludeSharedRuleSupplementary = true;
  virtual FName GetContainerName() const override { return TEXT("Editor"); }
  virtual FName GetCategoryName() const override { return TEXT("General"); }
  virtual FName GetSectionName() const override { return TEXT("Dnd5eVariantRuleDataset"); }

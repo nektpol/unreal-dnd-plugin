@@ -17,6 +17,7 @@
 #include "MessageLogModule.h"
 #include "Logging/MessageLog.h"
 #include "Settings/Dnd5eEditorDatasetSettings.h"
+#include "Settings/Dnd5eEditorLibrarySettings.h"
 #include "Subsystems/Dnd5eEditorDatasetSubsystem.h"
 #include "Textures/SlateIcon.h"
 #include "ToolMenu.h"
@@ -295,6 +296,32 @@ void FDnd5eEditorModule::RegisterMenus()
     FToolMenuOwnerScoped Owner(this);
     UToolMenu* Menu = UToolMenus::Get()->ExtendMenu("LevelEditor.MainMenu.Tools");
     FToolMenuSection& Section = Menu->FindOrAddSection("Dnd5e");
+    Section.AddMenuEntry("Dnd5eLibrarySettings", LOCTEXT("LibrarySettings", "Dnd5e Library Settings"),
+        LOCTEXT("LibrarySettingsTip", "Choose one local data directory, namespace and artwork root for all Dnd5e browsers."),
+        FSlateIcon(), FUIAction(FExecuteAction::CreateLambda([]()
+        {
+            const auto* Settings = GetDefault<UDnd5eEditorLibrarySettings>();
+            FModuleManager::LoadModuleChecked<ISettingsModule>("Settings").ShowViewer(
+                Settings->GetContainerName(), Settings->GetCategoryName(), Settings->GetSectionName());
+        })));
+    Section.AddMenuEntry("Dnd5eApplyLibrarySettings", LOCTEXT("ApplyLibrary", "Apply Dnd5e Library Settings to All Browsers"),
+        LOCTEXT("ApplyLibraryTip", "Replace the saved dataset selections with the configured full library. Use each browser's Load action to refresh its records."),
+        FSlateIcon(), FUIAction(FExecuteAction::CreateLambda([]()
+        {
+            FMessageLog Log(DatasetLogName);
+            Log.SuppressLoggingToOutputLog();
+            Log.NewPage(LOCTEXT("ApplyLibraryPage", "Dnd5e library settings"));
+            FText Error;
+            if (GetMutableDefault<UDnd5eEditorLibrarySettings>()->ApplyToBrowsers(Error))
+            {
+                Log.Info(LOCTEXT("LibraryApplied", "Saved the library selection for all Dnd5e browsers. Use the Load action for each browser you want to inspect."));
+            }
+            else
+            {
+                Log.Error(Error);
+            }
+            Log.Open(EMessageSeverity::Info, true);
+        })));
     Section.AddMenuEntry("Dnd5eClassDatasetSettings",LOCTEXT("ClassSettings","Dnd5e Class Dataset Settings"),LOCTEXT("ClassSettingsTip","Choose a local class directory and publication namespace."),FSlateIcon(),FUIAction(FExecuteAction::CreateRaw(this,&FDnd5eEditorModule::OpenClassDatasetSettings)));
     Section.AddMenuEntry("Dnd5eLoadClassDataset",LOCTEXT("LoadClasses","Load Dnd5e Class Dataset"),LOCTEXT("LoadClassesTip","Load the selected class index and optional lore."),FSlateIcon(),FUIAction(FExecuteAction::CreateRaw(this,&FDnd5eEditorModule::LoadClassDataset)));
     Section.AddMenuEntry("Dnd5eClassBrowser",LOCTEXT("ClassBrowser","Dnd5e Class Browser"),LOCTEXT("ClassBrowserTip","Inspect classes, subclasses, progression tables and features."),FSlateIcon(),FUIAction(FExecuteAction::CreateRaw(this,&FDnd5eEditorModule::OpenClassBrowser)));
@@ -709,9 +736,10 @@ void FDnd5eEditorModule::LoadVariantRuleDataset()
  auto* Session=GEditor?GEditor->GetEditorSubsystem<UDnd5eEditorVariantRuleDatasetSubsystem>():nullptr;
  if (!Session) { Log.Error(LOCTEXT("VariantRuleSessionUnavailable","The editor variant rules dataset service is unavailable."));Log.Open(EMessageSeverity::Info,true);return; }
  auto* Settings=GetMutableDefault<UDnd5eEditorVariantRuleDatasetSettings>();Settings->SaveConfig();
- const auto& Result=Session->LoadSelection(Settings->DatasetRoot.Path,Settings->DatasetNamespace,Settings->bLoadHazards);
+ const auto& Result=Session->LoadSelection(Settings->DatasetRoot.Path,Settings->DatasetNamespace,
+  Settings->bLoadHazards,Settings->bLoadSharedRules,Settings->bIncludeSharedRuleSupplementary);
  if (Result.Status==EDnd5eJsonReadStatus::Success)
- { Log.Info(FText::Format(LOCTEXT("VariantRulesLoaded","Loaded {0} variant rules with {1} diagnostics."),FText::AsNumber(Result.RecordCount),FText::AsNumber(Result.Diagnostics.Num()))); }
+ { Log.Info(FText::Format(LOCTEXT("VariantRulesLoaded","Loaded {0} rule definitions with {1} diagnostics."),FText::AsNumber(Result.RecordCount),FText::AsNumber(Result.Diagnostics.Num()))); }
  else { Log.Error(FText::Format(LOCTEXT("VariantRuleLoadFailure","Load failed. The active variant rules catalog still contains {0} records."),FText::AsNumber(Session->GetRecordCount()))); }
  WriteDatasetDiagnostics(Log,Result.Diagnostics);Log.Open(EMessageSeverity::Info,true);
 }

@@ -4,6 +4,8 @@ The `variantrule` array includes core, optional and variant rules. Each publicat
 
 ## Editor browser
 
+Enable **Load Shared Rules** in **Dataset settings** to browse conditions, diseases, statuses, actions, skills, senses, languages, and scripts alongside variant rules. **Include Shared Rule Supplementary** adds the condition, disease, and language supplements. Shared records show their category in the list and expose supplementary text and artwork when supplied. A failed companion load keeps the previous catalog.
+
 Open **Tools → Dnd5e Variant Rules Browser → Dataset settings**.
 
 | Setting | Value |

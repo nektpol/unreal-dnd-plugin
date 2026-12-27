@@ -29,6 +29,13 @@ public:
 	UPROPERTY(Config, EditAnywhere, Category = "Dataset", meta = (FilePathFilter = "json"))
 	TArray<FFilePath> DefinitionFiles;
 
+	UPROPERTY(Config, EditAnywhere, Category = "Variants", meta = (FilePathFilter = "json"))
+	TArray<FFilePath> VariantFiles;
+
+	// Document indices refer to the displayed file lists. Row indices are zero-based JSON array positions.
+	UPROPERTY(Config, EditAnywhere, Category = "Variants")
+	TArray<FDnd5eJsonItemCatalogVariantSelection> VariantSelections;
+
 	UPROPERTY(Config, EditAnywhere, Category = "Dataset", meta = (FilePathFilter = "json"))
 	TArray<FFilePath> SupplementFiles;
 

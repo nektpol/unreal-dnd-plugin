@@ -30,6 +30,15 @@ For [Vehicles and upgrades](vehicles.md#editor-browser), use **Tools → Dnd5e V
 
 For standalone objects and siege weapons, use **Tools → Dnd5e Objects Browser**. The [Objects settings](objects.md#editor-browser) select a directory, supplementary data and the local artwork root.
 
+## Configure the whole library
+
+1. Open **Tools → Dnd5e Library Settings** or **Editor Preferences → General → Dnd5e Library**.
+2. Select the local 5e.tools `data` folder, a common dataset namespace, and the optional artwork pack's `img` folder. **Include Supplementary** selects available lore and supplemental data.
+3. Choose **Tools → Apply Dnd5e Library Settings to All Browsers**. This checks the expected local inputs and saves the selections for all 22 browsers, including Classes, Species and Backgrounds, and Books and Adventures. The loaded catalogs are refreshed by their normal **Load** actions.
+4. Use a domain's **Dataset settings** to override its selection or configure a smaller export. Applying the full library again replaces its standard file selection and paths.
+
+Spell files come from the spell index. With supplements enabled, the spell lore index supplies **Spell Fluff Files**, which the spell reader attaches by identity. The spell's supplementary data is available in **Typed details**. Class and Bestiary roots point to their indexed subdirectories. Species, backgrounds, character options, books, adventures, and the other domains use the common data directory and their existing local file conventions.
+
 ## Select files
 
 Open **Tools → Dnd5e Dataset Settings**, or **Editor Preferences → General → Dnd5e Dataset**.
@@ -39,6 +48,7 @@ Open **Tools → Dnd5e Dataset Settings**, or **Editor Preferences → General �
 | Dataset Root | `FDirectoryPath`, initially empty | Browse to the external directory containing the selected files |
 | Dataset Namespace | `FString`, initially empty | Explicit logical collection identity |
 | Spell Files | `TArray<FFilePath>`, initially empty | Add one entry per selected spell JSON file and use its picker |
+| Spell Fluff Files | `TArray<FFilePath>`, initially empty | Optional supplementary spell JSON selected under the same root |
 | Has Availability Lookup | `bool = false` initially | Enable the optional companion lookup |
 | Availability File | `FFilePath`, initially empty | Choose the lookup under the same dataset root |
 
@@ -50,7 +60,7 @@ Settings changes update the remembered selection. They do not replace the loaded
 
 ## Local persistence
 
-The settings class uses Config=EditorPerProjectUserSettings with five Config properties and no DefaultConfig flag. Ordinary settings persistence and the explicit load command's SaveConfig write the host's generated per-project user configuration, normally Saved/Config/<editor-platform>/EditorPerProjectUserSettings.ini. No shared default config filename is supplied by this workflow.
+The settings class uses Config=EditorPerProjectUserSettings. Ordinary settings persistence and the explicit load command's SaveConfig write the host's generated per-project user configuration, normally Saved/Config/<editor-platform>/EditorPerProjectUserSettings.ini. No shared default config filename is supplied by this workflow.
 
 Remembered paths belong to that local configuration, outside the plugin repository. No personal paths are supplied as source defaults. Catalog records, original JSON, and diagnostics are not settings properties and are not saved there. Explicit manual settings export/shared-default actions are outside this workflow.
 
@@ -122,7 +132,7 @@ Open **Tools → Dnd5e Item Dataset Settings**, or **Editor Preferences → Gene
 
 **Tools → Load Dnd5e Item Dataset** saves the local item settings and opens an item load page in the **Dnd5e Dataset** Message Log. Success reports the total of item and group records, the definition count, and the diagnostic count. The item subsystem retains both new catalogs before notifying listeners. A failed reload reports its diagnostics and preserves both active objects. The item catalog and definition catalog belong to the editor session, while selected paths persist in the per-project user settings.
 
-The editor item settings expose base, primary, definition, and supplement inputs. Explicit variant selection is available through the item loader request. The Spell Browser continues to read the spell session. The Item Browser reads its own catalog through the item editor subsystem.
+The editor item settings expose base, primary, definition, supplement, and variant inputs. In **Variants**, select **Variant Files** and add explicit **Variant Selections** for the base and template pairs you want. Document indices refer to the displayed file lists and row indices refer to the zero-based JSON array positions. Applying the full library selects `magicvariants.json`. It keeps existing variant selections when their root and indexed file lists still match. An empty selection adds zero generated pairs. The Spell Browser continues to read the spell session. The Item Browser reads its own catalog through the item editor subsystem.
 
 ## Browse loaded items and groups
 

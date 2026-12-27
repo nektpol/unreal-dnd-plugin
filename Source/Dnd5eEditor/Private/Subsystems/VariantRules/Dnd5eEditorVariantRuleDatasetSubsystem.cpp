@@ -3,7 +3,7 @@
 #include "UObject/StrongObjectPtr.h"
 #include "Dnd5eTags.h"
 
-const FDnd5eEditorVariantRuleLoadResult& UDnd5eEditorVariantRuleDatasetSubsystem::LoadSelection(const FString& Root,const FString& Namespace,bool bLoadHazards)
+const FDnd5eEditorVariantRuleLoadResult& UDnd5eEditorVariantRuleDatasetSubsystem::LoadSelection(const FString& Root,const FString& Namespace,bool bLoadHazards,bool bLoadSharedRules,bool bIncludeSharedRuleSupplementary)
 {
  TStrongObjectPtr<UDnd5eRuleDefinitionCatalogObject> Candidate(NewObject<UDnd5eRuleDefinitionCatalogObject>(this));
  FDnd5eJsonRuleDefinitionLoadRequest Request;
@@ -16,6 +16,29 @@ const FDnd5eEditorVariantRuleLoadResult& UDnd5eEditorVariantRuleDatasetSubsystem
   auto& D=LastLoadResult.Diagnostics.AddDefaulted_GetRef();D.Code=TEXT("Dnd5e.VariantRules.InvalidSelection");D.Severity=EDnd5eDiagnosticSeverity::Error;
   D.RelativeFilePath=TEXT("variantrules.json");D.Message=TEXT("Select a file containing variant rule definitions only.");
   LastLoadResult.Status=EDnd5eJsonReadStatus::Failure;return LastLoadResult;
+ }
+ if (bLoadSharedRules)
+ {
+  TStrongObjectPtr<UDnd5eRuleDefinitionCatalogObject> Shared(NewObject<UDnd5eRuleDefinitionCatalogObject>(this));
+  FDnd5eJsonRuleDefinitionLoadRequest SharedRequest;
+  SharedRequest.DatasetRoot=Root;SharedRequest.DatasetNamespace=Namespace;
+  if (bIncludeSharedRuleSupplementary)
+  {
+   SharedRequest.Files.Add(TEXT("fluff-conditionsdiseases.json"));
+   SharedRequest.Files.Add(TEXT("fluff-languages.json"));
+  }
+  auto SharedRead=UDnd5eJsonRuleDefinitionLibrary::LoadCatalog(Shared.Get(),SharedRequest);
+  LastLoadResult.Diagnostics.Append(MoveTemp(SharedRead.Diagnostics));
+  LastLoadResult.Status=SharedRead.Status;
+  if (SharedRead.Status!=EDnd5eJsonReadStatus::Success) { return LastLoadResult; }
+  Read.Definitions.Append(MoveTemp(SharedRead.Definitions));
+  TArray<FDnd5eDiagnostic> Issues;
+  if (!Candidate->ReplaceDefinitions(Read.Definitions,Issues))
+  {
+   LastLoadResult.Diagnostics.Append(MoveTemp(Issues));
+   LastLoadResult.Status=EDnd5eJsonReadStatus::Failure;
+   return LastLoadResult;
+  }
  }
  TStrongObjectPtr<UDnd5eTrapHazardCatalogObject> Related;
  if (bLoadHazards)

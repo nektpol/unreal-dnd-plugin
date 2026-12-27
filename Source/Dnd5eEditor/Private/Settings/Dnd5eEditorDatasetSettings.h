@@ -26,6 +26,18 @@ public:
 	UPROPERTY(Config, EditAnywhere, Category = "Dataset", meta = (FilePathFilter = "json"))
 	TArray<FFilePath> SpellFiles;
 
+	UPROPERTY(Config, EditAnywhere, Category = "Dataset", meta = (FilePathFilter = "json"))
+	TArray<FFilePath> SpellFluffFiles;
+
+	UPROPERTY(Config, EditAnywhere, Category = "Advanced")
+	FString EditionPolicyId;
+
+	UPROPERTY(Config, EditAnywhere, Category = "Advanced")
+	TArray<FDnd5eSourceEditionAssignment> EditionAssignments;
+
+	UPROPERTY(Config, EditAnywhere, Category = "Advanced")
+	bool bValidateContent = false;
+
 	UPROPERTY(Config, EditAnywhere, Category = "Dataset")
 	bool bHasAvailabilityLookup = false;
 
