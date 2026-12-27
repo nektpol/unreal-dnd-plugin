@@ -4,7 +4,7 @@ The Objects catalog holds standalone published definitions such as siege weapons
 
 ## Editor browser
 
-1. Open **Tools → Dnd5e Objects Browser → Dataset settings**.
+1. Open **Tools → Dnd5e → Equipment and Vehicles → Objects → Dataset Settings**.
 2. Set **Dataset Root** to the directory containing `objects.json`. Keep a stable **Dataset Namespace** such as `local-objects`.
 3. Enable **Include Supplementary** when `fluff-objects.json` is available. Set **Artwork Root** to the local image pack's `img` directory. The reader supplies the `objects/` part of each path.
 4. Choose **Load objects**. Settings persist per editor user and project. A failed reload keeps the last successful selection available.

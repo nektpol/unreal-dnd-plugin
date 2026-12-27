@@ -2,7 +2,7 @@
 
 ## Editor browser
 
-1. Open **Tools → Dnd5e Names and Life History Browser**. Choose **Dataset settings**.
+1. Open **Tools → Dnd5e → Rules and Publications → Names and Life History → Open Browser**. Choose **Dataset settings**.
 2. Select the local directory that contains both `names.json` and `life.json`. Set a stable Dataset Namespace, for example `local-life`. Click **Load names and life history**.
 3. Filter by record name. The list identifies each record's category and source. A race and a class or background can share a name.
 4. Select a record. **Entries** shows each named option with its die and inclusive results, or the numbered reasons, additional lists and trinkets. **Typed details** exposes the individual fields.

@@ -130,8 +130,8 @@ IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDnd5eClassBrowserWidgetTest,"Dnd5e.Classes.Edi
 bool FDnd5eClassBrowserWidgetTest::RunTest(const FString& Parameters)
 {
  TestTrue(TEXT("Class browser tab is registered"),FGlobalTabmanager::Get()->HasTabSpawner(TEXT("Dnd5eClassBrowser")));
- auto* Menu=UToolMenus::Get()->FindMenu(TEXT("LevelEditor.MainMenu.Tools"));auto* Section=Menu?Menu->FindSection(TEXT("Dnd5e")):nullptr;
- TestTrue(TEXT("Class browser and settings are available in Tools"),Section&&Section->FindEntry(TEXT("Dnd5eClassBrowser"))&&Section->FindEntry(TEXT("Dnd5eClassDatasetSettings"))&&Section->FindEntry(TEXT("Dnd5eLoadClassDataset")));
+ auto* Menu=UToolMenus::Get()->FindMenu(TEXT("LevelEditor.MainMenu.Tools.Dnd5e.Characters.Dnd5eClassBrowser"));auto* Section=Menu?Menu->FindSection(TEXT("Actions")):nullptr;
+ TestTrue(TEXT("Class browser commands are available under Characters"),Section&&Section->FindEntry(TEXT("Open"))&&Section->FindEntry(TEXT("Settings"))&&Section->FindEntry(TEXT("Load")));
  auto* Session=GEditor?GEditor->GetEditorSubsystem<UDnd5eEditorClassDatasetSubsystem>():nullptr;if (!TestNotNull(TEXT("Editor session exists"),Session)) { return false; }
  auto* Property=FindFProperty<FObjectPropertyBase>(Session->GetClass(),TEXT("Catalog"));const TStrongObjectPtr<UDnd5eClassCatalogObject> Original(Session->GetCatalog()),Fixture(NewObject<UDnd5eClassCatalogObject>());
  ON_SCOPE_EXIT { Property->SetObjectPropertyValue_InContainer(Session,Original.Get());Session->OnCatalogChanged().Broadcast(); };

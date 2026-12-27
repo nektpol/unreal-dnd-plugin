@@ -2,7 +2,7 @@
 
 ## Editor browser
 
-Open **Tools → Dnd5e Tables Browser → Dataset settings**. Select **Dataset Root** at the local data directory containing `tables.json`. Enable **Include Generated** to also read `generated/gendata-tables.json`. The loader reads that index from disk. Set **Artwork Root** to the local `img` directory for illustrations embedded in cells. The default namespace is `local-tables`.
+Open **Tools → Dnd5e → Tables and Crafting → Tables → Dataset Settings**. Select **Dataset Root** at the local data directory containing `tables.json`. Enable **Include Generated** to also read `generated/gendata-tables.json`. The loader reads that index from disk. Set **Artwork Root** to the local `img` directory for illustrations embedded in cells. The default namespace is `local-tables`.
 
 Choose **Load tables**. The browser lists named tables and groups with their publication and chapter. Filter by name and select an entry. A failed reload keeps the last successful catalog available.
 

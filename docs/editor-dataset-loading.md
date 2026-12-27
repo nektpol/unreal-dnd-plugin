@@ -2,46 +2,52 @@
 
 Dnd5eEditor provides local dataset settings, load actions, editor-session catalogs, and Message Log results for spells and items. Separate searchable browsers use the spell and item editor catalogs. The editor actions call the existing [spell file loader](json-spell-file-loader.md) and [item file loader](item-model.md#load-offline-files).
 
-For [Traps and Hazards](traps-hazards.md#editor-browser), use **Tools → Dnd5e Traps and Hazards Browser → Dataset settings**. Select the directory containing `trapshazards.json`. Enable supplementary loading for `fluff-trapshazards.json` and set the artwork root to the image directory containing both `traps/` and `hazards/`.
+For [Traps and Hazards](traps-hazards.md#editor-browser), use **Tools → Dnd5e → Creatures and Encounters → Traps and Hazards → Dataset Settings**. Select the directory containing `trapshazards.json`. Enable supplementary loading for `fluff-trapshazards.json` and set the artwork root to the image directory containing both `traps/` and `hazards/`.
 
-For [Tables and Table Groups](tables.md#editor-browser), choose **Tools → Dnd5e Tables Browser → Dataset settings**. Select the directory containing `tables.json`. Enable **Include Generated** for `generated/gendata-tables.json` and set **Artwork Root** to the local `img` directory. Choose **Load tables**.
+For [Tables and Table Groups](tables.md#editor-browser), choose **Tools → Dnd5e → Tables and Crafting → Tables → Dataset Settings**. Select the directory containing `tables.json`. Enable **Include Generated** for `generated/gendata-tables.json` and set **Artwork Root** to the local `img` directory. Choose **Load tables**.
 
-For [Loot and Treasure](loot.md), open **Tools → Dnd5e Loot and Treasure Browser**. Choose **Dataset settings**, select the directory containing `loot.json`, set a namespace and click **Load loot**. A failed reload keeps the previous catalog.
+For [Loot and Treasure](loot.md), open **Tools → Dnd5e → Tables and Crafting → Loot and Treasure → Open Browser**. Choose **Dataset settings**, select the directory containing `loot.json`, set a namespace and click **Load loot**. A failed reload keeps the previous catalog.
 
-For [Random Encounter Tables](encounters.md), open **Tools → Dnd5e Random Encounter Browser**. Select **Dataset settings**, choose the directory containing `encounters.json`, set a stable namespace, then choose **Load encounters**. Load the Bestiary separately to enable creature navigation in **References**. Reloading either catalog refreshes the links.
+For [Random Encounter Tables](encounters.md), open **Tools → Dnd5e → Creatures and Encounters → Random Encounters → Open Browser**. Select **Dataset settings**, choose the directory containing `encounters.json`, set a stable namespace, then choose **Load encounters**. Load the Bestiary separately to enable creature navigation in **References**. Reloading either catalog refreshes the links.
 
-For [Names and Life History](life.md), open **Tools → Dnd5e Names and Life History Browser**. Set **Dataset root** to the directory containing both `names.json` and `life.json`. Choose a stable namespace, then **Load names and life history**. Loading Classes, Origins or Bestiary refreshes matching links on **References**.
+For [Names and Life History](life.md), open **Tools → Dnd5e → Rules and Publications → Names and Life History → Open Browser**. Set **Dataset root** to the directory containing both `names.json` and `life.json`. Choose a stable namespace, then **Load names and life history**. Loading Classes, Origins or Bestiary refreshes matching links on **References**.
 
-For [Books and Adventures](volumes.md), set the dataset root to the directory containing both indexes and the artwork root to the local image directory. Open **Tools → Dnd5e Books and Adventures Browser** and choose **Load books and adventures**. The browser uses local image files and keeps the previous catalog when a reload fails.
+For [Books and Adventures](volumes.md), set the dataset root to the directory containing both indexes and the artwork root to the local image directory. Open **Tools → Dnd5e → Rules and Publications → Books and Adventures → Open Browser** and choose **Load books and adventures**. The browser uses local image files and keeps the previous catalog when a reload fails.
 
-For [Homecrafts](homecrafts.md#editor-browser), choose **Tools → Dnd5e Homecrafts Browser → Dataset settings**. Set the directory containing `homecrafts.json`, enable **Include Supplementary** for `fluff-homecrafts.json` and choose the local `img` root. Click **Load homecrafts**.
+For [Homecrafts](homecrafts.md#editor-browser), choose **Tools → Dnd5e → Tables and Crafting → Homecrafts → Dataset Settings**. Set the directory containing `homecrafts.json`, enable **Include Supplementary** for `fluff-homecrafts.json` and choose the local `img` root. Click **Load homecrafts**.
 
-For [Recipes](recipes.md#editor-browser), use **Tools → Dnd5e Recipes Browser → Dataset settings**. Select the directory containing `recipes.json`. Enable **Include Supplementary** to load `fluff-recipes.json` alongside it. Select the local `img` directory as **Artwork Root**, then choose **Load recipes**.
+For [Recipes](recipes.md#editor-browser), use **Tools → Dnd5e → Tables and Crafting → Recipes → Dataset Settings**. Select the directory containing `recipes.json`. Enable **Include Supplementary** to load `fluff-recipes.json` alongside it. Select the local `img` directory as **Artwork Root**, then choose **Load recipes**.
 
-For [Variant Rules](variant-rules.md#editor-browser), use **Tools → Dnd5e Variant Rules Browser → Dataset settings**. Select the directory containing `variantrules.json` and the local `img` directory. **Load Hazards** optionally reads `trapshazards.json` from the same data directory for reprint previews. Return to the browser and choose **Load variant rules**.
+For [Variant Rules](variant-rules.md#editor-browser), use **Tools → Dnd5e → Rules and Publications → Variant and Shared Rules → Dataset Settings**. Select the directory containing `variantrules.json` and the local `img` directory. **Load Hazards** optionally reads `trapshazards.json` from the same data directory for reprint previews. Return to the browser and choose **Load variant rules**.
 
-For [Cults and Boons](cults-boons.md#editor-browser), open **Tools → Dnd5e Cults and Boons Browser → Dataset settings**. Select the directory containing `cultsboons.json`, set a dataset namespace and click **Load cults and boons**. The browser reads both arrays from one file. It requires no artwork directory.
+For [Cults and Boons](cults-boons.md#editor-browser), open **Tools → Dnd5e → Creatures and Encounters → Cults and Boons → Dataset Settings**. Select the directory containing `cultsboons.json`, set a dataset namespace and click **Load cults and boons**. The browser reads both arrays from one file. It requires no artwork directory.
 
-For [Deities](deities.md#editor-browser), use **Tools → Dnd5e Deities Browser → Dataset settings**. Select the directory containing `deities.json` and the local artwork root. **Load Rewards** also reads `rewards.json` from the same directory for piety previews. **Load deities** updates the selected catalogs together.
+For [Deities](deities.md#editor-browser), use **Tools → Dnd5e → Rules and Publications → Deities → Dataset Settings**. Select the directory containing `deities.json` and the local artwork root. **Load Rewards** also reads `rewards.json` from the same directory for piety previews. **Load deities** updates the selected catalogs together.
 
-For [Decks and cards](decks.md#editor-browser), use **Tools → Dnd5e Decks and Cards Browser → Dataset settings**. Choose the directory containing `decks.json`, a namespace and the optional local `img` directory. **Load decks and cards** publishes both record types together. The same JSON file supplies the image references and reading spreads.
+For [Decks and cards](decks.md#editor-browser), use **Tools → Dnd5e → Tables and Crafting → Decks and Cards → Dataset Settings**. Choose the directory containing `decks.json`, a namespace and the optional local `img` directory. **Load decks and cards** publishes both record types together. The same JSON file supplies the image references and reading spreads.
 
-For [Vehicles and upgrades](vehicles.md#editor-browser), use **Tools → Dnd5e Vehicles Browser → Dataset settings**. Select the directory containing `vehicles.json`. Enable supplementary loading for `fluff-vehicles.json`. Set the artwork root to the image directory containing `vehicles/`, then choose **Load vehicles and upgrades**.
+For [Vehicles and upgrades](vehicles.md#editor-browser), use **Tools → Dnd5e → Equipment and Vehicles → Vehicles → Dataset Settings**. Select the directory containing `vehicles.json`. Enable supplementary loading for `fluff-vehicles.json`. Set the artwork root to the image directory containing `vehicles/`, then choose **Load vehicles and upgrades**.
 
-For standalone objects and siege weapons, use **Tools → Dnd5e Objects Browser**. The [Objects settings](objects.md#editor-browser) select a directory, supplementary data and the local artwork root.
+For standalone objects and siege weapons, use **Tools → Dnd5e → Equipment and Vehicles → Objects → Open Browser**. The [Objects settings](objects.md#editor-browser) select a directory, supplementary data and the local artwork root.
+
+## Open the library hub
+
+Choose **Tools → Dnd5e → Library Hub** to find and open any browser. The hub groups the browsers by topic and offers a search field and a shortcut to each dataset's settings. The same groups are available directly under **Tools → Dnd5e**. Open a dataset submenu for its **Open Browser**, **Load Dataset**, and **Dataset Settings** commands.
+
+Choose **Load All** in the hub or **Tools → Dnd5e → Load All Catalogs** to load all 22 catalogs using their saved selections. The progress dialog supports cancellation between catalogs. A failed catalog keeps its previous selection and records while the loader continues to subsequent catalogs. The hub reports loaded, failed and skipped catalogs. **Message Log** opens the single batch page with the individual load counts and diagnostics.
 
 ## Configure the whole library
 
-1. Open **Tools → Dnd5e Library Settings** or **Editor Preferences → General → Dnd5e Library**.
+1. Open **Tools → Dnd5e → Library Settings** or **Editor Preferences → General → Dnd5e Library**.
 2. Select the local 5e.tools `data` folder, a common dataset namespace, and the optional artwork pack's `img` folder. **Include Supplementary** selects available lore and supplemental data.
-3. Choose **Tools → Apply Dnd5e Library Settings to All Browsers**. This checks the expected local inputs and saves the selections for all 22 browsers, including Classes, Species and Backgrounds, and Books and Adventures. The loaded catalogs are refreshed by their normal **Load** actions.
+3. Choose **Tools → Dnd5e → Apply Library Settings to All Browsers**. This checks the expected local inputs and saves the selections for all 22 browsers, including Classes, Species and Backgrounds, and Books and Adventures. Choose **Load All** in the hub to refresh the catalogs together.
 4. Use a domain's **Dataset settings** to override its selection or configure a smaller export. Applying the full library again replaces its standard file selection and paths.
 
 Spell files come from the spell index. With supplements enabled, the spell lore index supplies **Spell Fluff Files**, which the spell reader attaches by identity. The spell's supplementary data is available in **Typed details**. Class and Bestiary roots point to their indexed subdirectories. Species, backgrounds, character options, books, adventures, and the other domains use the common data directory and their existing local file conventions.
 
 ## Select files
 
-Open **Tools → Dnd5e Dataset Settings**, or **Editor Preferences → General → Dnd5e Dataset**.
+Open **Tools → Dnd5e → Characters → Spells → Dataset Settings**, or **Editor Preferences → General → Dnd5e Dataset**.
 
 | Setting | Editor storage | Meaning |
 | --- | --- | --- |
@@ -66,7 +72,7 @@ Remembered paths belong to that local configuration, outside the plugin reposito
 
 ## Load and read the result
 
-Choose **Tools → Load Dnd5e Dataset**. The action saves the current selection, converts it to a load request, and synchronously invokes the existing loader. The **Dnd5e Dataset** Message Log opens with the attempt summary and all returned diagnostics.
+Choose **Tools → Dnd5e → Characters → Spells → Load Dataset**. The action saves the current selection, converts it to a load request, and synchronously invokes the existing loader. The **Dnd5e Dataset** Message Log opens with the attempt summary and all returned diagnostics.
 
 - Success reports the installed spell count. Warnings and Info diagnostics can accompany a successful load.
 - Failure reports that the active editor catalog still contains its previous records. A first failed load leaves it empty.
@@ -86,7 +92,7 @@ This editor catalog is independent of Actor/GameInstance-owned Blueprint catalog
 
 ## Browse loaded spells
 
-Open **Tools → Dnd5e Spell Browser**. The dockable tab reads the existing editor catalog; opening it does not select files or load a dataset. Before an explicit load, it shows an empty list and a loading instruction. The summary reports visible rows out of total loaded records.
+Open **Tools → Dnd5e → Characters → Spells → Open Browser**. The dockable tab reads the existing editor catalog; opening it does not select files or load a dataset. Before an explicit load, it shows an empty list and a loading instruction. The summary reports visible rows out of total loaded records.
 
 The selected spell's stat card shows its source and page, school and level, casting options, range, components, duration, and rules text. Higher-level entries follow the main rules. Concentration is shown on the applicable duration option. The reference report remains below the card, and **Typed details** expands the read-only inspector. Search and successful reload clear the card with the selection.
 
@@ -128,15 +134,15 @@ The runtime native/Blueprint [supplementary, edition-policy, and validation requ
 
 ## Load items and definitions
 
-Open **Tools → Dnd5e Item Dataset Settings**, or **Editor Preferences → General → Dnd5e Item Dataset**. Choose an absolute local **Dataset Root**, enter a **Dataset Namespace**, and select explicit JSON files for **Base Files**, **Item Files**, **Definition Files**, and **Supplement Files**. The first two lists together must contain at least one selection. Definition and supplement selections are optional. A combined base and definition document may appear in both roles.
+Open **Tools → Dnd5e → Equipment and Vehicles → Items → Dataset Settings**, or **Editor Preferences → General → Dnd5e Item Dataset**. Choose an absolute local **Dataset Root**, enter a **Dataset Namespace**, and select explicit JSON files for **Base Files**, **Item Files**, **Definition Files**, and **Supplement Files**. The first two lists together must contain at least one selection. Definition and supplement selections are optional. A combined base and definition document may appear in both roles.
 
-**Tools → Load Dnd5e Item Dataset** saves the local item settings and opens an item load page in the **Dnd5e Dataset** Message Log. Success reports the total of item and group records, the definition count, and the diagnostic count. The item subsystem retains both new catalogs before notifying listeners. A failed reload reports its diagnostics and preserves both active objects. The item catalog and definition catalog belong to the editor session, while selected paths persist in the per-project user settings.
+**Tools → Dnd5e → Equipment and Vehicles → Items → Load Dataset** saves the local item settings and opens an item load page in the **Dnd5e Dataset** Message Log. Success reports the total of item and group records, the definition count, and the diagnostic count. The item subsystem retains both new catalogs before notifying listeners. A failed reload reports its diagnostics and preserves both active objects. The item catalog and definition catalog belong to the editor session, while selected paths persist in the per-project user settings.
 
 The editor item settings expose base, primary, definition, supplement, and variant inputs. In **Variants**, select **Variant Files** and add explicit **Variant Selections** for the base and template pairs you want. Document indices refer to the displayed file lists and row indices refer to the zero-based JSON array positions. Applying the full library selects `magicvariants.json`. It keeps existing variant selections when their root and indexed file lists still match. An empty selection adds zero generated pairs. The Spell Browser continues to read the spell session. The Item Browser reads its own catalog through the item editor subsystem.
 
 ## Browse loaded items and groups
 
-Open **Tools → Dnd5e Item Browser**. The separate dockable tab reads the current item catalog. Opening it performs no file load. The summary counts items and groups, and each row shows name, record kind, primary publication, and rarity. Search matches names case-insensitively and preserves catalog order.
+Open **Tools → Dnd5e → Equipment and Vehicles → Items → Open Browser**. The separate dockable tab reads the current item catalog. Opening it performs no file load. The summary counts items and groups, and each row shows name, record kind, primary publication, and rarity. Search matches names case-insensitively and preserves catalog order.
 
 Selecting a row retrieves the exact record by ID. Item details show a detached typed item. Group details include the group's common item values and authored member selectors. The property inspector is read-only. Search and successful reloads clear the previous selection. The active search is reapplied after a reload. Failed loads leave the current catalog and selection available.
 

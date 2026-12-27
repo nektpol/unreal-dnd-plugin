@@ -4,7 +4,7 @@ The vehicle catalog combines vehicle stat blocks and upgrade descriptions from a
 
 ## Editor browser
 
-1. Open **Tools → Dnd5e Vehicles Browser → Dataset settings**.
+1. Open **Tools → Dnd5e → Equipment and Vehicles → Vehicles → Dataset Settings**.
 2. Choose the directory containing `vehicles.json` as **Dataset Root**. Set **Dataset Namespace** to a stable identifier for this dataset.
 3. Enable **Include Supplementary** to load `fluff-vehicles.json` from the same directory. For images, set **Artwork Root** to the directory containing `vehicles/`.
 4. Choose **Load vehicles and upgrades**. The editor keeps these settings per project and user. A failed reload leaves the last successful catalog available.

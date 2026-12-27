@@ -2,7 +2,7 @@
 
 ## Editor browser
 
-Open **Tools → Dnd5e Loot and Treasure Browser**. Select **Dataset settings** and set Dataset Root to the directory containing `loot.json`. Set Dataset Namespace to a stable identifier such as `local-loot`. Save and click **Load loot**. Search by publication name or source. Select a record to inspect the roll bands, additional rewards, inline references and original data. Loading an invalid file keeps the previous catalog.
+Open **Tools → Dnd5e → Tables and Crafting → Loot and Treasure → Open Browser**. Select **Dataset settings** and set Dataset Root to the directory containing `loot.json`. Set Dataset Namespace to a stable identifier such as `local-loot`. Save and click **Load loot**. Search by publication name or source. Select a record to inspect the roll bands, additional rewards, inline references and original data. Loading an invalid file keeps the previous catalog.
 
 ## Import
 

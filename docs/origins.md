@@ -4,11 +4,11 @@ The Origins reader imports species (called `race` in the input), subraces, backg
 
 ## Local setup
 
-1. Open **Tools → Dnd5e Origins Dataset Settings**. Set **Dataset Root** to the local `data` directory containing `races.json` and `backgrounds.json`. Set **Dataset Namespace** to the identifier for this collection. The default is `local-origins`.
+1. Open **Tools → Dnd5e → Characters → Species and Backgrounds → Dataset Settings**. Set **Dataset Root** to the local `data` directory containing `races.json` and `backgrounds.json`. Set **Dataset Namespace** to the identifier for this collection. The default is `local-origins`.
 2. Leave **Include Supplementary** enabled to read `fluff-races.json` and `fluff-backgrounds.json`. Disable it when only the primary pair is available.
 3. For art, select the image pack's absolute `img` directory under **Artwork Root**. The gallery reads local files on demand. The plugin does not ship a data or image pack.
 4. Enable **Load Character Options** to expand fixed feat definitions. The loader uses the same root unless **Option Dataset Root** is set. It loads the [option files](character-options.md) under the same namespace and supplementary setting.
-5. Open **Tools → Dnd5e Species and Backgrounds** and select **Load origins**. **Tools → Load Dnd5e Origins Dataset** performs the same load. A failed load preserves the previous catalogs and selection.
+5. Open **Tools → Dnd5e → Characters → Species and Backgrounds → Open Browser** and select **Load origins**. **Tools → Dnd5e → Characters → Species and Backgrounds → Load Dataset** performs the same load. A failed load preserves the previous catalogs and selection.
 
 The settings are per project and user. Catalogs live in the current editor session. Reload them after restarting or changing files.
 

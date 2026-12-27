@@ -2,7 +2,7 @@
 
 ## Browse in Unreal Editor
 
-1. Open **Tools → Dnd5e Random Encounter Browser** and choose **Dataset settings**.
+1. Open **Tools → Dnd5e → Creatures and Encounters → Random Encounters → Open Browser** and choose **Dataset settings**.
 2. Point Dataset Root at the directory containing `encounters.json`. Set Dataset Namespace to a stable identifier such as `local-encounter`. Choose **Load encounters**.
 3. Search by collection name or publication. Select a collection and read **Tables** in source order. Each heading shows the available caption, level range, page and dice. Outcomes keep their inclusive ranges, inline descriptions, optional attitudes and footnotes. **Typed details** exposes the reflected data.
 4. Load a local catalog in the Bestiary and return to **References**. Use **Open in Bestiary** to navigate to the matched stat block. The browser refreshes links when either catalog changes and checks the target again on click. An unavailable or ambiguous reference stays visible with its path.

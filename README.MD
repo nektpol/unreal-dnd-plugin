@@ -12,43 +12,43 @@ The [item foundation](docs/item-model.md) now provides a Blueprint-visible item 
 
 [Class and feature data](docs/class-data.md) now has qualified records, copy resolution, feature links, selected progressions, level tables, lore, and C++/Blueprint catalogs. All top-level declaration fields in the supplied class snapshot now have dedicated mappings, including equipment, spell grants/choices and citations. The inspected class primary/supplementary Content also converts with zero opaque fallbacks; unknown future forms retain explicit source evidence. The [class editor browser](docs/class-browser.md) provides publication-specific class/subclass selection, progression tables, feature cards, readable grants and lore, read-only typed details, local artwork and a complete located reference inventory.
 
-[Character creation options, optional features and feats](docs/character-options.md) share a source-qualified catalog. In **Tools → Dnd5e Class Browser**, load classes and open **Options & feats**. Select **Character creation only** to inspect character secrets, supernatural gifts, background replacement features and dark gifts, including notes, reprints and artwork.
+[Character creation options, optional features and feats](docs/character-options.md) share a source-qualified catalog. In **Tools → Dnd5e → Characters → Classes → Open Browser**, load classes and open **Options & feats**. Select **Character creation only** to inspect character secrets, supernatural gifts, background replacement features and dark gifts, including notes, reprints and artwork.
 
-[Psionics](docs/psionics.md) includes disciplines and talents. Open **Tools → Dnd5e Psionics Browser** to inspect psychic focus, mode and submode costs, concentration times, tables and references.
+[Psionics](docs/psionics.md) includes disciplines and talents. Open **Tools → Dnd5e → Characters → Psionics → Open Browser** to inspect psychic focus, mode and submode costs, concentration times, tables and references.
 
-[Traps and Hazards](docs/traps-hazards.md) share a catalog and keep separate publication identities. Open **Tools → Dnd5e Traps and Hazards Browser** to inspect tier ratings, triggers, effects, initiative, countermeasures, diagrams and reprints.
+[Traps and Hazards](docs/traps-hazards.md) share a catalog and keep separate publication identities. Open **Tools → Dnd5e → Creatures and Encounters → Traps and Hazards → Open Browser** to inspect tier ratings, triggers, effects, initiative, countermeasures, diagrams and reprints.
 
-Open **Tools → Dnd5e Tables Browser** to view [tables and table groups](docs/tables.md), follow qualified references, and inspect chapter and page locations.
+Open **Tools → Dnd5e → Tables and Crafting → Tables → Open Browser** to view [tables and table groups](docs/tables.md), follow qualified references, and inspect chapter and page locations.
 
-Open **Tools → Dnd5e Loot and Treasure Browser** to browse [treasure tables](docs/loot.md), inspect currency formulas, and follow nested rolls and item choices.
+Open **Tools → Dnd5e → Tables and Crafting → Loot and Treasure → Open Browser** to browse [treasure tables](docs/loot.md), inspect currency formulas, and follow nested rolls and item choices.
 
-Open **Tools → Dnd5e Random Encounter Browser** to inspect [random encounter tables](docs/encounters.md), compare level bands and follow creature references into the loaded Bestiary.
+Open **Tools → Dnd5e → Creatures and Encounters → Random Encounters → Open Browser** to inspect [random encounter tables](docs/encounters.md), compare level bands and follow creature references into the loaded Bestiary.
 
-Open **Tools → Dnd5e Names and Life History Browser** to read [name tables, class and background histories, and trinkets](docs/life.md). The References page links histories to loaded character catalogs.
+Open **Tools → Dnd5e → Rules and Publications → Names and Life History → Open Browser** to read [name tables, class and background histories, and trinkets](docs/life.md). The References page links histories to loaded character catalogs.
 
-Open **Tools → Dnd5e Books and Adventures Browser** to read [local publications](docs/volumes.md), search chapters and follow map locations.
+Open **Tools → Dnd5e → Rules and Publications → Books and Adventures → Open Browser** to read [local publications](docs/volumes.md), search chapters and follow map locations.
 
-Open **Tools → Dnd5e Homecrafts Browser** to inspect [crochet patterns](docs/homecrafts.md), measurements, materials, instructions and local artwork.
+Open **Tools → Dnd5e → Tables and Crafting → Homecrafts → Open Browser** to inspect [crochet patterns](docs/homecrafts.md), measurements, materials, instructions and local artwork.
 
-Open **Tools → Dnd5e Recipes Browser** to read [recipes](docs/recipes.md) with measured ingredients, serving ranges, equipment, instructions, cook’s notes and local illustrations.
+Open **Tools → Dnd5e → Tables and Crafting → Recipes → Open Browser** to read [recipes](docs/recipes.md) with measured ingredients, serving ranges, equipment, instructions, cook’s notes and local illustrations.
 
-Open **Tools → Dnd5e Variant Rules Browser** to compare [rule publications](docs/variant-rules.md), read tables and follow links to other rules and hazards.
+Open **Tools → Dnd5e → Rules and Publications → Variant and Shared Rules → Open Browser** to compare [rule publications](docs/variant-rules.md), read tables and follow links to other rules and hazards.
 
-Open **Tools → Dnd5e Cults and Boons Browser** to read [cults and boons](docs/cults-boons.md), inspect signature spells and compare earlier and later printings.
+Open **Tools → Dnd5e → Creatures and Encounters → Cults and Boons → Open Browser** to read [cults and boons](docs/cults-boons.md), inspect signature spells and compare earlier and later printings.
 
-[Deities](docs/deities.md) are available under **Tools → Dnd5e Deities Browser**. Compare pantheons and publications, read lore, view holy symbols and illustrations, and inspect linked piety rewards.
+[Deities](docs/deities.md) are available under **Tools → Dnd5e → Rules and Publications → Deities → Open Browser**. Compare pantheons and publications, read lore, view holy symbols and illustrations, and inspect linked piety rewards.
 
-[Decks and cards](docs/decks.md) are available under **Tools → Dnd5e Decks and Cards Browser**. Browse ordered memberships, open individual cards and their local artwork, or inspect a reading spread and its outcomes.
+[Decks and cards](docs/decks.md) are available under **Tools → Dnd5e → Tables and Crafting → Decks and Cards → Open Browser**. Browse ordered memberships, open individual cards and their local artwork, or inspect a reading spread and its outcomes.
 
-[Vehicles and upgrades](docs/vehicles.md) share the **Tools → Dnd5e Vehicles Browser**. Inspect crew requirements, travel pace, components, actions, upgrade types, lore and deck plans.
+[Vehicles and upgrades](docs/vehicles.md) share the **Tools → Dnd5e → Equipment and Vehicles → Vehicles → Open Browser**. Inspect crew requirements, travel pace, components, actions, upgrade types, lore and deck plans.
 
-[Objects](docs/objects.md) includes standalone objects and siege weapons. Open **Tools → Dnd5e Objects Browser** to inspect statistics, actions, tokens, gallery artwork and reprints.
+[Objects](docs/objects.md) includes standalone objects and siege weapons. Open **Tools → Dnd5e → Equipment and Vehicles → Objects → Open Browser** to inspect statistics, actions, tokens, gallery artwork and reprints.
 
-[Bastions](docs/bastions.md) covers basic and special facilities. Open **Tools → Dnd5e Bastions Browser** to inspect spaces, hirelings, orders, prerequisites, linked rewards, lore and artwork.
+[Bastions](docs/bastions.md) covers basic and special facilities. Open **Tools → Dnd5e → Characters → Bastions → Open Browser** to inspect spaces, hirelings, orders, prerequisites, linked rewards, lore and artwork.
 
-[Rewards](docs/rewards.md) have a dedicated catalog and editor browser. Open **Tools → Dnd5e Reward Browser** to inspect descriptions, embedded object statistics, spell grants, facility links and reprints, including linked feats.
+[Rewards](docs/rewards.md) have a dedicated catalog and editor browser. Open **Tools → Dnd5e → Characters → Rewards → Open Browser** to inspect descriptions, embedded object statistics, spell grants, facility links and reprints, including linked feats.
 
-[Species, subraces and backgrounds](docs/origins.md) share the Origins catalog. The editor browser shows inherited traits, versions, features, grants, equipment, local artwork, lore, references and typed records. Open **Tools → Dnd5e Species and Backgrounds** to select a local data directory and load origins.
+[Species, subraces and backgrounds](docs/origins.md) share the Origins catalog. The editor browser shows inherited traits, versions, features, grants, equipment, local artwork, lore, references and typed records. Open **Tools → Dnd5e → Characters → Species and Backgrounds → Open Browser** to select a local data directory and load origins.
 
 Implemented domains include spells, items, Bestiary, and [shared rule definitions](docs/rule-definitions.md): conditions/diseases/statuses, actions, skills, senses, languages, language scripts and variant rules. Each domain exposes structured data and explicit local import; catalogs return independent read-only values. The Bestiary editor supports local artwork decoding and three detail pages. General cross-domain resolution and document navigation remain incomplete, and gameplay execution belongs to consuming projects. Complete prose-rule semantics remains a separate long-term workstream.
 

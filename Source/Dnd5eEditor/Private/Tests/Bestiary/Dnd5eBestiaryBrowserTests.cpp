@@ -76,9 +76,9 @@ bool FDnd5eBestiaryBrowserWidgetTest::RunTest(const FString& Parameters)
 {
 	const FName BrowserId(TEXT("Dnd5eBestiaryBrowser"));
 	TestTrue(TEXT("Bestiary tab spawner is registered"), FGlobalTabmanager::Get()->HasTabSpawner(BrowserId));
-	auto* Menu = UToolMenus::Get()->FindMenu(TEXT("LevelEditor.MainMenu.Tools"));
-	auto* Section = Menu ? Menu->FindSection(TEXT("Dnd5e")) : nullptr;
-	TestTrue(TEXT("Tools menu contains the Bestiary browser"), Section && Section->FindEntry(BrowserId));
+	auto* Menu = UToolMenus::Get()->FindMenu(TEXT("LevelEditor.MainMenu.Tools.Dnd5e.Encounters"));
+	auto* Section = Menu ? Menu->FindSection(TEXT("Datasets")) : nullptr;
+	TestTrue(TEXT("Bestiary is in the Creatures and Encounters menu"), Section && Section->FindEntry(BrowserId));
 
 	auto* Session = GEditor ? GEditor->GetEditorSubsystem<UDnd5eEditorBestiaryDatasetSubsystem>() : nullptr;
 	if (!TestNotNull(TEXT("The editor Bestiary session exists"), Session)) { return false; }

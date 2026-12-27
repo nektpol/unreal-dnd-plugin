@@ -4,13 +4,13 @@ The editor browser inspects locally imported classes and subclasses through the 
 
 ## Load the dataset
 
-1. Open **Tools → Dnd5e Class Dataset Settings**.
+1. Open **Tools → Dnd5e → Characters → Classes → Dataset Settings**.
 2. Set **Dataset Root** to the local `data/class` directory containing `index.json` and its indexed JSON files.
 3. Set **Dataset Namespace** to a stable collection name, such as `local-classes`.
 4. Leave **Include Supplementary** enabled to load indexed lore through `fluff-index.json` when supplied.
 5. Enable **Load Character Options** and set **Option Dataset Root** to the containing `data` directory. Leaving it empty uses the parent of the class directory.
 6. Set **Artwork Root** to the local image pack's `img` directory to display class/subclass and option artwork.
-7. Open **Tools → Dnd5e Class Browser** and click **Load classes**. **Tools → Load Dnd5e Class Dataset** runs the same loader.
+7. Open **Tools → Dnd5e → Characters → Classes → Open Browser** and click **Load classes**. **Tools → Dnd5e → Characters → Classes → Load Dataset** runs the same loader.
 
 Settings are saved per host project in Editor preferences. The files remain in their selected local directory; loading does not package or download a dataset. Load diagnostics appear in the Dnd5e Message Log. When options are enabled, both catalogs are staged and published together. A failed reload keeps both previous catalogs active and reports the failure.
 

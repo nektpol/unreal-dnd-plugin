@@ -2,7 +2,7 @@
 
 ## Editor browser
 
-Open **Tools → Dnd5e Homecrafts Browser → Dataset settings**. Set **Dataset Root** to the directory containing `homecrafts.json`. Enable **Include Supplementary** to load `fluff-homecrafts.json` alongside it. **Artwork Root** points to the local `img` directory containing `crochetpatterns`. The default namespace is `local-homecrafts`.
+Open **Tools → Dnd5e → Tables and Crafting → Homecrafts → Dataset Settings**. Set **Dataset Root** to the directory containing `homecrafts.json`. Enable **Include Supplementary** to load `fluff-homecrafts.json` alongside it. **Artwork Root** points to the local `img` directory containing `crochetpatterns`. The default namespace is `local-homecrafts`.
 
 Choose **Load homecrafts**. If loading fails, the previous catalog remains available. Check the dataset log for the file and JSON pointer.
 

@@ -309,20 +309,17 @@ bool FDnd5eBrowserRegistrationTest::RunTest(const FString& Parameters)
 {
 	TestTrue(TEXT("The stable browser tab factory is registered"), FGlobalTabmanager::Get()->HasTabSpawner(TEXT("Dnd5eSpellBrowser")));
 	TestTrue(TEXT("The separate item tab factory is registered"), FGlobalTabmanager::Get()->HasTabSpawner(TEXT("Dnd5eItemBrowser")));
-	UToolMenu* Menu = UToolMenus::Get()->FindMenu(TEXT("LevelEditor.MainMenu.Tools"));
-	FToolMenuSection* Section = Menu ? Menu->FindSection(TEXT("Dnd5e")) : nullptr;
-	if (!TestNotNull(TEXT("Browser tools section exists"), Section)) { return false; }
 	auto& Module = FModuleManager::GetModuleChecked<FDnd5eEditorModule>(TEXT("Dnd5eEditor"));
-	for (FName Name : {FName(TEXT("Dnd5eSpellBrowser")), FName(TEXT("Dnd5eItemBrowser"))})
+	const TPair<const TCHAR*, const TCHAR*> Folders[] = {
+		{ TEXT("LevelEditor.MainMenu.Tools.Dnd5e.Characters"), TEXT("Dnd5eSpellBrowser") },
+		{ TEXT("LevelEditor.MainMenu.Tools.Dnd5e.Equipment"), TEXT("Dnd5eItemBrowser") }
+	};
+	for (const auto& Folder : Folders)
 	{
-		int32 Count = 0;
-		for (const auto& Entry : Section->Blocks)
-		{
-			if (Entry.Name != Name) { continue; }
-			++Count;
-			TestTrue(TEXT("The browser menu uses the module's cleanup owner"), Entry.Owner == FToolMenuOwner(&Module));
-		}
-		TestEqual(TEXT("Each browser command has one registration"), Count, 1);
+		auto* Menu = UToolMenus::Get()->FindMenu(Folder.Key);
+		const auto* Section = Menu ? Menu->FindSection(TEXT("Datasets")) : nullptr;
+		const auto* Entry = Section ? Section->FindEntry(Folder.Value) : nullptr;
+		TestTrue(TEXT("The browser is in its folder and belongs to the cleanup owner"), Entry && Entry->Owner == FToolMenuOwner(&Module));
 	}
 	return !HasAnyErrors();
 }

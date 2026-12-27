@@ -4,7 +4,7 @@ A single catalog reads the trap and hazard arrays from the same publication file
 
 ## Editor browser
 
-1. Open **Tools → Dnd5e Traps and Hazards Browser → Dataset settings**.
+1. Open **Tools → Dnd5e → Creatures and Encounters → Traps and Hazards → Dataset Settings**.
 2. Set **Dataset Root** to the directory containing `trapshazards.json`. Set **Dataset Namespace** to a stable name. The default is `local-traps-hazards`.
 3. With **Include Supplementary** enabled, the reader also loads `fluff-trapshazards.json`. Set **Artwork Root** to the image pack's `img` directory, which contains both `traps/` and `hazards/`. Disable the supplementary option to load only the primary file.
 4. Choose **Load traps and hazards**. A successful load replaces the editor catalog. A failed reload keeps the last successful catalog and selection. Settings persist per project and editor user.

@@ -6,7 +6,7 @@ The [Deities browser](deities.md#editor-browser) can also load primary reward de
 
 ## Open the browser
 
-1. Open **Tools → Dnd5e Reward Browser** and choose **Dataset settings**.
+1. Open **Tools → Dnd5e → Characters → Rewards → Open Browser** and choose **Dataset settings**.
 2. Set **Dataset Root** to the directory containing `rewards.json`. Set a stable **Dataset Namespace** such as `local-rewards`.
 3. **Include Supplementary** also reads `fluff-rewards.json`. Turn it off for a primary-only directory. **Artwork Root** selects a local image directory for supplied images.
 4. Enable **Load Character Options** to expand reprints published as feats. An empty **Option Dataset Root** uses the reward directory. The [option loader](character-options.md) uses the same namespace and supplementary setting.

@@ -4,7 +4,7 @@ Each facility is a published definition. The catalog exposes the available space
 
 ## Open the browser
 
-1. Choose **Tools → Dnd5e Bastions Browser → Dataset settings**.
+1. Choose **Tools → Dnd5e → Characters → Bastions → Dataset Settings**.
 2. Set **Dataset Root** to the directory containing `bastions.json`. Use a stable **Dataset Namespace** such as `local-bastions`.
 3. **Include Supplementary** also selects `fluff-bastions.json`. Set **Artwork Root** to the local image pack's `img` directory. For a primary-only load, disable **Include Supplementary**.
 4. Enable **Load Rewards** to inspect linked [Rewards](rewards.md). **Reward Dataset Root** defaults to the facility directory when empty. This load uses the same namespace and supplementary setting and expects `rewards.json` plus `fluff-rewards.json` when supplements are enabled.

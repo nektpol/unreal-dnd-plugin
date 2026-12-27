@@ -4,7 +4,7 @@ A deck is an ordered list of card memberships. A card has a separate definition 
 
 ## Editor browser
 
-Open **Tools → Dnd5e Decks and Cards Browser**. In **Dataset settings**, select the directory containing `decks.json`, give it a dataset namespace and optionally point **Artwork Root** at the local `img` directory. Choose **Load decks and cards**. The editor keeps the previous catalog if a reload fails.
+Open **Tools → Dnd5e → Tables and Crafting → Decks and Cards → Open Browser**. In **Dataset settings**, select the directory containing `decks.json`, give it a dataset namespace and optionally point **Artwork Root** at the local `img` directory. Choose **Load decks and cards**. The editor keeps the previous catalog if a reload fails.
 
 - **Overview** lists decks first in the sidebar. Select a deck to inspect its description, physical count, ordered card buttons, replacement flags and reading spreads. Open a card to see its set, suit, value, aliases, description and links back to each containing deck.
 - **Images** loads local artwork on demand. On a deck, **Previous** and **Next** move by membership row. A row marked ×3 represents three physical cards in one slot. A card-specific back takes priority over a shared deck back. Opening a standalone card shows each distinct applicable deck back when it has no individual back.

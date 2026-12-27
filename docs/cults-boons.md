@@ -4,7 +4,7 @@ Each record describes a cult or a boon in one publication. The two kinds share a
 
 ## Editor browser
 
-Open **Tools → Dnd5e Cults and Boons Browser → Dataset settings**. Set **Dataset Root** to the directory containing `cultsboons.json` and supply a **Dataset Namespace**. Return to the browser and choose **Load cults and boons**. The editor keeps these settings per project and user. A failed reload leaves the last successful catalog available.
+Open **Tools → Dnd5e → Creatures and Encounters → Cults and Boons → Dataset Settings**. Set **Dataset Root** to the directory containing `cultsboons.json` and supply a **Dataset Namespace**. Return to the browser and choose **Load cults and boons**. The editor keeps these settings per project and user. A failed reload leaves the last successful catalog available.
 
 | Page | What to look for |
 | --- | --- |

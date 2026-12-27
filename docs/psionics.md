@@ -4,7 +4,7 @@ The Psionics catalog reads talents and disciplines from `psionics.json`. It expo
 
 ## Editor browser
 
-1. Open **Tools → Dnd5e Psionics Browser** and choose **Dataset settings**.
+1. Open **Tools → Dnd5e → Characters → Psionics → Open Browser** and choose **Dataset settings**.
 2. Set **Dataset Root** to the directory containing `psionics.json`. Keep a stable **Dataset Namespace** such as `local-psionics`. The settings are local to the editor user and project.
 3. Choose **Load psionics** and select a record. Loading is explicit. A failed reload keeps the last successful catalog and selection.
 

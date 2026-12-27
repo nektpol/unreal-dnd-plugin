@@ -4,7 +4,7 @@ A deity record describes one publication of a deity in one pantheon. The reader 
 
 ## Editor browser
 
-Open **Tools → Dnd5e Deities Browser → Dataset settings**. Select the local directory containing `deities.json` and enter a dataset namespace. Set **Artwork Root** to the local `img` directory. Enable **Load Rewards** to read `rewards.json` from the same directory. Return to the browser and choose **Load deities**.
+Open **Tools → Dnd5e → Rules and Publications → Deities → Dataset Settings**. Select the local directory containing `deities.json` and enter a dataset namespace. Set **Artwork Root** to the local `img` directory. Enable **Load Rewards** to read `rewards.json` from the same directory. Return to the browser and choose **Load deities**.
 
 | Page | Contents |
 | --- | --- |

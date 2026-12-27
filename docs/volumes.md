@@ -2,7 +2,7 @@
 
 ## Open the browser
 
-1. Choose **Tools → Dnd5e Books and Adventures Browser** and open **Dataset settings**.
+1. Choose **Tools → Dnd5e → Rules and Publications → Books and Adventures → Open Browser** and open **Dataset settings**.
 2. Set **Dataset Root** to the directory containing `books.json`, `adventures.json`, `book/` and `adventure/`. Set **Artwork Root** to the local image directory containing the relative paths described by the records. Use a stable **Dataset Namespace**, such as `local-volume`.
 3. Click **Load books and adventures**. Filter publications by title, source or alias on the left. The middle pane shows chapters and the current chapter's index headings. Type in **Search this publication** to find headings or text across chapters.
 4. Choose **Read** for the chapter body. Buttons under linked passages and the **Links** view open indexed destinations. Use **Previous chapter**, **Next chapter**, or **Back** to navigate. The table of contents locates exact headings first. For unmatched headings it accepts limited punctuation normalization, known map caption suffixes, authored lead references and supported monster ranges. A chapter that is only a publication redirect can also open a matching heading in the linked volume. A unique matching chapter title can open that chapter. Unlocated or ambiguous headings remain visible with navigation disabled. In the 2.39.0 snapshot, 15,106 of the 15,141 entries have navigable destinations.

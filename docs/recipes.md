@@ -4,7 +4,7 @@ A recipe is a publication with measured ingredients, optional equipment, serving
 
 ## Editor browser
 
-Open **Tools → Dnd5e Recipes Browser → Dataset settings**.
+Open **Tools → Dnd5e → Tables and Crafting → Recipes → Dataset Settings**.
 
 | Setting | Value |
 | --- | --- |

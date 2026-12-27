@@ -292,18 +292,8 @@ bool FDnd5eEditorDatasetMenuTest::RunTest(const FString& Parameters)
 	}
 	if (!TestNotNull(TEXT("Dataset tools section exists"), Tools)) { return false; }
 	auto& Module = FModuleManager::GetModuleChecked<FDnd5eEditorModule>(TEXT("Dnd5eEditor"));
-	for (FName Name : {FName(TEXT("Dnd5eDatasetSettings")), FName(TEXT("Dnd5eLoadDataset")),
-		FName(TEXT("Dnd5eItemDatasetSettings")), FName(TEXT("Dnd5eLoadItemDataset"))})
-	{
-		int32 Count = 0;
-		for (const auto& Entry : Tools->Blocks)
-		{
-			if (Entry.Name != Name) { continue; }
-			++Count;
-			TestTrue(TEXT("Entry owner matches the module's shutdown cleanup identity"), Entry.Owner == FToolMenuOwner(&Module));
-		}
-		TestEqual(TEXT("Each command has one registered entry"), Count, 1);
-	}
+	const auto* Entry = Tools->FindEntry(TEXT("Dnd5e"));
+	TestTrue(TEXT("The Dnd5e submenu belongs to the module that removes it on shutdown"), Entry && Entry->Owner == FToolMenuOwner(&Module));
 	if (const auto* LogModule = FModuleManager::GetModulePtr<FMessageLogModule>(TEXT("MessageLog")))
 	{
 		TestTrue(TEXT("Dataset results listing is registered"), LogModule->IsRegisteredLogListing(TEXT("Dnd5eDataset")));
