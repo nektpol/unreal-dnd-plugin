@@ -149,16 +149,17 @@ namespace
 		return Text;
 	}
 
-	TSharedPtr<SButton> FindLinkWithCaption(const TSharedRef<SWidget>& Root, const FString& Prefix)
+	TSharedPtr<SButton> FindLinkWithCaption(const TSharedRef<SWidget>& Root, const FString& Prefix,
+		FName Tag = TEXT("Dnd5eItemReference"))
 	{
-		if (Root->GetTag() == FName(TEXT("Dnd5eItemReference")) && FindBrowserText(Root, Prefix))
+		if (Root->GetTag() == Tag && FindBrowserText(Root, Prefix))
 		{
 			return StaticCastSharedRef<SButton>(Root);
 		}
 		auto* Children = Root->GetChildren();
 		for (int32 Index = 0; Index < Children->Num(); ++Index)
 		{
-			if (auto Found = FindLinkWithCaption(Children->GetChildAt(Index), Prefix)) { return Found; }
+			if (auto Found = FindLinkWithCaption(Children->GetChildAt(Index), Prefix, Tag)) { return Found; }
 		}
 		return nullptr;
 	}
@@ -335,6 +336,68 @@ bool FDnd5eBrowserWidgetTest::RunTest(const FString& Parameters)
 	CollectGarbage(RF_NoFlags);
 	TestFalse(TEXT("Closing releases its selected UObject"), WeakSelection.IsValid());
 	Session->OnCatalogChanged().Broadcast();
+	return !HasAnyErrors();
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDnd5eSpellReferenceWidgetsTest, "Dnd5e.Editor.SpellBrowser.ReferencePreviews",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+bool FDnd5eSpellReferenceWidgetsTest::RunTest(const FString& Parameters)
+{
+	auto* Session = GEditor ? GEditor->GetEditorSubsystem<UDnd5eEditorDatasetSubsystem>() : nullptr;
+	if (!TestNotNull(TEXT("Spell dataset session"), Session)) { return false; }
+	auto* Property = FindFProperty<FObjectPropertyBase>(Session->GetClass(), TEXT("Catalog"));
+	if (!TestNotNull(TEXT("Spell catalog field"), Property)) { return false; }
+
+	FDnd5eJsonSpellReadRequest Request;
+	Request.Context.DatasetNamespace = TEXT("spell-previews");
+	Request.Context.RelativeFilePath = TEXT("spells.json");
+	Request.JsonText = TEXT(R"json({"spell":[
+		{"name":"Invented Spark","source":"PHB","page":10,"level":0,"school":"V",
+			"time":[{"number":1,"unit":"reaction","condition":"after {@spell invented flash|XPHB}"}],
+			"range":{"type":"point","distance":{"type":"self"}},"components":{"v":true},"duration":[{"type":"instant"}],
+			"entries":["Compare {@spell invented flash|XPHB|revised flash} and {@spell missing spell|PHB|a missing spell}."],
+			"reprintedAs":["Invented Flash|XPHB"]},
+		{"name":"Invented Flash","source":"XPHB","page":20,"level":0,"school":"V",
+			"time":[{"number":1,"unit":"action"}],"range":{"type":"point","distance":{"type":"self"}},
+			"components":{"v":true},"duration":[{"type":"instant"}],"entries":["Revised spell text."]}
+	]})json");
+	Request.SpellIndex = 0;
+	const auto First = FDnd5eJsonSpellReader::ReadSpell(Request);
+	Request.SpellIndex = 1;
+	const auto Revised = FDnd5eJsonSpellReader::ReadSpell(Request);
+	TStrongObjectPtr<UDnd5eSpellCatalogObject> Fixture(NewObject<UDnd5eSpellCatalogObject>());
+	if (!TestTrue(TEXT("Parse both example spells"), First.Status == EDnd5eJsonReadStatus::Success &&
+		Revised.Status == EDnd5eJsonReadStatus::Success) || !Install(*this, *Fixture, {First.Spell, Revised.Spell})) { return false; }
+	FScopedBrowserCatalog Restore(*Session, *Property, Fixture.Get());
+
+	auto Browser = SNew(SDnd5eSpellBrowser);
+	auto Search = StaticCastSharedPtr<SSearchBox>(FindWidget(Browser, TEXT("SSearchBox")));
+	auto List = StaticCastSharedPtr<SListView<FDnd5eSpellBrowserRowPtr>>(FindWidget(Browser, TEXT("SListView<FDnd5eSpellBrowserRowPtr>")));
+	if (!Search || !List) { return false; }
+	Search->SetText(FText::FromString(TEXT("Spark")));
+	if (!TestTrue(TEXT("Select the original spell while its reprint is filtered out"), Browser->SelectSpellById(First.Spell.Header.RecordId))) { return false; }
+
+	const FString Markup = ReadRichText(Browser);
+	TestTrue(TEXT("Casting notes and description link the exact reprint and keep unknown references readable"),
+		Markup.Contains(TEXT(">invented flash</>")) && Markup.Contains(TEXT(">revised flash</>")) &&
+		Markup.Contains(TEXT("and a missing spell.")));
+	auto Link = FindLinkWithCaption(Browser, TEXT("Invented Flash (XPHB)"), TEXT("Dnd5eSpellReference"));
+	if (!TestTrue(TEXT("The revised spell has a reprint link"), Link.IsValid())) { return false; }
+	auto Tooltip = Link->GetToolTip();
+	if (!TestTrue(TEXT("The reprint has a tooltip"), Tooltip.IsValid())) { return false; }
+	Tooltip->OnOpening();
+	TestTrue(TEXT("Tooltip contains the revised publication and the spell description"),
+		FindBrowserText(Tooltip->AsWidget(), TEXT("XPHB p. 20")).IsValid() &&
+		FindBrowserText(Tooltip->AsWidget(), TEXT("Revised spell text.")).IsValid());
+	Tooltip->OnClosed();
+
+	Link->SimulateClick();
+	const auto& Windows = FSlateApplication::Get().GetTopLevelWindows();
+	const auto* Window = Windows.FindByPredicate([](const auto& Entry) { return Entry->GetTitle().ToString() == TEXT("Invented Flash"); });
+	TestTrue(TEXT("Click opens the revised card and keeps the selected spell and search"),
+		Window && ReadRichText((*Window)->GetContent()).Contains(TEXT("Revised spell text.")) &&
+		Search->GetText().ToString() == TEXT("Spark") && List->GetSelectedItems().Num() == 1 &&
+		List->GetSelectedItems()[0]->Id == First.Spell.Header.RecordId);
 	return !HasAnyErrors();
 }
 

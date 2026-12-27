@@ -14,6 +14,9 @@ class IDetailsView;
 class UDnd5eEditorDatasetSubsystem;
 class SSearchBox;
 class SScrollBox;
+class SVerticalBox;
+class SWindow;
+class IToolTip;
 
 class SDnd5eSpellBrowser : public SCompoundWidget
 {
@@ -32,6 +35,9 @@ private:
 	void HandleSelectionChanged(FDnd5eSpellBrowserRowPtr Item, ESelectInfo::Type SelectInfo);
 	TSharedRef<ITableRow> GenerateRow(FDnd5eSpellBrowserRowPtr Item, const TSharedRef<STableViewBase>& OwnerTable);
 	void ClearDetails();
+	void RebuildReferenceContent();
+	TSharedRef<IToolTip> MakeReferenceToolTip(const FDnd5eRecordId& Id);
+	void OpenReferencePreview(const FDnd5eRecordId& Id);
 	FText GetSummary() const;
 	FText GetReferenceSummary() const;
 
@@ -47,8 +53,10 @@ private:
 	FText GetDetailTitle() const;
 	FText GetDetailSource() const { return Overview.Source; }
 	FText GetDetailClassification() const { return Overview.Classification; }
-	FText GetDetailMechanics() const { return Overview.Mechanics; }
-	FText GetDetailDescription() const { return Overview.Description; }
+	TSharedPtr<SVerticalBox> MechanicsBox;
+	TSharedPtr<SVerticalBox> DescriptionBox;
+	TWeakPtr<SWindow> ReferencePreviewWindow;
+	TArray<TFunction<void()>> RemoveCatalogSubscriptions;
 
 	TSharedPtr<SSearchBox> SearchBox;
 };

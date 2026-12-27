@@ -7,6 +7,7 @@
 
 namespace
 {
+	using Dnd5eBrowserText::FReferenceLink;
 	FString TagLabel(const FGameplayTag& Tag)
 	{
 	if (!Tag.IsValid()) { return {}; }
@@ -20,14 +21,14 @@ namespace
 	if (!Value.IsEmpty()) { Lines.Add(FText::Format(Pattern, FText::FromString(Value)).ToString()); }
 	}
 
-	void AppendNote(FString& Value, const TArray<FDnd5eContentBlock>& Blocks)
+	void AppendNote(FString& Value, const TArray<FDnd5eContentBlock>& Blocks, const FReferenceLink* Links)
 	{
 	if (Blocks.IsEmpty()) { return; }
 	if (!Value.IsEmpty()) { Value += TEXT(" — "); }
-	Value += Dnd5eBrowserText::FormatDescription(Blocks).ToString();
+	Value += (Links ? Dnd5eBrowserText::FormatRichDescription(Blocks, false, Links) : Dnd5eBrowserText::FormatDescription(Blocks)).ToString();
 	}
 
-	FString FormatCastingTimes(const TArray<FDnd5eCastingTime>& Times)
+	FString FormatCastingTimes(const TArray<FDnd5eCastingTime>& Times, const FReferenceLink* Links)
 	{
 	TArray<FString> Parts;
 	for (const auto& Time : Times)
@@ -41,14 +42,14 @@ namespace
 			if (Time.Quantity != 1) { Unit += TEXT("s"); }
 			Value = FText::AsNumber(Time.Quantity).ToString() + TEXT(" ") + Unit;
 		}
-		AppendNote(Value, Time.Condition);
-		AppendNote(Value, Time.Note);
+		AppendNote(Value, Time.Condition, Links);
+		AppendNote(Value, Time.Note, Links);
 		Parts.Add(MoveTemp(Value));
 	}
 	return FString::Join(Parts, TEXT(" / "));
 	}
 
-	FString FormatRange(const FDnd5eSpell& Spell)
+	FString FormatRange(const FDnd5eSpell& Spell, const FReferenceLink* Links)
 	{
 	const auto& Range = Spell.Range;
 	FString Value = Range.bHasDistance ? Dnd5eBrowserText::FormatDistance(Range.Distance) : TagLabel(Range.Kind);
@@ -71,11 +72,11 @@ namespace
 		}
 		if (!Areas.IsEmpty()) { Value += TEXT(" (") + FString::Join(Areas, TEXT(" / ")) + TEXT(")"); }
 	}
-	AppendNote(Value, Range.Description);
+	AppendNote(Value, Range.Description, Links);
 	return Value;
 	}
 
-	FString FormatComponents(const FDnd5eComponents& Components)
+	FString FormatComponents(const FDnd5eComponents& Components, const FReferenceLink* Links)
 	{
 	using namespace Dnd5e::Component::Type;
 	TArray<FString> Types;
@@ -90,7 +91,9 @@ namespace
 		TArray<FString> Parts;
 		if (!MaterialValue.Description.IsEmpty())
 		{
-			Parts.Add(Dnd5eBrowserText::FormatDescription(MaterialValue.Description).ToString());
+			FString MaterialText;
+			AppendNote(MaterialText, MaterialValue.Description, Links);
+			Parts.Add(MoveTemp(MaterialText));
 		}
 		if (MaterialValue.bHasCost)
 		{
@@ -113,11 +116,11 @@ namespace
 		}
 		if (!Parts.IsEmpty()) { Value += TEXT(" (") + FString::Join(Parts, TEXT(" | ")) + TEXT(")"); }
 	}
-	AppendNote(Value, Components.Description);
+	AppendNote(Value, Components.Description, Links);
 	return Value;
 	}
 
-	FString FormatDurations(const TArray<FDnd5eSpellDuration>& Durations)
+	FString FormatDurations(const TArray<FDnd5eSpellDuration>& Durations, const FReferenceLink* Links)
 	{
 	TArray<FString> Parts;
 	for (const auto& Entry : Durations)
@@ -156,7 +159,7 @@ namespace
 		{
 			Value = Value.IsEmpty() ? TEXT("Concentration") : TEXT("Concentration, ") + Value;
 		}
-		AppendNote(Value, Duration.Description);
+		AppendNote(Value, Duration.Description, Links);
 		if (!Value.IsEmpty()) { Parts.Add(MoveTemp(Value)); }
 	}
 	return FString::Join(Parts, TEXT(" / "));
@@ -168,6 +171,7 @@ FDnd5eSpellBrowserDetails Dnd5eSpellBrowserDetails::Build(const FDnd5eSpell& Spe
 	FDnd5eSpellBrowserDetails Result;
 	Result.Title = FText::FromString(Spell.Header.DisplayName);
 	Result.Source = Dnd5eBrowserText::FormatSource(Spell.Header);
+	Result.SourceId = Spell.Header.Provenance.IsEmpty() ? FString() : Spell.Header.Provenance[0].SourceId;
 	TArray<FString> Schools;
 	for (const auto& School : Spell.Schools) { Schools.Add(TagLabel(School)); }
 	const FString SchoolText = FString::Join(Schools, TEXT(", "));
@@ -184,22 +188,23 @@ FDnd5eSpellBrowserDetails Dnd5eSpellBrowserDetails::Build(const FDnd5eSpell& Spe
 	}
 	Result.Classification = FText::FromString(Classification);
 
-	TArray<FString> Lines;
-	AddLine(Lines, LOCTEXT("Cast", "Casting time: {0}"), FormatCastingTimes(Spell.CastingTimes));
-	AddLine(Lines, LOCTEXT("Range", "Range: {0}"), FormatRange(Spell));
-	AddLine(Lines, LOCTEXT("Components", "Components: {0}"), FormatComponents(Spell.Components));
-	AddLine(Lines, LOCTEXT("Duration", "Duration: {0}"), FormatDurations(Spell.Durations));
-	Result.Mechanics = FText::FromString(FString::Join(Lines, TEXT("\n")));
+	Result.Mechanics = FormatMechanics(Spell);
 
-	FString Rules;
-	Dnd5eBrowserText::AppendBlocks(Spell.Description, Rules, 0);
-	if (!Spell.HigherLevelDescription.IsEmpty())
-	{
-		if (!Rules.IsEmpty()) { Dnd5eBrowserText::AppendPreview(Rules, TEXT("\n")); }
-		Dnd5eBrowserText::AppendBlocks(Spell.HigherLevelDescription, Rules, 0);
-	}
-	Result.Description = Dnd5eBrowserText::FinishPreview(MoveTemp(Rules));
+	Result.DescriptionBlocks = Spell.Description;
+	Result.DescriptionBlocks.Append(Spell.HigherLevelDescription);
+	if (Spell.bHasSupplementaryContent) { Result.DescriptionBlocks.Append(Spell.SupplementaryContent.Entries); }
+	Result.Description = Dnd5eBrowserText::FormatDescription(Result.DescriptionBlocks);
 	return Result;
+}
+
+FText Dnd5eSpellBrowserDetails::FormatMechanics(const FDnd5eSpell& Spell, const FReferenceLink* Links)
+{
+	TArray<FString> Lines;
+	AddLine(Lines, LOCTEXT("Cast", "Casting time: {0}"), FormatCastingTimes(Spell.CastingTimes, Links));
+	AddLine(Lines, LOCTEXT("Range", "Range: {0}"), FormatRange(Spell, Links));
+	AddLine(Lines, LOCTEXT("Components", "Components: {0}"), FormatComponents(Spell.Components, Links));
+	AddLine(Lines, LOCTEXT("Duration", "Duration: {0}"), FormatDurations(Spell.Durations, Links));
+	return FText::FromString(FString::Join(Lines, TEXT("\n")));
 }
 
 #undef LOCTEXT_NAMESPACE

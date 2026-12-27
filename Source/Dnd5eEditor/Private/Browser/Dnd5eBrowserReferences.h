@@ -16,6 +16,8 @@ class UDnd5eClassCatalogObject;
 class UDnd5eOptionCatalogObject;
 class UDnd5eTrapHazardCatalogObject;
 class UDnd5eSpellCatalogObject;
+class UDnd5eOriginCatalogObject;
+class UDnd5eRewardCatalogObject;
 struct FDnd5eReferenceContent;
 
 namespace Dnd5eBrowserReferences
@@ -33,6 +35,8 @@ namespace Dnd5eBrowserReferences
 		const UDnd5eClassCatalogObject* Classes = nullptr;
 		const UDnd5eOptionCatalogObject* Options = nullptr;
 		const UDnd5eTrapHazardCatalogObject* Hazards = nullptr;
+		const UDnd5eOriginCatalogObject* Origins = nullptr;
+		const UDnd5eRewardCatalogObject* Rewards = nullptr;
 	};
 
 	struct FPreview

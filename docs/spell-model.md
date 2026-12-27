@@ -211,3 +211,8 @@ Annotation work is an expansion of existing support: the reader already creates 
 ## Supplementary input and classification policy
 
 See [supplementary input and source metadata](spell-data-inputs.md) for exact joins, unmatched rows, typed source memberships, and caller-supplied edition assignments. [Content validation](content-validation.md) is an explicit read-only operation and an opt-in builder/loader step, not a spell constructor or gameplay execution system.
+
+
+## Spell Browser references
+
+Resolved references in the spell text and casting notes appear in blue. Availability providers and reprints also link when their targets are loaded. Hover for a preview or click to open a floating card while keeping the current spell and search. Titles use the shared gold accent and known publications use their own colors. Targets outside the loaded catalogs stay readable. The Reference Report continues to show collection and resolution diagnostics.

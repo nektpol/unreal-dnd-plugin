@@ -16,6 +16,8 @@
 #include "Catalog/Classes/Dnd5eClassCatalogObject.h"
 #include "Catalog/Options/Dnd5eOptionCatalogObject.h"
 #include "Catalog/TrapsHazards/Dnd5eTrapHazardCatalogObject.h"
+#include "Catalog/Origins/Dnd5eOriginCatalogObject.h"
+#include "Catalog/Rewards/Dnd5eRewardCatalogObject.h"
 #include "Dnd5eTags.h"
 
 namespace Dnd5eBrowserReferences
@@ -88,9 +90,9 @@ namespace Dnd5eBrowserReferences
 			if (Category == Creature) { return TEXT("MM"); }
 			if (Category == Vehicle || Category == VehicleUpgrade) { return TEXT("GoS"); }
 			if (Category == Item || Category == Deck || Category == Card || Category == Disease || Category == Rule ||
-				Category == Table || Category == Hazard || Category == Trap) { return TEXT("DMG"); }
+				Category == Table || Category == Hazard || Category == Trap || Category == Reward) { return TEXT("DMG"); }
 			if (Category == ItemMastery) { return TEXT("XPHB"); }
-			if (Category == Spell || IsSharedRule(Category) || IsItemDefinition(Category) || IsOptionReference(Category)) { return TEXT("PHB"); }
+			if (Category == Spell || Category == Species || Category == Background || IsSharedRule(Category) || IsItemDefinition(Category) || IsOptionReference(Category)) { return TEXT("PHB"); }
 			return TEXT("");
 		}
 	}
@@ -145,6 +147,16 @@ namespace Dnd5eBrowserReferences
 			{
 				FDnd5eTrapHazardRecord Value;
 				if (Catalogs.Hazards->TryGetRecord(Id, Value)) { return Id; }
+			}
+			else if (Catalogs.Origins && (Id.Category == Species || Id.Category == Background))
+			{
+				FDnd5eOriginRecord Value;
+				if (Catalogs.Origins->TryGetRecord(Id, Value)) { return Id; }
+			}
+			else if (Catalogs.Rewards && Id.Category == Reward)
+			{
+				FDnd5eReward Value;
+				if (Catalogs.Rewards->TryGetRecord(Id, Value)) { return Id; }
 			}
 			else if (Id.Category == Creature && Catalogs.Creatures)
 			{
@@ -238,6 +250,14 @@ namespace Dnd5eBrowserReferences
 		{
 			if (Catalogs.Hazards->MatchSelector(DatasetNamespace, Target, Candidates) != EDnd5eOptionMatchStatus::Matched) { return {}; }
 		}
+		else if (Catalogs.Origins && (Target.Category == Species || Target.Category == Background))
+		{
+			if (Catalogs.Origins->MatchSelector(DatasetNamespace, Target, Candidates) != EDnd5eOptionMatchStatus::Matched) { return {}; }
+		}
+		else if (Catalogs.Rewards && Target.Category == Reward)
+		{
+			if (Catalogs.Rewards->MatchSelector(DatasetNamespace, Target, Candidates) != EDnd5eOptionMatchStatus::Matched) { return {}; }
+		}
 		else if (Target.Category == Creature && Catalogs.Creatures)
 		{
 			FDnd5eCreatureQuery Query;
@@ -262,8 +282,8 @@ namespace Dnd5eBrowserReferences
 		{
 			FDnd5eSpell Record;
 			if (!Catalogs.Spells->TryGetSpell(Id, Record)) { return false; }
-			const auto Details = Dnd5eSpellBrowserDetails::Build(Record);
-			Out = { Details.Title, Details.Source, Details.Classification, Details.Mechanics, Details.Description, SourceId(Record.Header) };
+			auto Details = Dnd5eSpellBrowserDetails::Build(Record);
+			Out = { Details.Title, Details.Source, Details.Classification, Details.Mechanics, Details.Description, Details.SourceId, MoveTemp(Details.DescriptionBlocks) };
 			return true;
 		}
 		if ((Id.Category == Item || Id.Category == ItemGroup) && Catalogs.Items)
@@ -315,6 +335,14 @@ namespace Dnd5eBrowserReferences
 		if (Catalogs.Hazards && (Id.Category == Hazard || Id.Category == Trap))
 		{
 			return ReadCatalogPreview<FDnd5eTrapHazardRecord>(*Catalogs.Hazards, Id, Out);
+		}
+		if (Catalogs.Origins && (Id.Category == Species || Id.Category == Background))
+		{
+			return ReadCatalogPreview<FDnd5eOriginRecord>(*Catalogs.Origins, Id, Out);
+		}
+		if (Catalogs.Rewards && Id.Category == Reward)
+		{
+			return ReadCatalogPreview<FDnd5eReward>(*Catalogs.Rewards, Id, Out);
 		}
 		if (Id.Category == Creature && Catalogs.Creatures)
 		{
