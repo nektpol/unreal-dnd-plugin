@@ -17,7 +17,9 @@ namespace
 }
 void FDnd5eClassBrowserModel::Refresh(UDnd5eClassCatalogObject* Value)
 {
- const FDnd5eRecordId Previous=bHasClass?SelectedClass.Header.RecordId:FDnd5eRecordId{},Sub=bHasSubclass?SelectedSubclass.Header.RecordId:FDnd5eRecordId{};
+ const FDnd5eRecordId Previous = SelectedClass.Header.RecordId;
+ TArray<FDnd5eRecordId> PreviousSubclasses;
+ for (const auto& Subclass : SelectedSubclasses) { PreviousSubclasses.Add(Subclass.Header.RecordId); }
  Catalog=Value;AllRows.Reset();ClearSelection();
  if (Value)
  {
@@ -25,7 +27,10 @@ void FDnd5eClassBrowserModel::Refresh(UDnd5eClassCatalogObject* Value)
   { FDnd5eClassRecord R;if (Value->TryGetRecord(Id,R)) { AllRows.Add(Row(R)); } }
  }
  Sort(AllRows);FilterRows();
- if (VisibleRows.ContainsByPredicate([&](const auto& X){return X->Id==Previous;})) { SelectClass(Previous);SelectSubclass(Sub); }
+ if (VisibleRows.ContainsByPredicate([&](const auto& X){return X->Id==Previous;}) && SelectClass(Previous))
+ {
+  for (const auto& Id : PreviousSubclasses) { SetSubclassSelected(Id, true); }
+ }
 }
 void FDnd5eClassBrowserModel::FilterRows()
 { VisibleRows.Reset();for (const auto& R:AllRows) { if (Filter.IsEmpty()||R->Name.Contains(Filter,ESearchCase::IgnoreCase)) { VisibleRows.Add(R); } } }
@@ -35,7 +40,7 @@ void FDnd5eClassBrowserModel::SetFilter(const FString& Text)
  if (bHasClass&&!VisibleRows.ContainsByPredicate([&](const auto& X){return X->Id==SelectedClass.Header.RecordId;})) { ClearSelection(); }
 }
 void FDnd5eClassBrowserModel::ClearSelection()
-{ SelectedClass={};SelectedSubclass={};bHasClass=false;bHasSubclass=false;Subclasses.Reset();Features.Reset(); }
+{ SelectedClass={};SelectedSubclasses.Reset();bHasClass=false;Subclasses.Reset();Features.Reset(); }
 bool FDnd5eClassBrowserModel::SelectClass(const FDnd5eRecordId& Id)
 {
  FDnd5eClassRecord Candidate;auto* C=Catalog.Get();
@@ -48,29 +53,76 @@ bool FDnd5eClassBrowserModel::SelectClass(const FDnd5eRecordId& Id)
  }
  Sort(Subclasses);RebuildFeatures();return true;
 }
-bool FDnd5eClassBrowserModel::SelectSubclass(const FDnd5eRecordId& Id)
+bool FDnd5eClassBrowserModel::IsSubclassSelected(const FDnd5eRecordId& Id) const
 {
- if (!bHasClass) { return false; }
- if (!Id.Category.IsValid()) { SelectedSubclass={};bHasSubclass=false;RebuildFeatures();return true; }
- if (!Subclasses.ContainsByPredicate([&](const auto& R){return R->Id==Id;})) { return false; }
- FDnd5eClassRecord R;if (!Catalog.IsValid()||!Catalog->TryGetRecord(Id,R)) { return false; }
- SelectedSubclass=MoveTemp(R);bHasSubclass=true;RebuildFeatures();return true;
+ return SelectedSubclasses.ContainsByPredicate([&Id](const auto& Record) { return Record.Header.RecordId == Id; });
 }
+
+bool FDnd5eClassBrowserModel::SetSubclassSelected(const FDnd5eRecordId& Id, bool bSelected)
+{
+ const int32 Position = Subclasses.IndexOfByPredicate([&Id](const auto& Row) { return Row->Id == Id; });
+ if (Position == INDEX_NONE || IsSubclassSelected(Id) == bSelected) { return false; }
+ if (bSelected)
+ {
+  FDnd5eClassRecord Record;
+  if (!Catalog.IsValid() || !Catalog->TryGetRecord(Id, Record)) { return false; }
+  int32 InsertAt = 0;
+  for (int32 Index = 0; Index < Position; ++Index)
+  {
+   InsertAt += IsSubclassSelected(Subclasses[Index]->Id) ? 1 : 0;
+  }
+  SelectedSubclasses.Insert(MoveTemp(Record), InsertAt);
+ }
+ else
+ {
+  SelectedSubclasses.RemoveAll([&Id](const auto& Record) { return Record.Header.RecordId == Id; });
+ }
+ RebuildFeatures();
+ return true;
+}
+
 void FDnd5eClassBrowserModel::RebuildFeatures()
 {
- Features.Reset();if (!bHasClass||!Catalog.IsValid()) { return; }
- const auto Add=[&](const FDnd5eClassRecord& R,bool bSubclass)
+ Features.Reset();
+ if (!bHasClass || !Catalog.IsValid()) { return; }
+
+ TMap<int32, int32> SubclassInsertionOrder;
+ const auto Add = [&](const FDnd5eClassRecord& Owner, bool bSubclass)
  {
-  for (const auto& Link:R.Features)
+  for (const auto& Link : Owner.Features)
   {
-   if (Features.Num()>=1024) { break; }
-   FDnd5eClassBrowserFeature F;F.Link=Link;F.bSubclass=bSubclass;F.bResolved=Catalog->TryGetRecord(Link.TargetId,F.Record);
-   if (F.bResolved) { F.Level=F.Record.Level; }
-   else if (const auto* Q=Link.EffectiveSelector.Qualifier.GetPtr<FDnd5eClassFeatureSelector>()) { F.Level=Q->Level; }
-   else if (const auto* Sub=Link.EffectiveSelector.Qualifier.GetPtr<FDnd5eSubclassFeatureSelector>()) { F.Level=Sub->ClassFeature.Level; }
-   Features.Add(MoveTemp(F));
+   if (Features.Num() >= 1024) { break; }
+   auto& Feature = Features.AddDefaulted_GetRef();
+   Feature.Link = Link;
+   Feature.bSubclass = bSubclass;
+   Feature.bResolved = Catalog->TryGetRecord(Link.TargetId, Feature.Record);
+   if (Feature.bResolved) { Feature.Level = Feature.Record.Level; }
+   else if (const auto* Class = Link.EffectiveSelector.Qualifier.GetPtr<FDnd5eClassFeatureSelector>()) { Feature.Level = Class->Level; }
+   else if (const auto* Subclass = Link.EffectiveSelector.Qualifier.GetPtr<FDnd5eSubclassFeatureSelector>())
+   {
+    Feature.Level = Subclass->ClassFeature.Level;
+   }
+
+   if (bSubclass)
+   {
+    Feature.SubclassName = Owner.Header.DisplayName;
+    const auto* Anchor = SubclassInsertionOrder.Find(Feature.Level);
+    Feature.OrderAtLevel = Anchor ? *Anchor : MAX_int32;
+   }
+   else
+   {
+    Feature.OrderAtLevel = Features.Num() * 2;
+    if (Link.bGainSubclassFeature && !SubclassInsertionOrder.Contains(Feature.Level))
+    {
+     SubclassInsertionOrder.Add(Feature.Level, Feature.OrderAtLevel + 1);
+    }
+   }
   }
  };
- Add(SelectedClass,false);if (bHasSubclass) { Add(SelectedSubclass,true); }
- Features.StableSort([](const auto& A,const auto& B){return A.Level!=B.Level?A.Level<B.Level:A.bSubclass<B.bSubclass;});
+ Add(SelectedClass, false);
+ for (const auto& Subclass : SelectedSubclasses) { Add(Subclass, true); }
+ Features.StableSort([](const auto& A, const auto& B)
+ {
+  return A.Level != B.Level ? A.Level < B.Level : A.OrderAtLevel < B.OrderAtLevel;
+ });
 }

@@ -4,6 +4,8 @@
 #include "Browser/Bestiary/Dnd5eBestiaryStatBlockText.h"
 #include "Browser/Dnd5eBrowserText.h"
 #include "Browser/Dnd5eItemBrowserDetails.h"
+#include "Browser/Classes/Dnd5eClassBrowserDetails.h"
+#include "Browser/Options/Dnd5eOptionBrowserDetails.h"
 #include "Browser/Dnd5eSpellBrowserDetails.h"
 #include "Catalog/Dnd5eCreatureCatalogObject.h"
 #include "Catalog/Dnd5eItemCatalogObject.h"
@@ -20,10 +22,29 @@
 #include "Catalog/Rewards/Dnd5eRewardCatalogObject.h"
 #include "Dnd5eTags.h"
 
+#include "Editor.h"
+#include "Subsystems/Dnd5eEditorDatasetSubsystem.h"
+#include "Subsystems/Classes/Dnd5eEditorClassDatasetSubsystem.h"
+#include "Subsystems/Decks/Dnd5eEditorDeckDatasetSubsystem.h"
+#include "Subsystems/Origins/Dnd5eEditorOriginDatasetSubsystem.h"
+#include "Subsystems/Rewards/Dnd5eEditorRewardDatasetSubsystem.h"
+#include "Subsystems/Tables/Dnd5eEditorTableDatasetSubsystem.h"
+#include "Subsystems/TrapsHazards/Dnd5eEditorTrapHazardDatasetSubsystem.h"
+#include "Subsystems/VariantRules/Dnd5eEditorVariantRuleDatasetSubsystem.h"
+#include "Subsystems/Vehicles/Dnd5eEditorVehicleDatasetSubsystem.h"
+#include "Subsystems/Dnd5eEditorBestiaryDatasetSubsystem.h"
+#include "Subsystems/Dnd5eEditorItemDatasetSubsystem.h"
+
 namespace Dnd5eBrowserReferences
 {
 	namespace
 	{
+		template<typename T>
+		T* EditorSession()
+		{
+			return GEditor ? GEditor->GetEditorSubsystem<T>() : nullptr;
+		}
+
 		bool IsSharedRule(FGameplayTag Category)
 		{
 			using namespace Dnd5e::Category;
@@ -95,6 +116,60 @@ namespace Dnd5eBrowserReferences
 			if (Category == Spell || Category == Species || Category == Background || IsSharedRule(Category) || IsItemDefinition(Category) || IsOptionReference(Category)) { return TEXT("PHB"); }
 			return TEXT("");
 		}
+	}
+
+	FCatalogs GetEditorCatalogs()
+	{
+		const auto* Spells = EditorSession<UDnd5eEditorDatasetSubsystem>();
+		const auto* Items = EditorSession<UDnd5eEditorItemDatasetSubsystem>();
+		const auto* Bestiary = EditorSession<UDnd5eEditorBestiaryDatasetSubsystem>();
+		const auto* Rules = EditorSession<UDnd5eEditorVariantRuleDatasetSubsystem>();
+		const auto* Decks = EditorSession<UDnd5eEditorDeckDatasetSubsystem>();
+		const auto* Vehicles = EditorSession<UDnd5eEditorVehicleDatasetSubsystem>();
+		const auto* Tables = EditorSession<UDnd5eEditorTableDatasetSubsystem>();
+		const auto* Classes = EditorSession<UDnd5eEditorClassDatasetSubsystem>();
+		const auto* Hazards = EditorSession<UDnd5eEditorTrapHazardDatasetSubsystem>();
+		const auto* Origins = EditorSession<UDnd5eEditorOriginDatasetSubsystem>();
+		const auto* Rewards = EditorSession<UDnd5eEditorRewardDatasetSubsystem>();
+		return {
+			.Spells = Spells ? Spells->GetCatalog() : nullptr,
+			.Items = Items ? Items->GetItemCatalog() : nullptr,
+			.Creatures = Bestiary ? Bestiary->GetCatalog() : nullptr,
+			.Rules = Rules ? Rules->GetCatalog() : nullptr,
+			.ItemDefinitions = Items ? Items->GetDefinitionCatalog() : nullptr,
+			.Decks = Decks ? Decks->GetCatalog() : nullptr,
+			.Vehicles = Vehicles ? Vehicles->GetCatalog() : nullptr,
+			.Tables = Tables ? Tables->GetCatalog() : nullptr,
+			.Classes = Classes ? Classes->GetCatalog() : nullptr,
+			.Options = Classes ? Classes->GetOptionCatalog() : nullptr,
+			.Hazards = Hazards ? Hazards->GetCatalog() : nullptr,
+			.Origins = Origins ? Origins->GetCatalog() : nullptr,
+			.Rewards = Rewards ? Rewards->GetCatalog() : nullptr
+		};
+	}
+
+	void WatchEditorCatalogs(const UEditorSubsystem* Excluded, const FSimpleDelegate& OnChanged, TArray<TFunction<void()>>& Removers)
+	{
+		const auto Subscribe = [&]<typename T>(T* Session)
+		{
+			if (!Session || Session == Excluded) { return; }
+			const FDelegateHandle Handle = Session->OnCatalogChanged().Add(OnChanged);
+			Removers.Add([Weak = TWeakObjectPtr<T>(Session), Handle]()
+			{
+				if (auto* Active = Weak.Get()) { Active->OnCatalogChanged().Remove(Handle); }
+			});
+		};
+		Subscribe(EditorSession<UDnd5eEditorDatasetSubsystem>());
+		Subscribe(EditorSession<UDnd5eEditorClassDatasetSubsystem>());
+		Subscribe(EditorSession<UDnd5eEditorDeckDatasetSubsystem>());
+		Subscribe(EditorSession<UDnd5eEditorOriginDatasetSubsystem>());
+		Subscribe(EditorSession<UDnd5eEditorRewardDatasetSubsystem>());
+		Subscribe(EditorSession<UDnd5eEditorTableDatasetSubsystem>());
+		Subscribe(EditorSession<UDnd5eEditorTrapHazardDatasetSubsystem>());
+		Subscribe(EditorSession<UDnd5eEditorVariantRuleDatasetSubsystem>());
+		Subscribe(EditorSession<UDnd5eEditorVehicleDatasetSubsystem>());
+		Subscribe(EditorSession<UDnd5eEditorBestiaryDatasetSubsystem>());
+		Subscribe(EditorSession<UDnd5eEditorItemDatasetSubsystem>());
 	}
 
 	TOptional<FDnd5eRecordId> Resolve(const FCatalogs& Catalogs, const FString& DatasetNamespace, const FDnd5eReferenceContent& Reference)
@@ -326,11 +401,25 @@ namespace Dnd5eBrowserReferences
 		}
 		if (Catalogs.Classes && IsClassReference(Id.Category))
 		{
-			return ReadCatalogPreview<FDnd5eClassRecord>(*Catalogs.Classes, Id, Out);
+			FDnd5eClassRecord Record;
+			if (!Catalogs.Classes->TryGetRecord(Id, Record)) { return false; }
+			TArray<FDnd5eContentBlock> Blocks = MoveTemp(Record.Description);
+			if (Record.bHasSupplementaryContent) { Blocks.Append(Record.SupplementaryContent.Entries); }
+			Out = {FText::FromString(Record.Header.DisplayName), Dnd5eBrowserText::FormatSource(Record.Header),
+				{}, Dnd5eClassBrowserDetails::Overview(Record), Blocks.IsEmpty() ? FText{} : Dnd5eBrowserText::FormatDescription(Blocks),
+				SourceId(Record.Header), MoveTemp(Blocks)};
+			return true;
 		}
 		if (Catalogs.Options && IsOptionReference(Id.Category))
 		{
-			return ReadCatalogPreview<FDnd5eCharacterOption>(*Catalogs.Options, Id, Out);
+			FDnd5eCharacterOption Record;
+			if (!Catalogs.Options->TryGetRecord(Id, Record)) { return false; }
+			TArray<FDnd5eContentBlock> Blocks = MoveTemp(Record.Description);
+			if (Record.bHasSupplementaryContent) { Blocks.Append(Record.SupplementaryContent.Entries); }
+			Out = {FText::FromString(Record.Header.DisplayName), Dnd5eBrowserText::FormatSource(Record.Header),
+				FText::FromString(Dnd5eOptionBrowserDetails::KindLabel(Record)), Dnd5eOptionBrowserDetails::Prerequisites(Record),
+				Blocks.IsEmpty() ? FText{} : Dnd5eBrowserText::FormatDescription(Blocks), SourceId(Record.Header), MoveTemp(Blocks)};
+			return true;
 		}
 		if (Catalogs.Hazards && (Id.Category == Hazard || Id.Category == Trap))
 		{

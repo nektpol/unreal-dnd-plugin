@@ -33,13 +33,13 @@ bool FDnd5eOptionBrowserTest::RunTest(const FString& Parameters)
  if (!TestTrue(TEXT("Widget fixtures build"),Classes.Status==EDnd5eJsonReadStatus::Success&&Read.Status==EDnd5eJsonReadStatus::Success)) { return false; }
  ClassProperty->SetObjectPropertyValue_InContainer(Session,ClassCatalog.Get());OptionProperty->SetObjectPropertyValue_InContainer(Session,Options.Get());const auto Widget=SNew(SDnd5eClassBrowser);
  TestEqual(TEXT("All imported definitions are selectable"),Widget->OptionRows.Num(),3);TestTrue(TEXT("Class overview stays intact"),Widget->Model.HasClass());
- TestTrue(TEXT("Progression definitions are available in grants"),Contains(*Widget->Pages[3],TEXT("matching definitions")));
+ TestTrue(TEXT("Progression definitions are available in grants"),Contains(*Widget->Pages[SDnd5eClassBrowser::EPage::Grants],TEXT("matching definitions")));
  const auto* Gift=Read.Records.FindByPredicate([](const auto& R){return R.Header.DisplayName==TEXT("Invented Gift");});if (!TestNotNull(TEXT("Gift fixture exists"),Gift)) { return false; }
  Widget->SetCreationOnly(true);
  TestTrue(TEXT("Dedicated selection shows the creation category"),Widget->OptionRows.Num()==1&&Widget->OptionRows[0]->Label.Contains(TEXT("Character Secret"))&&Widget->Selection->Option.Identity.Category==Dnd5e::Category::CharacterOption);
  TestTrue(TEXT("Creation detail includes type, note, prose and cross-category reprint"),Contains(*Widget->OptionBody,TEXT("Character Secret"))&&Contains(*Widget->OptionBody,TEXT("Read the clue."))&&Contains(*Widget->OptionBody,TEXT("Find the clue."))&&Contains(*Widget->OptionBody,TEXT("New Secret | NEXT")));
  TestTrue(TEXT("Image-only supplement is available without a blank lore section"),Widget->SelectedArtwork.Num()==1&&Contains(*Widget->OptionBody,TEXT("View artwork"))&&!Contains(*Widget->OptionBody,TEXT("Lore")));
- TestTrue(TEXT("Exact option ID selects seventh page"),Widget->SelectOptionById(Gift->Header.RecordId)&&Widget->Switcher->GetActiveWidgetIndex()==6);
+ TestTrue(TEXT("Exact option ID opens Options & feats"),Widget->SelectOptionById(Gift->Header.RecordId)&&Widget->GetActivePage()==SDnd5eClassBrowser::EPage::Options);
  TestTrue(TEXT("A feat link restores all options and clears the previous image"),!Widget->bCreationOnly&&Widget->OptionRows.Num()==3&&Widget->SelectedArtwork.IsEmpty());
  TestTrue(TEXT("Option body includes prerequisites, prose, grants and attached lore"),Contains(*Widget->OptionBody,TEXT("Level 4+"))&&Contains(*Widget->OptionBody,TEXT("careful practice"))&&Contains(*Widget->OptionBody,TEXT("Wisdom +1"))&&Contains(*Widget->OptionBody,TEXT("Gift lore")));
  TestEqual(TEXT("Typed option snapshot is attached"),Widget->Selection->Option.Header.DisplayName,FString(TEXT("Invented Gift")));const TWeakObjectPtr<UDnd5eClassBrowserSelection> Weak(Widget->Selection.Get());CollectGarbage(RF_NoFlags);TestTrue(TEXT("Inspector owns option snapshot through GC"),Weak.IsValid());

@@ -19,6 +19,7 @@ class UDnd5eSpellCatalogObject;
 class UDnd5eOriginCatalogObject;
 class UDnd5eRewardCatalogObject;
 struct FDnd5eReferenceContent;
+class UEditorSubsystem;
 
 namespace Dnd5eBrowserReferences
 {
@@ -50,6 +51,8 @@ namespace Dnd5eBrowserReferences
 		TArray<FDnd5eContentBlock> BodyBlocks;
 	};
 
+	FCatalogs GetEditorCatalogs();
+	void WatchEditorCatalogs(const UEditorSubsystem* Excluded, const FSimpleDelegate& OnChanged, TArray<TFunction<void()>>& Removers);
 	TOptional<FDnd5eRecordId> Resolve(const FCatalogs& Catalogs, const FString& DatasetNamespace, const FDnd5eReferenceContent& Reference);
 	bool ReadPreview(const FCatalogs& Catalogs, const FDnd5eRecordId& Id, FPreview& Out);
 }

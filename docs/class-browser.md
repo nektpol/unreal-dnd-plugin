@@ -14,15 +14,14 @@ The editor browser inspects locally imported classes and subclasses through the 
 
 Settings are saved per host project in Editor preferences. The files remain in their selected local directory; loading does not package or download a dataset. Load diagnostics appear in the Dnd5e Message Log. When options are enabled, both catalogs are staged and published together. A failed reload keeps both previous catalogs active and reports the failure.
 
-The sidebar lists class publications separately and supports a simple name filter. Select a class, then choose a source-qualified subclass or **Class only**. Refresh retains an exact selected identity if it still exists; removed or filtered selections clear their detail snapshots.
+The sidebar lists classes and their publications in separate columns. The feature outline beneath it shows the selected class and subclass features by level. Choose an entry to jump to its feature in **Overview**. Select a class and toggle any number of its source-qualified subclasses under **Compare subclasses**. Clear those choices to see the base class on its own. Refresh retains an exact selected identity if it still exists; removed or filtered selections clear their detail snapshots.
 
 ## Detail pages
 
 | Page | Contents |
 | --- | --- |
-| Overview | Hit dice, saving throws, primary abilities, edition, casting metadata, starting proficiencies and multiclass requirements |
+| Overview | Advancement by level, followed by the subclass picker, class and subclass features, and class rules |
 | Progression | Class/subclass level tables, numeric progressions and fixed spell-level matrices |
-| Features | Declared class and selected subclass features in level order, with source labels, readable Content and Inspect buttons |
 | Choices & grants | Equipment bundle alternatives, quantities, money, proficiency choices, spell grants/filters, usage pools and progression choices |
 | Lore | Attached class and subclass prose with shared rich Content styles |
 | Typed details | Read-only reflected class, subclass, inspected feature and selected option snapshots |
@@ -30,9 +29,9 @@ The sidebar lists class publications separately and supports a simple name filte
 | Images | Local class/subclass or selected option artwork, title, credit and background hints |
 | References | Located Content and structured targets for the class, subclass and declared feature records |
 
-Spell details distinguish owner-level unlocks from accessible spell levels, shared pools from per-spell uses, and known/prepared/innate/expanded grants. Ability-based counts and filters stay as declarations. Selecting an option does not apply equipment, prepare spells, spend resources or evaluate formulas.
+Class features retain their authored order at each level. Selected subclass features appear after that level’s subclass grant when one is declared, and otherwise follow the class features for the level. Compare features by their subclass names in the headings. The advancement grid combines authored class table columns, including spell slots when supplied. **Progression** shows every authored table and the detailed spell progressions. Spell details distinguish owner-level unlocks from accessible spell levels, shared pools from per-spell uses, and known/prepared/innate/expanded grants. Ability-based counts and filters stay as declarations. Selecting an option does not apply equipment, prepare spells, spend resources or evaluate formulas.
 
-Feature references to loaded class/subclass features can expand into nested previews. Missing targets remain visible. Imported optional-feature/feat targets now resolve through the [option catalog](character-options.md). Explicit matches have Inspect buttons. Progression groups list matching definitions with their publications; this does not evaluate character eligibility. Missing-source references retain their status without silently choosing a publication. Source citations and reprint declarations retain their publications. The Images page loads local PNG/JPEG/WebP artwork through the same shared decoder as Bestiary. It keeps texture ownership through garbage collection, honors light/dark background hints, and displays titles, credits and alternate-text tooltips. Selecting another class/subclass or option resets the gallery. Artwork loading is bounded to eight displayed images and 256 inspected image/gallery entries; full references remain in Typed details. External image URLs stay as explicit references and are not fetched.
+Feature references to loaded class/subclass features can expand into nested previews. Missing targets remain visible. Imported optional-feature/feat targets now resolve through the [option catalog](character-options.md). Resolved references appear as blue links. Hover for a preview or click to open a floating card while keeping the current class, subclass, search and page. The class, subclass, feature and option cards use gold titles and publication-specific source colors. **Load All** makes cross-catalog targets available when they share the class dataset namespace. Progression groups list matching definitions with their publications; this does not evaluate character eligibility. Missing-source references retain their status without silently choosing a publication. Source citations and reprint declarations retain their publications. The Images page loads local PNG/JPEG/WebP artwork through the same shared decoder as Bestiary. It keeps texture ownership through garbage collection, honors light/dark background hints, and displays titles, credits and alternate-text tooltips. Selecting another class/subclass or option resets the gallery. Artwork loading is bounded to eight displayed images and 256 inspected image/gallery entries; full references remain in Typed details. External image URLs stay as explicit references and are not fetched.
 
 ## Inspect character creation options
 
@@ -48,7 +47,7 @@ The creation definitions come from the [option dataset](character-options.md). T
 
 Tables preview at most 64 columns, 256 rows and 4,096 cells, with long cell text available as tooltips. Feature lists preview at most 1,024 links; referenced feature previews have a depth limit of six and a total budget of 256. Visible limit messages point to the full retained typed data.
 
-The editor subsystem owns the active catalog. The inspector owns detached transient record copies, survives garbage collection and disables property editing. The Details view detaches before replacing its reflected backing values. Images and References are built when opened. Inspect links preserve source-qualified class/subclass navigation and exact option selection. Labels expand known feature/feat category codes while retaining the original code; custom codes stay visible. Closing/reopening the tab uses the current session catalog; restarting the editor remembers settings and requires loading the data again.
+The editor subsystem owns the active catalog. The inspector owns detached transient record copies, survives garbage collection and disables property editing. The Details view detaches before replacing its reflected backing values. Images and References are built when opened. The **Inspect** feature control still opens its read-only typed details. The option dropdown selects a full option card. Labels expand known feature/feat category codes while retaining the original code; custom codes stay visible. Closing/reopening the tab uses the current session catalog; restarting the editor remembers settings and requires loading the data again.
 
 ## Verification
 

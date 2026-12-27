@@ -28,16 +28,6 @@
 #include "Browser/Dnd5eBrowserStyles.h"
 #include "Classes/Dnd5eClassTypes.h"
 #include "Dnd5eTags.h"
-#include "Subsystems/Classes/Dnd5eEditorClassDatasetSubsystem.h"
-#include "Subsystems/Decks/Dnd5eEditorDeckDatasetSubsystem.h"
-#include "Subsystems/Origins/Dnd5eEditorOriginDatasetSubsystem.h"
-#include "Subsystems/Rewards/Dnd5eEditorRewardDatasetSubsystem.h"
-#include "Subsystems/Tables/Dnd5eEditorTableDatasetSubsystem.h"
-#include "Subsystems/TrapsHazards/Dnd5eEditorTrapHazardDatasetSubsystem.h"
-#include "Subsystems/VariantRules/Dnd5eEditorVariantRuleDatasetSubsystem.h"
-#include "Subsystems/Vehicles/Dnd5eEditorVehicleDatasetSubsystem.h"
-#include "Subsystems/Dnd5eEditorBestiaryDatasetSubsystem.h"
-#include "Subsystems/Dnd5eEditorItemDatasetSubsystem.h"
 #include "Styling/AppStyle.h"
 #include "Styling/SlateStyle.h"
 #include "Widgets/Text/SRichTextBlock.h"
@@ -48,40 +38,6 @@
 
 namespace
 {
-	template<typename T>
-	T* EditorSession()
-	{
-		return GEditor ? GEditor->GetEditorSubsystem<T>() : nullptr;
-	}
-
-	Dnd5eBrowserReferences::FCatalogs GetReferenceCatalogs(const UDnd5eEditorDatasetSubsystem* Spells)
-	{
-		const auto* Items = EditorSession<UDnd5eEditorItemDatasetSubsystem>();
-		const auto* Bestiary = EditorSession<UDnd5eEditorBestiaryDatasetSubsystem>();
-		const auto* Rules = EditorSession<UDnd5eEditorVariantRuleDatasetSubsystem>();
-		const auto* Decks = EditorSession<UDnd5eEditorDeckDatasetSubsystem>();
-		const auto* Vehicles = EditorSession<UDnd5eEditorVehicleDatasetSubsystem>();
-		const auto* Tables = EditorSession<UDnd5eEditorTableDatasetSubsystem>();
-		const auto* Classes = EditorSession<UDnd5eEditorClassDatasetSubsystem>();
-		const auto* Hazards = EditorSession<UDnd5eEditorTrapHazardDatasetSubsystem>();
-		const auto* Origins = EditorSession<UDnd5eEditorOriginDatasetSubsystem>();
-		const auto* Rewards = EditorSession<UDnd5eEditorRewardDatasetSubsystem>();
-		return {
-			.Spells = Spells ? Spells->GetCatalog() : nullptr,
-			.Items = Items ? Items->GetItemCatalog() : nullptr,
-			.Creatures = Bestiary ? Bestiary->GetCatalog() : nullptr,
-			.Rules = Rules ? Rules->GetCatalog() : nullptr,
-			.ItemDefinitions = Items ? Items->GetDefinitionCatalog() : nullptr,
-			.Decks = Decks ? Decks->GetCatalog() : nullptr,
-			.Vehicles = Vehicles ? Vehicles->GetCatalog() : nullptr,
-			.Tables = Tables ? Tables->GetCatalog() : nullptr,
-			.Classes = Classes ? Classes->GetCatalog() : nullptr,
-			.Options = Classes ? Classes->GetOptionCatalog() : nullptr,
-			.Hazards = Hazards ? Hazards->GetCatalog() : nullptr,
-			.Origins = Origins ? Origins->GetCatalog() : nullptr,
-			.Rewards = Rewards ? Rewards->GetCatalog() : nullptr
-		};
-	}
 
 	FDnd5eReferenceContent MakeAvailabilityReference(const FDnd5eSpellAvailabilityProvider& Provider)
 	{
@@ -230,25 +186,8 @@ void SDnd5eSpellBrowser::Construct(const FArguments& InArgs)
 	{
 		CatalogChangedHandle = Subsystem->OnCatalogChanged().AddSP(this, &SDnd5eSpellBrowser::RefreshCatalog);
 	}
-	const auto Subscribe = [this]<typename T>(T* Session)
-	{
-		if (!Session) { return; }
-		const FDelegateHandle Handle = Session->OnCatalogChanged().AddSP(this, &SDnd5eSpellBrowser::RebuildReferenceContent);
-		RemoveCatalogSubscriptions.Add([Weak = TWeakObjectPtr<T>(Session), Handle]()
-		{
-			if (auto* Active = Weak.Get()) { Active->OnCatalogChanged().Remove(Handle); }
-		});
-	};
-	Subscribe(EditorSession<UDnd5eEditorItemDatasetSubsystem>());
-	Subscribe(EditorSession<UDnd5eEditorBestiaryDatasetSubsystem>());
-	Subscribe(EditorSession<UDnd5eEditorVariantRuleDatasetSubsystem>());
-	Subscribe(EditorSession<UDnd5eEditorDeckDatasetSubsystem>());
-	Subscribe(EditorSession<UDnd5eEditorVehicleDatasetSubsystem>());
-	Subscribe(EditorSession<UDnd5eEditorTableDatasetSubsystem>());
-	Subscribe(EditorSession<UDnd5eEditorClassDatasetSubsystem>());
-	Subscribe(EditorSession<UDnd5eEditorTrapHazardDatasetSubsystem>());
-	Subscribe(EditorSession<UDnd5eEditorOriginDatasetSubsystem>());
-	Subscribe(EditorSession<UDnd5eEditorRewardDatasetSubsystem>());
+	Dnd5eBrowserReferences::WatchEditorCatalogs(DatasetSubsystem.Get(),
+		FSimpleDelegate::CreateSP(this, &SDnd5eSpellBrowser::RebuildReferenceContent), RemoveCatalogSubscriptions);
 	RefreshCatalog();
 }
 
@@ -322,7 +261,7 @@ void SDnd5eSpellBrowser::RebuildReferenceContent()
 
 	using namespace Dnd5eBrowserReferenceWidgets;
 	const auto& Spell = SelectedData->Spell;
-	const auto Catalogs = GetReferenceCatalogs(DatasetSubsystem.Get());
+	const auto Catalogs = Dnd5eBrowserReferences::GetEditorCatalogs();
 	const auto InlineIds = MakeShared<TArray<FDnd5eRecordId>>();
 	const auto ResolveReference = [&](const FDnd5eReferenceContent& Reference)
 	{
@@ -416,14 +355,14 @@ TSharedRef<IToolTip> SDnd5eSpellBrowser::MakeReferenceToolTip(const FDnd5eRecord
 	using namespace Dnd5eBrowserReferenceWidgets;
 	return MakeTooltip(FReadPreview::CreateSPLambda(this, [this, Id](Dnd5eBrowserReferences::FPreview& Preview)
 	{
-		return Dnd5eBrowserReferences::ReadPreview(GetReferenceCatalogs(DatasetSubsystem.Get()), Id, Preview);
+		return Dnd5eBrowserReferences::ReadPreview(Dnd5eBrowserReferences::GetEditorCatalogs(), Id, Preview);
 	}));
 }
 
 void SDnd5eSpellBrowser::OpenReferencePreview(const FDnd5eRecordId& Id)
 {
 	Dnd5eBrowserReferences::FPreview Preview;
-	if (Dnd5eBrowserReferences::ReadPreview(GetReferenceCatalogs(DatasetSubsystem.Get()), Id, Preview))
+	if (Dnd5eBrowserReferences::ReadPreview(Dnd5eBrowserReferences::GetEditorCatalogs(), Id, Preview))
 	{
 		Dnd5eBrowserReferenceWidgets::OpenWindow(SharedThis(this), Preview, ReferencePreviewWindow);
 	}

@@ -12,7 +12,7 @@ class UDnd5eClassBrowserSelection : public UObject
  GENERATED_BODY()
 public:
  UPROPERTY(VisibleAnywhere, Transient, Category="Class") FDnd5eClassRecord Class;
- UPROPERTY(VisibleAnywhere, Transient, Category="Subclass") FDnd5eClassRecord Subclass;
+ UPROPERTY(VisibleAnywhere, Transient, Category="Subclass") TArray<FDnd5eClassRecord> Subclasses;
  UPROPERTY(VisibleAnywhere, Transient, Category="Feature") FDnd5eClassRecord Feature;
  UPROPERTY(VisibleAnywhere, Transient, Category="Option") FDnd5eCharacterOption Option;
 };
