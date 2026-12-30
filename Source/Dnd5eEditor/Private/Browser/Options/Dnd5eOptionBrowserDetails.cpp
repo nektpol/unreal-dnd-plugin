@@ -109,21 +109,62 @@ FText Dnd5eOptionBrowserDetails::Grants(const FDnd5eCharacterOption& R)
  FDnd5eClassRecord Proxy;Proxy.GrantProgressions=R.GrantProgressions;
  return FText::FromString((Declarations(R.AbilityIncreases,R.Grants,R.Senses).ToString()+TEXT("\n")+Dnd5eClassBrowserDetails::SpellGrants(R.AdditionalSpells).ToString()+TEXT("\n")+Dnd5eClassBrowserDetails::ProgressionChoices(Proxy).ToString()).TrimStartAndEnd());
 }
+namespace
+{
+ FString FormatAbilityAdjustments(const TArray<FDnd5eAbilityIncreaseOption>& Increases, bool bOverview)
+ {
+  TArray<FString> Alternatives;
+  bool bHasPenalty = false;
+  for (const auto& Option : Increases)
+  {
+   if (bOverview && Option.bHidden) { continue; }
+   TArray<FString> Parts;
+   for (const auto& Fixed : Option.Fixed)
+   {
+    bHasPenalty |= Fixed.Amount < 0;
+    Parts.Add(Dnd5eClassBrowserDetails::Ability(Fixed.Ability) + FString::Printf(TEXT(" %+d"), Fixed.Amount));
+   }
+   if (!Option.Weights.IsEmpty())
+   {
+    TArray<FString> Weights;
+    for (int32 Weight : Option.Weights) { Weights.Add(FString::Printf(TEXT("+%d"), Weight)); }
+    Parts.Add(TEXT("assign ") + FString::Join(Weights, TEXT(", ")) + TEXT(" to distinct abilities from ") + Abilities(Option.ChooseFrom));
+   }
+   else if (!Option.ChooseFrom.IsEmpty())
+   {
+    Parts.Add(FString::Printf(TEXT("choose %d (%s), +%d each"), Option.Count, *Abilities(Option.ChooseFrom), Option.Amount));
+   }
+
+   FString Value = FString::Join(Parts, bOverview ? TEXT("; ") : TEXT(" and "));
+   if (!bOverview) { Value = TEXT("(") + Value + FString::Printf(TEXT("; maximum %d)"), Option.Maximum); }
+   else if (!Value.IsEmpty() && Option.Maximum != FDnd5eAbilityIncreaseOption{}.Maximum)
+   {
+    Value += FString::Printf(TEXT(" (maximum %d)"), Option.Maximum);
+   }
+   if (Option.bHidden) { Value += TEXT(" [presentation hidden]"); }
+   if (!Option.Display.IsEmpty())
+   {
+    if (!Value.IsEmpty()) { Value += TEXT(" "); }
+    Value += Dnd5eBrowserText::FormatInlines(Option.Display);
+   }
+   if (!Value.IsEmpty()) { Alternatives.Add(MoveTemp(Value)); }
+  }
+  if (Alternatives.IsEmpty()) { return {}; }
+  const FString Value = FString::Join(Alternatives, TEXT(" OR "));
+  if (bOverview) { return Value; }
+  return (bHasPenalty ? TEXT("Ability adjustments: ") : TEXT("Ability increases: ")) + Value;
+ }
+}
+
+FString Dnd5eOptionBrowserDetails::AbilityScores(const TArray<FDnd5eAbilityIncreaseOption>& Increases)
+{
+ return FormatAbilityAdjustments(Increases, true);
+}
+
 FText Dnd5eOptionBrowserDetails::Declarations(const TArray<FDnd5eAbilityIncreaseOption>& Increases,const TArray<FDnd5eOptionGrant>& GrantsList,const TArray<FDnd5eOptionSense>& Senses)
 {
- FString T;TArray<FString> Ab;bool bHasPenalty=false;
- for (const auto& G:Increases)
- {
-  TArray<FString> Parts;for (const auto& F:G.Fixed) { bHasPenalty|=F.Amount<0;Parts.Add(Dnd5eClassBrowserDetails::Ability(F.Ability)+FString::Printf(TEXT(" %+d"),F.Amount)); }
-  if (!G.Weights.IsEmpty())
-  {
-   TArray<FString> Weights;for (int32 W:G.Weights) { Weights.Add(FString::Printf(TEXT("+%d"),W)); }
-   Parts.Add(TEXT("assign ")+FString::Join(Weights,TEXT(", "))+TEXT(" to distinct abilities from ")+Abilities(G.ChooseFrom));
-  }
-  else if (!G.ChooseFrom.IsEmpty()) { Parts.Add(FString::Printf(TEXT("choose %d (%s), +%d each"),G.Count,*Abilities(G.ChooseFrom),G.Amount)); }
-  FString Value=TEXT("(")+FString::Join(Parts,TEXT(" and "))+FString::Printf(TEXT("; maximum %d)"),G.Maximum);if (G.bHidden) { Value+=TEXT(" [presentation hidden]"); }if (!G.Display.IsEmpty()) { Value+=TEXT(" ")+Dnd5eBrowserText::FormatInlines(G.Display); }Ab.Add(MoveTemp(Value));
- }
- if (!Ab.IsEmpty()) { T+=(bHasPenalty?TEXT("Ability adjustments: "):TEXT("Ability increases: "))+FString::Join(Ab,TEXT(" OR "))+TEXT("\n"); }
+ FString T = FormatAbilityAdjustments(Increases, false);
+ if (!T.IsEmpty()) { T += TEXT("\n"); }
  for (const auto& G:GrantsList) { T+=Dnd5eBrowserLabels::Grant(G.Field)+TEXT(": ")+Options(G.Alternatives)+TEXT("\n"); }
  for (const auto& S:Senses) { T+=(S.bIsBonus?TEXT("Increase "):TEXT("Sense: "))+S.Sense+TEXT(" ")+Dnd5eBrowserText::FormatNumber(S.Distance.Amount)+TEXT(" ft\n"); }
  return FText::FromString(T.TrimStartAndEnd());

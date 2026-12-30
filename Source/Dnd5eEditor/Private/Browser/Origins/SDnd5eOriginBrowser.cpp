@@ -3,6 +3,8 @@
 #include "Browser/Options/Dnd5eOptionBrowserDetails.h"
 #include "Browser/Media/Dnd5eBrowserArtwork.h"
 #include "Browser/Dnd5eBrowserContent.h"
+#include "Browser/Dnd5eBrowserReferenceWidgets.h"
+#include "Browser/Dnd5eBrowserStyles.h"
 #include "Browser/Dnd5eBrowserText.h"
 #include "Browser/Dnd5eBrowserLabels.h"
 #include "Settings/Origins/Dnd5eEditorOriginDatasetSettings.h"
@@ -17,6 +19,8 @@
 #include "PropertyEditorModule.h"
 #include "Styling/CoreStyle.h"
 #include "Widgets/Input/SButton.h"
+#include "Widgets/Input/SHyperlink.h"
+#include "Styling/SlateStyle.h"
 #include "Widgets/Input/SSearchBox.h"
 #include "Widgets/Layout/SBorder.h"
 #include "Widgets/Layout/SExpandableArea.h"
@@ -96,16 +100,26 @@ void SDnd5eOriginBrowser::Construct(const FArguments& Args)
     +SVerticalBox::Slot().FillHeight(1).Padding(0,0,8,0)[SAssignNew(List,SListView<FDnd5eOriginRowPtr>).ListItemsSource(&Rows).SelectionMode(ESelectionMode::Single).OnGenerateRow(this,&SDnd5eOriginBrowser::GenerateRow).OnSelectionChanged(this,&SDnd5eOriginBrowser::Selected)]]
    +SSplitter::Slot().Value(0.69f)[SNew(SVerticalBox)
     +SVerticalBox::Slot().AutoHeight().Padding(8,0,0,8)[SNew(SHorizontalBox)
-     +SHorizontalBox::Slot().FillWidth(1)[SNew(STextBlock).Text_Lambda([this](){const auto& Name=Selection->Record.Header.DisplayName;return FText::FromString(Name.IsEmpty()?TEXT("Choose an origin"):Name);}).Font(FCoreStyle::GetDefaultFontStyle(TEXT("Bold"),20)).AutoWrapText(true).ColorAndOpacity(Gold)]
-     +SHorizontalBox::Slot().AutoWidth()[SNew(STextBlock).Text_Lambda([this](){return Selection->Record.Identity.Category.IsValid()?Dnd5eBrowserText::FormatSource(Selection->Record.Header):FText{};}).ColorAndOpacity(Blue)]]
+     +SHorizontalBox::Slot().FillWidth(1)[SNew(STextBlock).Text_Lambda([this](){const auto& Name=Selection->Record.Header.DisplayName;return FText::FromString(Name.IsEmpty()?TEXT("Choose an origin"):Name);}).Font(FCoreStyle::GetDefaultFontStyle(TEXT("Bold"),20)).AutoWrapText(true).ColorAndOpacity(Dnd5eBrowserStyles::GetTitleColor())]
+     +SHorizontalBox::Slot().AutoWidth()[SNew(STextBlock).Text_Lambda([this](){return Selection->Record.Identity.Category.IsValid()?Dnd5eBrowserText::FormatSource(Selection->Record.Header):FText{};}).ColorAndOpacity_Lambda([this]()
+     {
+      const auto& R = Selection->Record;
+      return Dnd5eBrowserStyles::GetSourceColor(R.Header.Provenance.IsEmpty() ? R.Identity.SourceId : R.Header.Provenance[0].SourceId);
+     })]]
     +SVerticalBox::Slot().AutoHeight().Padding(8,0,0,10)[Buttons]
     +SVerticalBox::Slot().FillHeight(1).Padding(8,0,0,0)[Switcher.ToSharedRef()]]]]];
  if (GEditor) { Session=GEditor->GetEditorSubsystem<UDnd5eEditorOriginDatasetSubsystem>(); }
  if (Session.IsValid()) { ChangedHandle=Session->OnCatalogChanged().AddSP(this,&SDnd5eOriginBrowser::RefreshCatalog); }
+ Dnd5eBrowserReferences::WatchEditorCatalogs(Session.Get(),
+  FSimpleDelegate::CreateSP(this, &SDnd5eOriginBrowser::RefreshReferenceContent), RemoveCatalogSubscriptions);
  RefreshCatalog();
 }
 SDnd5eOriginBrowser::~SDnd5eOriginBrowser()
-{ if (Session.IsValid()) { Session->OnCatalogChanged().Remove(ChangedHandle); } }
+{
+ if (Session.IsValid()) { Session->OnCatalogChanged().Remove(ChangedHandle); }
+ for (const auto& Remove : RemoveCatalogSubscriptions) { Remove(); }
+ Dnd5eBrowserReferenceWidgets::CloseWindow(ReferencePreviewWindow);
+}
 UDnd5eOriginCatalogObject* SDnd5eOriginBrowser::Catalog() const { return Session.IsValid()?Session->GetCatalog():nullptr; }
 FText SDnd5eOriginBrowser::Summary() const
 {
@@ -115,9 +129,20 @@ FText SDnd5eOriginBrowser::Summary() const
 }
 TSharedRef<ITableRow> SDnd5eOriginBrowser::GenerateRow(FDnd5eOriginRowPtr Row,const TSharedRef<STableViewBase>& Owner)
 {
- return SNew(STableRow<FDnd5eOriginRowPtr>,Owner).Padding(4)[SNew(SVerticalBox)
-  +SVerticalBox::Slot().AutoHeight()[SNew(STextBlock).Text(FText::FromString(Row->Name)).AutoWrapText(true)]
-  +SVerticalBox::Slot().AutoHeight()[SNew(STextBlock).Text(FText::FromString(Row->Kind+TEXT("  •  ")+Row->Source)).ColorAndOpacity(Blue)]];
+ return SNew(STableRow<FDnd5eOriginRowPtr>, Owner).Padding(4)
+ [
+  SNew(SVerticalBox)
+  + SVerticalBox::Slot().AutoHeight()[SNew(STextBlock).Text(FText::FromString(Row->Name)).AutoWrapText(true)]
+  + SVerticalBox::Slot().AutoHeight()
+  [
+   SNew(SHorizontalBox)
+   + SHorizontalBox::Slot().FillWidth(1)[SNew(STextBlock).Text(FText::FromString(Row->Kind))]
+   + SHorizontalBox::Slot().AutoWidth()
+   [
+    SNew(STextBlock).Text(FText::FromString(Row->Source)).ColorAndOpacity(Dnd5eBrowserStyles::GetSourceColor(Row->Source))
+   ]
+  ]
+ ];
 }
 void SDnd5eOriginBrowser::RefreshCatalog()
 {
@@ -178,19 +203,83 @@ FReply SDnd5eOriginBrowser::ShowPage(int32 Index)
  if (Index==5&&R.Identity.Category.IsValid()) { Details->SetObject(Selection.Get(),true); }
  return FReply::Handled();
 }
-void SDnd5eOriginBrowser::Rebuild()
+Dnd5eBrowserReferences::FCatalogs SDnd5eOriginBrowser::GetReferenceCatalogs() const
 {
- for (auto& Box:Pages) { Box->ClearChildren(); }
- bImagesBuilt=false;const auto& R=Selection->Record;
+ auto Catalogs = Dnd5eBrowserReferences::GetEditorCatalogs();
+ if (Session.IsValid() && Session->GetOptionCatalog()) { Catalogs.Options = Session->GetOptionCatalog(); }
+ return Catalogs;
+}
+
+void SDnd5eOriginBrowser::RefreshReferenceContent()
+{
+ if (Selection->Record.Identity.Category.IsValid()) { Rebuild(true); }
+}
+
+TSharedRef<IToolTip> SDnd5eOriginBrowser::MakeReferenceToolTip(const FDnd5eRecordId& Id)
+{
+ using namespace Dnd5eBrowserReferenceWidgets;
+ return MakeTooltip(FReadPreview::CreateSPLambda(this, [this, Id](Dnd5eBrowserReferences::FPreview& Preview)
+ {
+  return Dnd5eBrowserReferences::ReadPreview(GetReferenceCatalogs(), Id, Preview);
+ }));
+}
+
+void SDnd5eOriginBrowser::OpenReferencePreview(const FDnd5eRecordId& Id)
+{
+ Dnd5eBrowserReferences::FPreview Preview;
+ if (Dnd5eBrowserReferences::ReadPreview(GetReferenceCatalogs(), Id, Preview))
+ {
+  Dnd5eBrowserReferenceWidgets::OpenWindow(SharedThis(this), Preview, ReferencePreviewWindow);
+ }
+}
+
+void SDnd5eOriginBrowser::AddPreviewLink(SVerticalBox& Box, const FText& Label, const TOptional<FDnd5eRecordId>& Id)
+{
+ if (!Id.IsSet()) { Text(Box, Label); return; }
+ const auto Target = Id.GetValue();
+ const auto Open = Dnd5eBrowserReferenceWidgets::FOpenPreview::CreateSP(this, &SDnd5eOriginBrowser::OpenReferencePreview);
+ const auto& Styles = Dnd5eBrowserStyles::GetContentTextStyles();
+ Box.AddSlot().AutoHeight().HAlign(HAlign_Left).Padding(0, 0, 0, 6)
+ [
+  SNew(SHyperlink).Tag(TEXT("Dnd5eOriginReference")).Text(Label).Style(&Styles.GetWidgetStyle<FHyperlinkStyle>(TEXT("Hyperlink")))
+  .ToolTip(MakeReferenceToolTip(Target)).OnNavigate_Lambda([Open, Target]() { Open.ExecuteIfBound(Target); })
+ ];
+}
+
+void SDnd5eOriginBrowser::Rebuild(bool bRefreshLinksOnly)
+{
+ for (int32 Index = 0; Index < Pages.Num(); ++Index)
+ {
+  if (!bRefreshLinksOnly || Index != 3) { Pages[Index]->ClearChildren(); }
+ }
+ if (!bRefreshLinksOnly) { bImagesBuilt = false; }
+ const auto& R = Selection->Record;
  if (!R.Identity.Category.IsValid()) { return; }
+ using namespace Dnd5eBrowserReferenceWidgets;
+ const auto Catalogs = GetReferenceCatalogs();
+ const FString& Namespace = R.Header.RecordId.DatasetNamespace;
+ const auto Ids = MakeShared<TArray<FDnd5eRecordId>>();
+ const Dnd5eBrowserText::FReferenceLink Resolve = [&](const FDnd5eReferenceContent& Reference) -> TOptional<int32>
+ {
+  const auto Id = Dnd5eBrowserReferences::Resolve(Catalogs, Namespace, Reference);
+  return Id.IsSet() ? TOptional<int32>(Ids->AddUnique(Id.GetValue())) : TOptional<int32>{};
+ };
+ const auto Decorators = MakeDecorators(Ids, FOpenPreview::CreateSP(this, &SDnd5eOriginBrowser::OpenReferencePreview),
+  FMakeTooltip::CreateSP(this, &SDnd5eOriginBrowser::MakeReferenceToolTip));
+ const FLinks Links{Resolve, Decorators};
+ TArray<FDnd5eContentReferenceOccurrence> References;
+ TArray<FDnd5eDiagnostic> Issues;
+ const bool bCollected = UDnd5eOriginContentLibrary::CollectOriginReferences(R, References, Issues);
+
  auto& Overview=*Pages[0];auto& Grants=*Pages[1];auto& Lore=*Pages[2];
- Text(Overview,Profile(R));Content(Overview,R.Species.SizeDescription);
+ Fact(Overview, TEXT("Ability Scores"), Dnd5eOptionBrowserDetails::AbilityScores(R.AbilityIncreases));
+ Text(Overview,Profile(R));Content(Overview, R.Species.SizeDescription, 0, &Links);
  if (!R.Prerequisites.IsEmpty()) { Text(Overview,Dnd5eOptionBrowserDetails::Prerequisites(R.Prerequisites)); }
- Content(Overview,R.Description);
+ Content(Overview, R.Description, 0, &Links);
  if (!R.FeatureBlockIndices.IsEmpty())
  {
   Heading(Grants,TEXT("Background features"));
-  for (int32 Index:R.FeatureBlockIndices) { if (R.Description.IsValidIndex(Index)) { Content(Grants,{R.Description[Index]}); } }
+  for (int32 Index:R.FeatureBlockIndices) { if (R.Description.IsValidIndex(Index)) { Content(Grants, {R.Description[Index]}, 0, &Links); } }
  }
  if (!R.FromFeature.IsEmpty()) { Text(Grants,FText::FromString(TEXT("Granted by a feature: ")+FString::Join(R.FromFeature,TEXT(", ")))); }
  const auto Choices=Dnd5eOptionBrowserDetails::Declarations(R.AbilityIncreases,R.Grants,R.Senses);
@@ -202,13 +291,14 @@ void SDnd5eOriginBrowser::Rebuild()
   {
    if (F.Fixed.Category.IsValid())
    {
-    auto* Options=Session->GetOptionCatalog();TArray<FDnd5eRecordId> Matches;FDnd5eCharacterOption Definition;
+    const auto* Options=Catalogs.Options;TArray<FDnd5eRecordId> Matches;FDnd5eCharacterOption Definition;
     const auto Label=F.Fixed.Name+TEXT("  •  ")+F.Fixed.SourceId;
-    if (Options&&Options->MatchSelector(R.Header.RecordId.DatasetNamespace,F.Fixed,Matches)==EDnd5eOptionMatchStatus::Matched&&Options->TryGetRecord(Matches[0],Definition))
+    if (Options&&Options->MatchSelector(R.Header.RecordId.DatasetNamespace,F.Fixed,Matches)==EDnd5eOptionMatchStatus::Matched&&Matches.Num()==1&&Options->TryGetRecord(Matches[0],Definition))
     {
+     AddPreviewLink(Grants, FText::FromString(Definition.Header.DisplayName + TEXT("  •  ") + Definition.Identity.SourceId), Matches[0]);
      auto Detail=SNew(SVerticalBox);Text(*Detail,Dnd5eOptionBrowserDetails::Summary(Definition));Text(*Detail,Dnd5eOptionBrowserDetails::Prerequisites(Definition));
-     Content(*Detail,Definition.Description);Text(*Detail,Dnd5eOptionBrowserDetails::Grants(Definition));
-     Grants.AddSlot().AutoHeight().Padding(0,0,0,6)[SNew(SExpandableArea).InitiallyCollapsed(true).HeaderContent()[SNew(STextBlock).Text(FText::FromString(Definition.Header.DisplayName+TEXT("  •  ")+Definition.Identity.SourceId))].BodyContent()[Detail]];
+     Content(*Detail, Definition.Description, 0, &Links);Text(*Detail,Dnd5eOptionBrowserDetails::Grants(Definition));
+     Grants.AddSlot().AutoHeight().Padding(0,0,0,6)[SNew(SExpandableArea).InitiallyCollapsed(true).HeaderContent()[SNew(STextBlock).Text(FText::FromString(TEXT("Feat details")))].BodyContent()[Detail]];
     }
     else { Text(Grants,FText::FromString(Label+(Options?TEXT(" (no exact match)"):TEXT(" (definitions not loaded)")))); }
    }
@@ -221,57 +311,95 @@ void SDnd5eOriginBrowser::Rebuild()
  }
  if (!R.StartingEquipment.Choices.IsEmpty()) { Heading(Grants,TEXT("Starting equipment"));Text(Grants,Dnd5eClassBrowserDetails::Equipment(R.StartingEquipment)); }
  if (!R.AdditionalSpells.IsEmpty()) { Heading(Grants,TEXT("Additional spells"));Text(Grants,Dnd5eClassBrowserDetails::SpellGrants(R.AdditionalSpells)); }
+ TSet<FDnd5eRecordId> GrantTargets;
+ for (const auto& Occurrence : References)
+ {
+  if (!Occurrence.ContentPath.StartsWith(TEXT("/StartingEquipment/Choices/")) &&
+   !Occurrence.ContentPath.StartsWith(TEXT("/AdditionalSpells/"))) { continue; }
+  const auto& Reference = Occurrence.Reference;
+  const auto Target = Dnd5eBrowserReferences::Resolve(Catalogs, Namespace, Reference);
+  if (!Target.IsSet() || GrantTargets.Contains(Target.GetValue())) { continue; }
+  GrantTargets.Add(Target.GetValue());
+  AddPreviewLink(Grants, FText::FromString(Reference.TargetSelector.Name + TEXT("  •  ") + Reference.TargetSelector.SourceId), Target);
+ }
  if (Grants.GetChildren()->Num()==0) { Text(Grants,FText::FromString(TEXT("No separate grant declarations."))); }
  if (R.SupplementaryContent.Entries.IsEmpty())
  { Text(Lore,FText::FromString(R.SupplementaryTextHint==EDnd5eDataAvailability::Present?TEXT("This record advertises lore. Include supplementary files and reload the dataset."):TEXT("No lore supplied for this origin."))); }
- else { Content(Lore,R.SupplementaryContent.Entries); }
- AddRelations(*Pages[4]);ShowPage(Switcher->GetActiveWidgetIndex());
+ else { Content(Lore, R.SupplementaryContent.Entries, 0, &Links); }
+ AddRelations(*Pages[4], Catalogs, References, bCollected);
+ if (!bRefreshLinksOnly) { ShowPage(Switcher->GetActiveWidgetIndex()); }
 }
-void SDnd5eOriginBrowser::AddRelations(SVerticalBox& Box)
+void SDnd5eOriginBrowser::AddRelations(SVerticalBox& Box, const Dnd5eBrowserReferences::FCatalogs& Catalogs,
+ const TArray<FDnd5eContentReferenceOccurrence>& References, bool bCollected)
 {
- const auto& R=Selection->Record;
- auto Link=[&](const FString& Label,const FDnd5eRecordId& Id)
+ const auto& Record = Selection->Record;
+ const FString& Namespace = Record.Header.RecordId.DatasetNamespace;
+ const auto AddRelated = [&](const FString& Label, const FDnd5eRecordId& Id)
  {
-  const auto* Target=AllRows.FindByPredicate([&](const auto& Row){return Row->Id==Id;});
-  if (!Target) { return; }
-  Box.AddSlot().AutoHeight().HAlign(HAlign_Left).Padding(0,0,0,6)[SNew(SButton)
-   .Text(FText::FromString(Label+TEXT("  •  ")+(*Target)->Name+TEXT("  •  ")+(*Target)->Source))
-   .OnClicked_Lambda([this,Id](){SelectById(Id);return FReply::Handled();})];
- };
- if (R.bIsSubspecies) { Link(TEXT("Base species"),R.ParentSpecies); }
- if (R.bIsGeneratedVersion) { Link(TEXT("Original version"),R.VersionParent); }
- for (const auto& Row:AllRows)
- { if (Row->Parent==R.Header.RecordId) { Link(Row->Kind,Row->Id); } }
- for (const auto& Ref:R.ReprintSelectors)
- {
-  TArray<FDnd5eRecordId> Matches;
-  if (Catalog()->MatchSelector(R.Header.RecordId.DatasetNamespace,Ref,Matches)==EDnd5eOptionMatchStatus::Matched) { Link(TEXT("Reprint"),Matches[0]); }
-  else { Text(Box,FText::FromString(TEXT("Reprint  •  ")+Ref.Name+TEXT("  •  ")+Ref.SourceId)); }
- }
- TArray<FDnd5eContentReferenceOccurrence> Refs;TArray<FDnd5eDiagnostic> Issues;
- if (UDnd5eOriginContentLibrary::CollectOriginReferences(R,Refs,Issues))
- {
-  if (!Refs.IsEmpty()) { Heading(Box,FString::Printf(TEXT("References (%d)"),Refs.Num())); }
-  int32 Remaining=1024;
-  for (const auto& Occurrence:Refs)
+  const auto* Target = AllRows.FindByPredicate([&Id](const auto& Row) { return Row->Id == Id; });
+  if (Target)
   {
-   const auto& Ref=Occurrence.Reference;if (!Ref.bHasTargetSelector) { continue; }
-   if (--Remaining<0) { Text(Box,FText::FromString(TEXT("Reference preview limited to 1024 rows.")));break; }
-   const auto& Target=Ref.TargetSelector;TArray<FDnd5eRecordId> Matches;
-   if (Catalog()->MatchSelector(R.Header.RecordId.DatasetNamespace,Target,Matches)==EDnd5eOptionMatchStatus::Matched)
-   { Link(Occurrence.ContentPath,Matches[0]);continue; }
-   FString Context=Target.bHasSource?Target.SourceId:TEXT("Source omitted");
-   if (Target.bHasSource&&Dnd5e::Options::IsCategory(Target.Category)&&Session->GetOptionCatalog())
+   AddPreviewLink(Box, FText::FromString(Label + TEXT("  •  ") + (*Target)->Name + TEXT("  •  ") + (*Target)->Source), Id);
+  }
+  else { Text(Box, FText::FromString(Label + TEXT("  •  Target unavailable"))); }
+ };
+ if (Record.bIsSubspecies) { AddRelated(TEXT("Base species"), Record.ParentSpecies); }
+ if (Record.bIsGeneratedVersion) { AddRelated(TEXT("Original version"), Record.VersionParent); }
+ for (const auto& Row : AllRows)
+ {
+  if (Row->Parent == Record.Header.RecordId) { AddRelated(Row->Kind, Row->Id); }
+ }
+ for (const auto& Selector : Record.ReprintSelectors)
+ {
+  FDnd5eReferenceContent Reference;
+  Reference.bHasTargetSelector = true;
+  Reference.TargetSelector = Selector;
+  AddPreviewLink(Box, FText::FromString(TEXT("Reprint  •  ") + Selector.Name + TEXT("  •  ") + Selector.SourceId),
+   Dnd5eBrowserReferences::Resolve(Catalogs, Namespace, Reference));
+ }
+
+ if (bCollected)
+ {
+  if (!References.IsEmpty()) { Heading(Box, FString::Printf(TEXT("References (%d)"), References.Num())); }
+  int32 Remaining = 1024;
+  for (const auto& Occurrence : References)
+  {
+   const auto& Reference = Occurrence.Reference;
+   if (--Remaining < 0) { Text(Box, FText::FromString(TEXT("Reference preview limited to 1024 rows."))); break; }
+   if (!Reference.bHasTargetSelector)
    {
-    const auto Status=Session->GetOptionCatalog()->MatchSelector(R.Header.RecordId.DatasetNamespace,Target,Matches);
-    Context+=Status==EDnd5eOptionMatchStatus::Matched?TEXT(" (matched)"):TEXT(" (no exact match)");
+    if (Occurrence.ContentPath == TEXT("/ParentSpecies") || Occurrence.ContentPath == TEXT("/VersionParent")) { continue; }
+    if (Reference.bHasTargetRecordId) { AddRelated(Occurrence.ContentPath, Reference.TargetRecordId); }
+    continue;
    }
-   Text(Box,FText::FromString(Target.Category.ToString()+TEXT("  •  ")+Target.Name+TEXT("  •  ")+Context+TEXT("\n")+Occurrence.ContentPath));
+   const auto& Selector = Reference.TargetSelector;
+   const FString Publication = Selector.bHasSource ? Selector.SourceId : TEXT("Source omitted");
+   const auto Target = Dnd5eBrowserReferences::Resolve(Catalogs, Namespace, Reference);
+   AddPreviewLink(Box, FText::FromString(Selector.Name + TEXT("  •  ") + Publication), Target);
+   Text(Box, FText::FromString(Occurrence.ContentPath));
   }
  }
- else { Text(Box,FText::FromString(TEXT("Unable to collect references."))); }
- Heading(Box,TEXT("Sources"));
- for (const auto& Origin:R.Header.Provenance) { Text(Box,FText::FromString(Origin.SourceId+TEXT("  •  ")+Origin.RelativeFilePath+TEXT("  ")+Origin.JsonPointer)); }
- for (const auto* Sources:{&R.OtherSources,&R.AdditionalSources})
- { for (const auto& Source:*Sources) { FDnd5eRecordHeader Header;Header.Provenance.Add(Source);Text(Box,Dnd5eBrowserText::FormatSource(Header)); } }
+ else { Text(Box, FText::FromString(TEXT("Unable to collect references."))); }
+
+ Heading(Box, TEXT("Sources"));
+ const auto AddCitation = [&](const FText& Label, const FString& Source)
+ {
+  Box.AddSlot().AutoHeight().Padding(0, 0, 0, 6)
+  [
+   SNew(STextBlock).Text(Label).ColorAndOpacity(Dnd5eBrowserStyles::GetSourceColor(Source)).AutoWrapText(true)
+  ];
+ };
+ for (const auto& Origin : Record.Header.Provenance)
+ {
+  AddCitation(FText::FromString(Origin.SourceId + TEXT("  •  ") + Origin.RelativeFilePath + TEXT("  ") + Origin.JsonPointer), Origin.SourceId);
+ }
+ for (const auto* Sources : {&Record.OtherSources, &Record.AdditionalSources})
+ {
+  for (const auto& Source : *Sources)
+  {
+   FDnd5eRecordHeader Header;
+   Header.Provenance.Add(Source);
+   AddCitation(Dnd5eBrowserText::FormatSource(Header), Source.SourceId);
+  }
+ }
 }

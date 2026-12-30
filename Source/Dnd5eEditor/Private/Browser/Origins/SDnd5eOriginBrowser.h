@@ -5,12 +5,16 @@
 #include "Widgets/SCompoundWidget.h"
 #include "Widgets/Views/SListView.h"
 
+struct FDnd5eContentReferenceOccurrence;
 class IDetailsView;
 class SVerticalBox;
 class SSearchBox;
 class SWidgetSwitcher;
 class UDnd5eEditorOriginDatasetSubsystem;
 class UDnd5eOriginCatalogObject;
+class IToolTip;
+class SWindow;
+namespace Dnd5eBrowserReferences { struct FCatalogs; }
 
 struct FDnd5eOriginBrowserRow
 {
@@ -38,11 +42,19 @@ private:
  TSharedRef<ITableRow> GenerateRow(FDnd5eOriginRowPtr Row,const TSharedRef<STableViewBase>& Owner);
  FReply SetCategory(FGameplayTag Category);
  FReply ShowPage(int32 Index);
- void Rebuild();
- void AddRelations(SVerticalBox& Box);
+ void Rebuild(bool bRefreshLinksOnly = false);
+ void RefreshReferenceContent();
+ Dnd5eBrowserReferences::FCatalogs GetReferenceCatalogs() const;
+ void AddRelations(SVerticalBox& Box, const Dnd5eBrowserReferences::FCatalogs& Catalogs,
+  const TArray<FDnd5eContentReferenceOccurrence>& References, bool bCollected);
+ void AddPreviewLink(SVerticalBox& Box, const FText& Label, const TOptional<FDnd5eRecordId>& Id);
+ TSharedRef<IToolTip> MakeReferenceToolTip(const FDnd5eRecordId& Id);
+ void OpenReferencePreview(const FDnd5eRecordId& Id);
  FText Summary() const;
  TWeakObjectPtr<UDnd5eEditorOriginDatasetSubsystem> Session;
  FDelegateHandle ChangedHandle;
+ TArray<TFunction<void()>> RemoveCatalogSubscriptions;
+ TWeakPtr<SWindow> ReferencePreviewWindow;
  TStrongObjectPtr<UDnd5eOriginBrowserSelection> Selection;
  TSharedPtr<IDetailsView> Details;
  TSharedPtr<SListView<FDnd5eOriginRowPtr>> List;

@@ -427,7 +427,16 @@ namespace Dnd5eBrowserReferences
 		}
 		if (Catalogs.Origins && (Id.Category == Species || Id.Category == Background))
 		{
-			return ReadCatalogPreview<FDnd5eOriginRecord>(*Catalogs.Origins, Id, Out);
+			FDnd5eOriginRecord Record;
+			if (!Catalogs.Origins->TryGetRecord(Id, Record)) { return false; }
+			TArray<FDnd5eContentBlock> Blocks = MoveTemp(Record.Description);
+			if (Record.bHasSupplementaryContent) { Blocks.Append(Record.SupplementaryContent.Entries); }
+			const TCHAR* Kind = Id.Category == Background ? TEXT("Background") :
+				Record.bIsSubspecies ? TEXT("Subspecies") : TEXT("Species");
+			Out = {FText::FromString(Record.Header.DisplayName), Dnd5eBrowserText::FormatSource(Record.Header),
+				FText::FromString(Kind), Dnd5eOptionBrowserDetails::Prerequisites(Record.Prerequisites),
+				Blocks.IsEmpty() ? FText{} : Dnd5eBrowserText::FormatDescription(Blocks), SourceId(Record.Header), MoveTemp(Blocks)};
+			return true;
 		}
 		if (Catalogs.Rewards && Id.Category == Reward)
 		{

@@ -17,6 +17,12 @@
 #include "Browser/Origins/SDnd5eOriginBrowser.h"
 #include "Widgets/Layout/SWidgetSwitcher.h"
 #include "Widgets/SBoxPanel.h"
+#include "Widgets/Text/STextBlock.h"
+#include "Widgets/Text/SRichTextBlock.h"
+#include "Widgets/Input/SButton.h"
+#include "Widgets/IToolTip.h"
+#include "Widgets/SWindow.h"
+#include "Framework/Application/SlateApplication.h"
 #include "Misc/ScopeExit.h"
 #include "Editor.h"
 #include "UObject/UnrealType.h"
@@ -154,6 +160,35 @@ bool FDnd5eInvalidOriginTest::RunTest(const FString& Parameters)
  TestTrue(TEXT("Future declarations remain explicit"),Extra.Records.Num()==1&&Extra.Records[0].PreservedFields.Num()==1&&Extra.Records[0].PreservedFields[0].Field==TEXT("future")&&!Extra.Diagnostics.IsEmpty());
  return !HasAnyErrors();
 }
+namespace
+{
+ bool ContainsBrowserText(SWidget& Widget, const FString& Text)
+ {
+  if (Widget.GetType() == TEXT("STextBlock")) { return static_cast<STextBlock&>(Widget).GetText().ToString().Contains(Text); }
+  if (Widget.GetType() == TEXT("SRichTextBlock")) { return static_cast<SRichTextBlock&>(Widget).GetText().ToString().Contains(Text); }
+  auto* Children = Widget.GetChildren();
+  for (int32 Index = 0; Index < Children->Num(); ++Index)
+  {
+   if (ContainsBrowserText(*Children->GetChildAt(Index), Text)) { return true; }
+  }
+  return false;
+ }
+
+ TSharedPtr<SButton> FindOriginLink(const TSharedRef<SWidget>& Widget, const TCHAR* Label)
+ {
+  if (Widget->GetTag() == FName(TEXT("Dnd5eOriginReference")) && ContainsBrowserText(*Widget, Label))
+  {
+   return StaticCastSharedRef<SButton>(Widget);
+  }
+  auto* Children = Widget->GetChildren();
+  for (int32 Index = 0; Index < Children->Num(); ++Index)
+  {
+   if (auto Link = FindOriginLink(Children->GetChildAt(Index), Label)) { return Link; }
+  }
+  return nullptr;
+ }
+}
+
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDnd5eOriginBrowserTest,"Dnd5e.Origins.Editor.SelectionAndReload",EAutomationTestFlags::EditorContext|EAutomationTestFlags::ProductFilter)
 bool FDnd5eOriginBrowserTest::RunTest(const FString& Parameters)
 {
@@ -174,6 +209,44 @@ bool FDnd5eOriginBrowserTest::RunTest(const FString& Parameters)
  const auto Id=Read.Records[4].Header.RecordId;
  TestTrue(TEXT("Select exact background"),Widget->SelectById(Id)&&Widget->Selection->Record.Identity.Category==Dnd5e::Category::Background);
  TestTrue(TEXT("Overview, choices, lore and reference pages populated"),Widget->Pages[0]->GetChildren()->Num()>1&&Widget->Pages[1]->GetChildren()->Num()>2&&Widget->Pages[2]->GetChildren()->Num()>0&&Widget->Pages[4]->GetChildren()->Num()>0);
+ TestTrue(TEXT("A background shows its weighted ability declaration first"),
+  ContainsBrowserText(*Widget->Pages[0]->GetChildren()->GetChildAt(0), TEXT("Ability Scores")) &&
+  ContainsBrowserText(*Widget->Pages[0]->GetChildren()->GetChildAt(0), TEXT("assign +2, +1")));
+ TestTrue(TEXT("Overview links an exact species and keeps the unloaded spell as text"),
+  ContainsBrowserText(*Widget->Pages[0], TEXT("id=\"dnd5e-reference\"")) &&
+  ContainsBrowserText(*Widget->Pages[0], TEXT("Rain")));
+ Widget->FilterChanged(FText::FromString(TEXT("Cloud")));
+ Widget->ShowPage(1);
+ const auto FeatLink = FindOriginLink(Widget->Pages[1].ToSharedRef(), TEXT("Gift"));
+ if (!TestTrue(TEXT("An attached feat from the origin option catalog is clickable"), FeatLink.IsValid())) { return false; }
+ const auto Tooltip = FeatLink->GetToolTip();
+ if (!TestTrue(TEXT("Feat link has a tooltip"), Tooltip.IsValid())) { return false; }
+ Tooltip->OnOpening();
+ TestTrue(TEXT("Tooltip shows the feat description"), ContainsBrowserText(*Tooltip->AsWidget(), TEXT("An example gift.")));
+ Tooltip->OnClosed();
+ FeatLink->SimulateClick();
+ const auto* Window = FSlateApplication::Get().GetTopLevelWindows().FindByPredicate(
+  [](const auto& Entry) { return Entry->GetTitle().ToString() == TEXT("Gift"); });
+ TestTrue(TEXT("Feat window keeps the current background, filter and page"),
+  Window && ContainsBrowserText(*(*Window)->GetContent(), TEXT("An example gift.")) &&
+  Widget->Selection->Record.Header.RecordId == Id && Widget->Filter == TEXT("Cloud") && Widget->Switcher->GetActiveWidgetIndex() == 1);
+
+ const auto Subspecies = Read.Records[2].Header.RecordId;
+ TestTrue(TEXT("Select the source-qualified subspecies"), Widget->SelectById(Subspecies));
+ TestTrue(TEXT("A species shows inherited ability adjustments before other facts"),
+  ContainsBrowserText(*Widget->Pages[0]->GetChildren()->GetChildAt(0), TEXT("Ability Scores")) &&
+  ContainsBrowserText(*Widget->Pages[0]->GetChildren()->GetChildAt(0), TEXT("Dexterity +2")) &&
+  ContainsBrowserText(*Widget->Pages[0]->GetChildren()->GetChildAt(0), TEXT("Strength -1")));
+ Widget->ShowPage(4);
+ const auto BaseLink = FindOriginLink(Widget->Pages[4].ToSharedRef(), TEXT("Base species"));
+ if (!TestTrue(TEXT("Base species is an exact preview link"), BaseLink.IsValid())) { return false; }
+ BaseLink->SimulateClick();
+ const auto* BaseWindow = FSlateApplication::Get().GetTopLevelWindows().FindByPredicate(
+  [](const auto& Entry) { return Entry->GetTitle().ToString() == TEXT("Cloud (Base)"); });
+ TestTrue(TEXT("Parent link opens the base species without selecting it"),
+  BaseWindow && ContainsBrowserText(*(*BaseWindow)->GetContent(), TEXT("Clear.")) &&
+  Widget->Selection->Record.Header.RecordId == Subspecies && Widget->Switcher->GetActiveWidgetIndex() == 4);
+ Widget->SelectById(Id);
  TestFalse(TEXT("Artwork lazy"),Widget->bImagesBuilt);Widget->ShowPage(3);
  TestTrue(TEXT("Image fallback displays"),Widget->bImagesBuilt&&Widget->Pages[3]->GetChildren()->Num()==1);
  Widget->ShowPage(5);CollectGarbage(RF_NoFlags);Session->OnCatalogChanged().Broadcast();

@@ -112,3 +112,8 @@ The Blueprint catalog object exposes the native catalog operations. Check `Statu
 The supplied 2.39.0 data produces **536 records** from 160 species, 98 subraces, 103 generated versions and 175 backgrounds. All 43 primary copies resolve. The assembled records contain 114 marked feature blocks, 197 equipment groups, 104 feat alternatives and 127 spell grant sets. The 513 joined owners include inherited lore. No supplementary rows are unaccounted for. No unknown top-level declarations or unsupported Content diagnostics were observed.
 
 The audit collected 5,118 references. All 90 fixed feat grants and 424 explicitly identified origin links resolve. Another 12 origin links omit their publication. All 287 unique local images decoded through the shared gallery loader. See [automated tests](testing.md) for reproduction.
+
+
+## Browser references
+
+Species and background cards have gold titles and publication-specific source colors. Resolved links in the overview, grants, lore, and References page open a short preview on hover and a floating card on click. These links include base species, subspecies, versions, reprints, fixed feats, and references to other loaded catalogs in the same dataset namespace. Opening a card keeps the current selection, filter, and page. Unavailable targets remain readable.
